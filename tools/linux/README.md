@@ -31,7 +31,7 @@ export PATH="$deps/onda-0.9.2-linux-x64/bin:$PATH"
 
 git clone https://github.com/grame-cncm/faust "$deps/onda-faust-main"
 git -C "$deps/onda-faust-main" checkout --detach 0b21bae83
-git -C "$deps/onda-faust-main" worktree add --detach "$deps/onda-faust-cert7" 7db0ae9cd
+git -C "$deps/onda-faust-main" worktree add --detach "$deps/onda-faust-cert7" 7db73ba19
 git clone https://github.com/grame-cncm/faustlibraries "$deps/onda-faust-libraries"
 git -C "$deps/onda-faust-libraries" checkout --detach cd7555d
 git clone https://github.com/kunitoki/yup "$deps/yup"

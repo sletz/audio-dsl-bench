@@ -10,6 +10,6 @@ fcautotool: shortlist by signature: 5/19 of the supported jury (--full races the
   cpp        0.4330 ns  (-lang cpp)
   cppmcd0    0.4330 ns  (-lang cpp -mcd 0)
   fu         0.8060 ns  (-lang ocpp -ls-fuse -ls-sched model)
-  cppvec     2.6990 ns  (-lang cpp -vec)
+  cppvec     2.6970 ns  (-lang cpp -vec)
   -- 8 timed of 8 raced (0 build failures, 0 without a timing)
-fcautotool: winner lb (0.3650 ns/frame, single precision) -- -lang ocpp -lsum  [19.7 s]
+fcautotool: winner lb (0.3650 ns/frame, single precision) -- -lang ocpp -lsum  [19.4 s]

@@ -3,14 +3,14 @@ fcautotool: c++ = /usr/bin/clang++ (Apple clang version 21.0.0 (clang-2100.4.1.1
 fcautotool: timed in single precision  (--double to elect for a double build)
 fcautotool: jury = 19/28 candidates supported: ['al', 'cs2', 'cs2b', 'df', 'fu', 'gq', 'gqlz', 'gqsn', 'h2', 'h32', 'lb', 'ls', 'lz', 'lzh', 'rp', 'sn', 't1fu', 't4', 't4fu']
 fcautotool: shortlist by signature: 6/19 of the supported jury (--full races them all): ['df', 'lb', 'fu', 'al', 'h32', 'cs2b']
-  al         4.9850 ns  (-lang ocpp -ss 8)
-  df         5.0090 ns  (-lang ocpp)
-  h32        5.0280 ns  (-lang ocpp -ss 9 -ls-R 32 -ls-U 4)
-  cs2b       5.1850 ns  (-lang ocpp -ss 12 -ls-R 32 -ls-U 8)
-  fu         6.0340 ns  (-lang ocpp -ls-fuse -ls-sched model)
-  lb         6.2210 ns  (-lang ocpp -lsum)
-  cppmcd0    7.0370 ns  (-lang cpp -mcd 0)
-  cpp        7.5210 ns  (-lang cpp)
-  cppvec     9.1920 ns  (-lang cpp -vec)
+  df         4.6760 ns  (-lang ocpp)
+  h32        4.6960 ns  (-lang ocpp -ss 9 -ls-R 32 -ls-U 4)
+  al         4.7050 ns  (-lang ocpp -ss 8)
+  cs2b       4.8220 ns  (-lang ocpp -ss 12 -ls-R 32 -ls-U 8)
+  lb         5.8970 ns  (-lang ocpp -lsum)
+  fu         5.9880 ns  (-lang ocpp -ls-fuse -ls-sched model)
+  cppmcd0    7.1450 ns  (-lang cpp -mcd 0)
+  cpp        7.3450 ns  (-lang cpp)
+  cppvec     9.2060 ns  (-lang cpp -vec)
   -- 9 timed of 9 raced (0 build failures, 0 without a timing)
-fcautotool: winner al (4.9850 ns/frame, single precision) -- -lang ocpp -ss 8  [24.0 s]
+fcautotool: winner df (4.6760 ns/frame, single precision) -- -lang ocpp  [21.0 s]
