@@ -1,8 +1,22 @@
 #!/bin/bash
 # build.sh NAME : builds build/NAME/bench from dsp/NAME.dsp and dsp/NAME.onda, plus the optional
-# Cmajor (dsp/NAME.cmajor), YDSP (dsp/NAME.ydsp) and hand-written C++ (dsp/NAME.cpp) ports
+# Cmajor (dsp/NAME.cmajor), YDSP (dsp/NAME.ydsp) and hand-written C++ (dsp/NAME.cpp) ports.
+# TOOLCHAIN=... and SOURCES=... (below) select pinned compilers and pinned ports.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
+# TOOLCHAIN=NAME takes every compiler from toolchains/NAME/ (built by tools/toolchain.sh NAME from the
+# revisions pinned in toolchains/NAME.env) and builds into build/tc-NAME/; without it, the checkouts
+# and installed tools below are used as they are.
+if [ -n "${TOOLCHAIN:-}" ]; then
+  T="$HERE/toolchains/$TOOLCHAIN"
+  [ -f "$T/manifest.txt" ] || { echo "build.sh: toolchain $TOOLCHAIN missing, run tools/toolchain.sh $TOOLCHAIN" >&2; exit 1; }
+  # shellcheck disable=SC1090
+  . "$HERE/toolchains/$TOOLCHAIN.env"
+  ONDA="$T/bin/onda"; ONDA_INCLUDE="$T/include"; FAUSTLIB="$T/faustlibraries"; SR48DIR="$T/sr48"
+  FAUST_REF="$T/bin/faust-ref"; FAUST_CERT_BIN="$T/bin/faust-cert"; LIBFAUST="$T/lib/libfaustwithllvm.a"
+  FAUST_INC="-I$T/include"; YDSP_LIB="$T/lib/libydsp_engine.a"; AUTOTOOL_DIR="$HERE/$AUTOTOOL"
+  BUILD="$HERE/build/tc-$TOOLCHAIN"
+else
 ONDA="${ONDA:-$(command -v onda || printf '%s' /Users/letz/Developpements/onda/target/release/onda)}"
 if ! ONDA=$(command -v "$ONDA"); then
   echo "Set ONDA to the Onda compiler." >&2
@@ -20,36 +34,60 @@ if [ ! -f "$ONDA_INCLUDE/onda_processor_abi.h" ]; then
 fi
 ONDA_INCLUDE=$(cd "$ONDA_INCLUDE" && pwd)
 FAUSTLIB=/Users/letz/Developpements/faustlibraries
-OBJCOPY=/opt/local/libexec/llvm-21/bin/llvm-objcopy
-CMAJ="${CMAJ:-cmaj}"
+SR48DIR="$HERE/sr48"
 # faust of the reference engines (cpp-*), master-dev 2.95.3 built by tools/build-faust-cert.sh; the LLVM
 # engines come from /usr/local/lib/libfaustwithllvm.a
 FAUST_REF="${FAUST_REF:-$HERE/tools/faust-ref}"
+FAUST_CERT_BIN="$HERE/tools/${CERT_BIN:-faust-cert7}"
+LIBFAUST=/usr/local/lib/libfaustwithllvm.a
+FAUST_INC=""
 YUP_ROOT="${YUP_ROOT:-/Users/letz/Developpements/yup}"
-N=$1
+YDSP_LIB="$HERE/build/_ydsp/libydsp_engine.a"
+AUTOTOOL_DIR="${AUTOTOOL_DIR:-$HERE/results/autotool}"
+BUILD="$HERE/build"
 # generated prerequisites (not versioned)
-[ -x "$HERE/tools/${CERT_BIN:-faust-cert7}" ] || { echo "build.sh: tools/${CERT_BIN:-faust-cert7} missing, run tools/build-faust-cert.sh" >&2; exit 1; }
+[ -x "$FAUST_CERT_BIN" ] || { echo "build.sh: $FAUST_CERT_BIN missing, run tools/build-faust-cert.sh" >&2; exit 1; }
 [ -x "$FAUST_REF" ] || { echo "build.sh: $FAUST_REF missing, run BRANCH=0b21bae83 OUT=faust-ref tools/build-faust-cert.sh" >&2; exit 1; }
 [ -f "$HERE/sr48/platform.lib" ] || "$HERE/tools/make-sr48.sh"
+fi
+# SOURCES=NAME takes the ports from build/sources/NAME/dsp/, assembled by tools/sources.sh NAME from
+# the git revisions of sources/NAME.env (one per language); without it, from dsp/ as it is
+DSP="$HERE/dsp"
+if [ -n "${SOURCES:-}" ]; then
+  [ -f "$HERE/build/sources/$SOURCES/manifest.txt" ] || "$HERE/tools/sources.sh" "$SOURCES" > /dev/null
+  DSP="$HERE/build/sources/$SOURCES/dsp"
+  if [ -n "${TOOLCHAIN:-}" ]; then BUILD="$BUILD@$SOURCES"; else BUILD="$HERE/build/src-$SOURCES"; fi
+fi
+# read by tools/faust-cert.sh and tools/faust-cert-sr48.sh
+export FAUST_CERT_BIN FAUSTLIB SR48DIR
+OBJCOPY=/opt/local/libexec/llvm-21/bin/llvm-objcopy
+CMAJ="${CMAJ:-cmaj}"
+N=$1
 # program-independent engines, built once: the YDSP JIT library (YUP, CMake) and the Cmajor JIT wrapper
 # (SKIP_COMMON=1 when several builds run at once and these are already built)
 if [ -z "${SKIP_COMMON:-}" ]; then
+if [ -z "${TOOLCHAIN:-}" ]; then
 if [ ! -f "$HERE/build/_ydsp/build.ninja" ]; then
   cmake -S "$HERE/tools/ydsp" -B "$HERE/build/_ydsp" -G Ninja -DCMAKE_BUILD_TYPE=Release -DYUP_ROOT="$YUP_ROOT" > /dev/null
 fi
 cmake --build "$HERE/build/_ydsp" > /dev/null
+fi
 mkdir -p "$HERE/build/_common"
 if [ ! -f "$HERE/build/_common/cmaj_jit.o" ] || [ "$HERE/tools/cmaj_jit.cpp" -nt "$HERE/build/_common/cmaj_jit.o" ]; then
   clang++ -std=c++17 -O2 -mcpu=native -I/usr/local/include -c "$HERE/tools/cmaj_jit.cpp" -o "$HERE/build/_common/cmaj_jit.o"
 fi
 fi
-D="$HERE/build/$N"
+D="$BUILD/$N"
 rm -rf "$D"; mkdir -p "$D"; cd "$D"
-CXX="clang++ -std=c++17 -mcpu=native"
+CXX="clang++ -std=c++17 -mcpu=native $FAUST_INC"
 
+# since Onda 0.9.3 the default math mode relaxes reassociation, contraction and signed zeros: the strict
+# variant asks for --strict-math when the compiler has it (0.9.2 is strict by default)
+ONDA_STRICT=""
+"$ONDA" --help 2>&1 | grep -q -- --strict-math && ONDA_STRICT="--strict-math"
 for v in strict fast; do
-  fm=""; [ "$v" = fast ] && fm="--fast-math"
-  "$ONDA" compile "$HERE/dsp/$N.onda" --emit obj --target-cpu host -b 256 --sr 48000 $fm \
+  fm="$ONDA_STRICT"; [ "$v" = fast ] && fm="--fast-math"
+  "$ONDA" compile "$DSP/$N.onda" --emit obj --target-cpu host -b 256 --sr 48000 $fm \
     -o onda_$v.raw.o --meta-out onda_$v.json > /dev/null
   $OBJCOPY --redefine-sym _onda_processor_init=_onda_init_$v --redefine-sym _onda_process=_onda_process_$v \
     onda_$v.raw.o onda_$v.o
@@ -93,7 +131,7 @@ for mode in scal vec; do
   opt="-scal"; [ $mode = vec ] && opt="-vec -vs 32"
   for v in strict fast; do
     cls="Faust_${mode}_${v}"
-    "$FAUST_REF" -I $FAUSTLIB "$HERE/dsp/$N.dsp" -lang cpp $opt -cn $cls -o $cls.h
+    "$FAUST_REF" -I $FAUSTLIB "$DSP/$N.dsp" -lang cpp $opt -cn $cls -o $cls.h
     cat > $cls.cpp <<EOF
 #include <faust/dsp/dsp.h>
 #include <faust/gui/UI.h>
@@ -110,20 +148,19 @@ done
 
 # Faust -vec with clang mapping libm calls to Accelerate's vector functions (vsinf, vtanhf, ...)
 cls=Faust_vecacc_fast
-"$FAUST_REF" -I $FAUSTLIB "$HERE/dsp/$N.dsp" -lang cpp -vec -vs 32 -cn $cls -o $cls.h
+"$FAUST_REF" -I $FAUSTLIB "$DSP/$N.dsp" -lang cpp -vec -vs 32 -cn $cls -o $cls.h
 sed -e 's/Faust_vec_fast/Faust_vecacc_fast/g' -e 's/make_faust_vec_fast/make_faust_vecacc_fast/' Faust_vec_fast.cpp > $cls.cpp
 $CXX -O3 -ffast-math -fveclib=Accelerate -c $cls.cpp -o $cls.o
 
 # faust of the master-dev-certification-7 branch: -lang ocpp, and the options elected by fcautotool
 FAUST_CERT="$HERE/tools/faust-cert.sh"
 BEST=""
-AUTOTOOL_DIR="${AUTOTOOL_DIR:-$HERE/results/autotool}"
 [ -f "$AUTOTOOL_DIR/$N.txt" ] && BEST=$(sed -n 's/^fcautotool: winner .* -- \(.*\)  \[.*$/\1/p' "$AUTOTOOL_DIR/$N.txt" | head -1)
 [ -n "$BEST" ] || BEST="-lang ocpp"
 echo "$BEST" > best_options.txt
 gen_cert() {  # $1 = class, $2 = make function, $3 = c++ flags, rest = faust options ($FC = faust wrapper)
   local cls=$1 mk=$2 fl=$3; shift 3
-  if "${FC:-$FAUST_CERT}" "$HERE/dsp/$N.dsp" "$@" -cn $cls -o $cls.h 2> $cls.err; then
+  if "${FC:-$FAUST_CERT}" "$DSP/$N.dsp" "$@" -cn $cls -o $cls.h 2> $cls.err; then
     printf '#include <faust/dsp/dsp.h>\n#include <faust/gui/UI.h>\n#include <faust/gui/meta.h>\n#include <cmath>\n#include <algorithm>\n#include "%s.h"\ndsp* %s() { return new %s(); }\n' $cls $mk $cls > $cls.cpp
   else  # this faust rejects the program: the engine is left out of the run
     echo "build.sh: $cls: $(head -1 $cls.err | cut -c1-120)" >&2
@@ -139,9 +176,9 @@ FC="$HERE/tools/faust-cert-sr48.sh" gen_cert Faust_best48_fast make_faust_best48
 
 # Cmajor: the C++ class generated by cmaj (renamed per variant, like faust -cn) and the source for its JIT
 CMAJ_SRC=""; YDSP_SRC=""
-[ -f "$HERE/dsp/$N.ydsp" ] && YDSP_SRC="$HERE/dsp/$N.ydsp"
-if [ -f "$HERE/dsp/$N.cmajor" ]; then
-  CMAJ_SRC="$HERE/dsp/$N.cmajor"
+[ -f "$DSP/$N.ydsp" ] && YDSP_SRC="$DSP/$N.ydsp"
+if [ -f "$DSP/$N.cmajor" ]; then
+  CMAJ_SRC="$DSP/$N.cmajor"
   cp "$CMAJ_SRC" cmaj_src.cmajor
   printf '{ "CmajorVersion": 1, "ID": "bench.%s", "version": "1.0", "name": "%s", "source": "cmaj_src.cmajor" }\n' $N $N > cmaj.cmajorpatch
   if "$CMAJ" generate --target=cpp --maxFramesPerBlock=256 --output=cmaj_gen.h cmaj.cmajorpatch > cmaj_gen.log 2>&1; then
@@ -164,8 +201,8 @@ done
 
 # hand-written C++ port (dsp/NAME.cpp), compiled strict (IEEE pass: -ffp-contract=off) and with -ffast-math
 for v in strict fast; do
-  if [ -f "$HERE/dsp/$N.cpp" ]; then
-    printf '#include <algorithm>\n#include <cmath>\n#include <cstdint>\n#include <cstring>\n#include "ext_dsp.h"\nnamespace cxx_%s {\n#include "%s"\n}\ndsp* make_cxx_%s() { return new cxx_dsp<cxx_%s::Dsp>(); }\n' $v "$HERE/dsp/$N.cpp" $v $v > Cxx_$v.cpp
+  if [ -f "$DSP/$N.cpp" ]; then
+    printf '#include <algorithm>\n#include <cmath>\n#include <cstdint>\n#include <cstring>\n#include "ext_dsp.h"\nnamespace cxx_%s {\n#include "%s"\n}\ndsp* make_cxx_%s() { return new cxx_dsp<cxx_%s::Dsp>(); }\n' $v "$DSP/$N.cpp" $v $v > Cxx_$v.cpp
   else
     printf '#include <faust/dsp/dsp.h>\ndsp* make_cxx_%s() { return nullptr; }\n' $v > Cxx_$v.cpp
   fi
@@ -173,9 +210,9 @@ for v in strict fast; do
   $CXX $fl -I"$HERE/tools" -c Cxx_$v.cpp -o Cxx_$v.o
 done
 
-$CXX -O2 -I. -I"$HERE/tools" -I"$HERE/tools/ydsp" -I"$ONDA_INCLUDE" -I/usr/local/include -DCMAJ_SRC=\"$CMAJ_SRC\" -DYDSP_SRC=\"$YDSP_SRC\" -DFAUSTLIB=\"$FAUSTLIB\" -DSR48DIR=\"$HERE/sr48\" -c "$HERE/harness.cpp" -o harness.o
+$CXX -O2 -I. -I"$HERE/tools" -I"$HERE/tools/ydsp" -I"$ONDA_INCLUDE" -I/usr/local/include -DCMAJ_SRC=\"$CMAJ_SRC\" -DYDSP_SRC=\"$YDSP_SRC\" -DFAUSTLIB=\"$FAUSTLIB\" -DSR48DIR=\"$SR48DIR\" -c "$HERE/harness.cpp" -o harness.o
 $CXX -o bench harness.o Faust_*.o Cmaj_*.o Cxx_*.o onda_strict.o onda_fast.o "$HERE/build/_common/cmaj_jit.o" \
-  "$HERE/build/_ydsp/libydsp_engine.a" /usr/local/lib/libfaustwithllvm.a \
+  "$YDSP_LIB" "$LIBFAUST" \
   -L/opt/local/lib -lz -lzstd -lxml2 -lncurses -framework Accelerate \
   -framework Foundation -framework Cocoa -framework IOKit -framework Security -framework CoreAudio \
   -framework CoreMIDI -framework AudioToolbox -framework UserNotifications

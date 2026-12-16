@@ -17,6 +17,7 @@ programs on x86-64 Linux.
   commits. Commit messages follow the existing style: one short imperative English line, a body
   only when it explains something.
 - **Generated files are never edited by hand.** `results/*.tsv`, `results/results.json`,
+  `results/sessions/`, `results/elections/`, `report/versions/`,
   `results/bound.json`, `results/autotool/`, `report/audio-dsl-bench.html` and
   `report/languages-*.svg` come from `run_all.sh`, `report/gen.py`, `report/readme_chart.py`,
   `tools/loop_bound.py` and `tools/autotune_all.sh`. Change the template (`report/template.html`)
@@ -33,7 +34,16 @@ programs on x86-64 Linux.
   Cmajor 1.0.3209. Changing one means updating `README.md` and `tools/linux/README.md`, and
   remeasuring. `results/autotool/` was elected with that cert-7 build.
 - **Unversioned build products.** `tools/faust-cert7`, `tools/faust-ref` and `sr48/` are
-  rebuilt by `tools/build-faust-cert.sh` and `tools/make-sr48.sh`; `build/` is scratch.
+  rebuilt by `tools/build-faust-cert.sh` and `tools/make-sr48.sh`; `toolchains/NAME/` by
+  `tools/toolchain.sh NAME`; `build/` is scratch.
+- **Toolchains.** `toolchains/NAME.env` pins every compiler of a comparison (Faust revisions and
+  the LLVM of libfaust, faustlibraries, Onda, YUP and its patches, Cmajor, the fcautotool
+  election). `sources/NAME.env` pins, per language, the git revision of the ports; each one is
+  on `main` or under a `sources/NAME` tag, and `tools/sources.sh NAME` assembles it in
+  `build/sources/NAME/dsp/`. A manifest is never edited once results measured with it are
+  committed: a new set of versions is a new file. Each measured session gets
+  `docs/versions/SESSION.md` (index in `docs/versions/README.md`), which explains the measured
+  changes by the changes of each compiler (commits, defaults, options) or of the ports.
 
 ## Measuring
 
@@ -46,6 +56,16 @@ programs on x86-64 Linux.
   was measured while the machine was busy: re-run that program. A single engine that jumps with
   a small median absolute deviation can also be an outlier of one run; re-run it before
   concluding.
+- **Comparing versions**: `SESSION=NAME RUNS="TC@SRC TC@SRC ..." ./run_all.sh` (about 35
+  minutes per run) measures, for each program, the runs one after the other, writes
+  `results/sessions/NAME/RUN/` and compares the first and the last run in
+  `report/versions/NAME/` (`report/compare.py` for any other pair). Compare two runs that differ
+  on one axis only: the toolchain (compiler effect) or the sources (port effect);
+  `compare.py` labels each language `compiler`, `ports`, `control` or `mixed`. Elect `best-fm`
+  for a new toolchain first: `TOOLCHAIN=B tools/autotune_all.sh` writes
+  `results/elections/B/`. A compiler whose default contract
+  changed (Onda 0.9.3 relaxes by default: the strict variant passes `--strict-math`) must keep
+  the strict and fast-math variants comparable.
 - The two passes: `results/results.tsv` uses clang's default contraction, and
   `results/results_nocontract.tsv` builds the strict C++ variants with `-ffp-contract=off` (the
   "IEEE" columns of the report).

@@ -10,3 +10,4 @@ sr48/
 results/run_all.log
 results/autotune_new.log
 results/autotune.log
+toolchains/*/

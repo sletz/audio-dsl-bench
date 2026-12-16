@@ -1,0 +1,16 @@
+toolchain 2026-11 (toolchains/2026-11.env)
+faust-ref   0b21bae83  FAUST Version 2.95.3
+faust-cert  7db73ba19  FAUST Version 2.94.1
+libfaust    LLVM 21.1.8
+faustlib    cd7555d11
+onda        dcdf2eaf8  Onda 0.9.2
+yup         a25ec06fc
+cmaj        1.0.3209
+fcautotool  /usr/local/bin/fcautotool 45d7aee40812
+clang       Apple clang version 21.0.0 (clang-2100.5.3.3)
+sources     onda-pr2 (sources/onda-pr2.env)
+src-faust   02140eefa  files d43de081b897  (02140ee)
+src-onda    7fa7df8d5  files 09cbaa8837df  (7fa7df8d5)
+src-cmaj    02140eefa  files c933704a92c5  (02140ee)
+src-ydsp    02140eefa  files 52adfd26acfc  (02140ee)
+src-cxx     02140eefa  files f39ade55ae90  (02140ee)

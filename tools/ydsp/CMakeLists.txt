@@ -14,6 +14,14 @@ yup_add_module ("${YUP_ROOT}/modules/yup_events" "" "Modules")
 yup_add_module ("${YUP_ROOT}/modules/yup_dsp" "" "Modules")
 yup_add_module ("${YUP_ROOT}/modules/yup_audio_basics" "" "Modules")
 yup_add_module ("${YUP_ROOT}/modules/yup_dsp_jit" "" "Modules")
+# modules yup_dsp_jit depends on since YUP 3.0.0
+set (YDSP_EXTRA_MODULES "")
+foreach (m yup_yaml yup_audio_mpe)
+    if (EXISTS "${YUP_ROOT}/modules/${m}")
+        yup_add_module ("${YUP_ROOT}/modules/${m}" "" "Modules")
+        list (APPEND YDSP_EXTRA_MODULES ${m})
+    endif()
+endforeach()
 yup_add_module ("${YUP_ROOT}/modules/yup_simd" "" "Modules")
 yup_add_module ("${YUP_ROOT}/thirdparty/asmjit_library" "" "Thirdparty")
 yup_add_module ("${YUP_ROOT}/thirdparty/sleef_library" "" "Thirdparty")
@@ -34,6 +42,7 @@ yup_standalone_app (
         yup_audio_basics
         yup_simd
         yup_dsp_jit
+        ${YDSP_EXTRA_MODULES}
         asmjit_library
         xsimd)
 

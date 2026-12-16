@@ -4,6 +4,8 @@
 #include <array>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
+#include <type_traits>
 
 #include "ydsp_engine.h"
 
@@ -13,10 +15,20 @@ constexpr int maxChannels = 16;
 
 struct YdspEngine
 {
-    yup::YdspAudioGraph graph;
+    std::unique_ptr<yup::YdspAudioGraph> graph;
     int numInputs = 0;
     int numOutputs = 0;
 };
+
+// YUP before 3.0.0 returns the compiled graph by value, 3.0.0 in a unique_ptr
+template <class G>
+std::unique_ptr<yup::YdspAudioGraph> takeGraph (G&& g)
+{
+    if constexpr (std::is_same_v<std::decay_t<G>, std::unique_ptr<yup::YdspAudioGraph>>)
+        return std::move (g);
+    else
+        return std::make_unique<yup::YdspAudioGraph> (std::move (g));
+}
 } // namespace
 
 extern "C" void* ydsp_create (const char* path, int fastMath, double sampleRate, int blockSize, int* numInputs, int* numOutputs)
@@ -45,16 +57,16 @@ extern "C" void* ydsp_create (const char* path, int fastMath, double sampleRate,
             fprintf (stderr, "  rejected: %s\n", t.toRawUTF8());
     }
 
-    auto* engine = new YdspEngine { std::move (result.getReference()) };
-    engine->numInputs = engine->graph.getInputStreamCount();
-    engine->numOutputs = engine->graph.getOutputStreamCount();
+    auto* engine = new YdspEngine { takeGraph (std::move (result.getReference())) };
+    engine->numInputs = engine->graph->getInputStreamCount();
+    engine->numOutputs = engine->graph->getOutputStreamCount();
     if (engine->numInputs > maxChannels || engine->numOutputs > maxChannels)
     {
         fprintf (stderr, "ydsp: %s: too many streams\n", path);
         delete engine;
         return nullptr;
     }
-    auto prepared = engine->graph.prepare (sampleRate, blockSize);
+    auto prepared = engine->graph->prepare (sampleRate, blockSize);
     if (prepared.failed())
     {
         fprintf (stderr, "ydsp: %s: prepare failed: %s\n", path, prepared.getErrorMessage().toRawUTF8());
@@ -68,7 +80,7 @@ extern "C" void* ydsp_create (const char* path, int fastMath, double sampleRate,
 
 extern "C" void ydsp_reset (void* e)
 {
-    static_cast<YdspEngine*> (e)->graph.reset();
+    static_cast<YdspEngine*> (e)->graph->reset();
 }
 
 extern "C" void ydsp_process (void* e, float* const* in, float* const* out, int numSamples)
@@ -85,7 +97,7 @@ extern "C" void ydsp_process (void* e, float* const* in, float* const* out, int 
     request.inputs = yup::Span<const yup::YdspInputBuffer> (inputs.data(), (size_t) engine->numInputs);
     request.outputs = yup::Span<yup::YdspOutputBuffer> (outputs.data(), (size_t) engine->numOutputs);
     request.numSamples = numSamples;
-    auto r = engine->graph.process (request);
+    auto r = engine->graph->process (request);
     if (r != yup::YdspProcessResult::ok)
     {
         fprintf (stderr, "ydsp: process failed (%d)\n", (int) r);

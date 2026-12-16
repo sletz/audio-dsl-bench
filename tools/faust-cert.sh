@@ -1,5 +1,6 @@
 #!/bin/bash
-# faust of the master-dev-certification-7 branch (2.94.1, built from /Users/letz/faust by
-# tools/build-faust-cert.sh), with the libraries of the faustlibraries checkout.
-# CERT_BIN=faust-cert4 selects another build.
-exec "$(dirname "$0")/${CERT_BIN:-faust-cert7}" "$@" -I /Users/letz/Developpements/faustlibraries
+# faust of the ocpp* and best* engines with the libraries of the bench. build.sh exports
+# FAUST_CERT_BIN and FAUSTLIB (from TOOLCHAIN=... or its defaults); run alone, it uses
+# tools/faust-cert7 (CERT_BIN=faust-cert4 selects another build) and the faustlibraries checkout.
+H="$(cd "$(dirname "$0")/.." && pwd)"
+exec "${FAUST_CERT_BIN:-$H/tools/${CERT_BIN:-faust-cert7}}" "$@" -I "${FAUSTLIB:-/Users/letz/Developpements/faustlibraries}"

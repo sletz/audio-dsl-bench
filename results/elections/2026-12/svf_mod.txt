@@ -1,0 +1,15 @@
+fcautotool: faust = /Users/letz/Developpements/audio-dsl-bench/tools/faust-cert.sh
+fcautotool: c++ = /usr/bin/clang++ (Apple clang version 21.0.0 (clang-2100.5.3.3)) -O3 -ffast-math -fbracket-depth=1024 -mcpu=native
+fcautotool: timed in single precision  (--double to elect for a double build)
+fcautotool: jury = 19/28 candidates supported: ['al', 'cs2', 'cs2b', 'df', 'fu', 'gq', 'gqlz', 'gqsn', 'h2', 'h32', 'lb', 'ls', 'lz', 'lzh', 'rp', 'sn', 't1fu', 't4', 't4fu']
+fcautotool: shortlist by signature: 5/19 of the supported jury (--full races them all): ['df', 'lb', 'fu', 'al', 'h32']
+  cppmcd0    5.3600 ns  (-lang cpp -mcd 0)
+  cpp        5.4190 ns  (-lang cpp)
+  al         5.4900 ns  (-lang ocpp -ss 8)
+  h32        5.4960 ns  (-lang ocpp -ss 9 -ls-R 32 -ls-U 4)
+  df         5.5290 ns  (-lang ocpp)
+  cppvec     7.0710 ns  (-lang cpp -vec)
+  fu         8.4400 ns  (-lang ocpp -ls-fuse -ls-sched model)
+  lb        15.9620 ns  (-lang ocpp -lsum)
+  -- 8 timed of 8 raced (0 build failures, 0 without a timing)
+fcautotool: winner cppmcd0 (5.3600 ns/frame, single precision) -- -lang cpp -mcd 0  [19.8 s]

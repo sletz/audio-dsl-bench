@@ -223,8 +223,9 @@ language. These measurements, taken while porting, decided the form of the ports
 otherwise), master-dev 2.95.3, the build of `libfaustwithllvm.a`, rebuilt by
 `BRANCH=0b21bae83 OUT=faust-ref tools/build-faust-cert.sh`, so that the reference does not follow
 whatever `faust` is installed. `tools/faust-cert7`, the faust of the
-  `master-dev-certification-7` branch, is not versioned: `tools/build-faust-cert.sh` rebuilds it
-  from `/Users/letz/faust` (`git archive`, the working tree is not touched; `BRANCH=... OUT=...`
+  `master-dev-certification-7` branch at 7db73ba19, is not versioned: `BRANCH=7db73ba19
+  tools/build-faust-cert.sh` rebuilds it from `/Users/letz/faust` (`git archive`, the working
+  tree is not touched; without `BRANCH`, the head of the branch; `BRANCH=... OUT=...`
   for another branch, then `CERT_BIN=...` to use it). `sr48/`, the
   libraries with `SR = 48000.0` in `platform.lib`, is recreated by `tools/make-sr48.sh`, which
   `build.sh` calls when it is missing.
@@ -264,6 +265,27 @@ python3 report/gen.py .                # then regenerate the report
 `loop_bound.py` reads the objects left in `build/` by the last pass (the strict ones are the
 `-ffp-contract=off` pass) and needs `llvm-objdump` (`OBJDUMP`, MacPorts LLVM 21 by default).
 
+### Comparing compiler versions
+
+The same programs can be measured with other versions of the compilers or of the ports, to tell
+a compiler that progresses from a port that was rewritten for speed:
+
+```bash
+tools/toolchain.sh 2026-12                 # builds the compilers pinned in toolchains/2026-12.env
+TOOLCHAIN=2026-12 tools/autotune_all.sh    # elects best-fm with that faust
+SESSION=compilers-2026-12 RUNS="2026-11@2026-11 2026-12@2026-11" ./run_all.sh
+```
+
+A run is `TOOLCHAIN@SOURCES`: `toolchains/NAME.env` pins every compiler (Faust revisions, the
+LLVM of libfaust, faustlibraries, Onda, YUP, Cmajor, the election), `sources/NAME.env` the git
+revision of the ports of each language (on `main` or under a `sources/NAME` tag). A session
+measures its runs program by program, writes `results/sessions/SESSION/` and compares the first
+and the last run in `report/versions/SESSION/` with charts of the ratio per program
+(`report/compare.py` for any other pair). Compare runs that differ on one axis only: the same
+sources with two toolchains measure the compilers, the same toolchain with two sources measures
+the ports. [`docs/versions/`](docs/versions/README.md) explains each session by the changes of
+the compilers and of the ports.
+
 ## Files
 
 | File | Role |
@@ -280,6 +302,10 @@ python3 report/gen.py .                # then regenerate the report
 | `tools/faust-cert.sh`, `tools/faust-cert-sr48.sh` | cert-7 faust with the faustlibraries libraries, or with `sr48/` |
 | `tools/build-faust-cert.sh`, `tools/make-sr48.sh` | Recreate the generated, unversioned items (`tools/faust-cert7`, `tools/faust-ref`, `sr48/`) |
 | `tools/autotune_all.sh` | Elects the options of each program with `fcautotool` |
+| `toolchains/NAME.env`, `tools/toolchain.sh` | Pinned compiler versions, and the script that builds them in `toolchains/NAME/` |
+| `sources/NAME.env`, `tools/sources.sh` | Pinned port revisions per language, assembled in `build/sources/NAME/dsp/` |
+| `report/compare.py` | Compares two runs of a session (`report/versions/`) |
+| `docs/versions/` | What changed in the compilers and the ports, session by session |
 | `tools/dumpir.cpp` | Writes the LLVM IR of a Faust LLVM factory (`writeDSPFactoryToIRFile`) |
 | `tools/ctime.cpp` | Time to create a Faust LLVM factory and an instance |
 | `tools/loop_bound.py` | Machine floor of the sample loop of every ahead-of-time engine (`results/bound.json`) |
