@@ -1,68 +1,68 @@
-# Portages Onda de la PR #2
+# Onda ports of PR #2
 
-Session `onda-pr2`, 16 décembre 2026, Apple M5. La
-[PR #2](https://github.com/sletz/audio-dsl-bench/pull/2) (vitreo12, « Improve Onda code and
-record Linux benchmarks », tête `7fa7df8d5`, tag `sources/onda-pr2`) réécrit les 42 portages
-Onda, ajoute `dsp/common/` et dix variantes `*_explicit_loops.onda`, et aligne `fdn8` sur le
-mélange Hadamard dense de Faust (`ef54662`). Elle a été mesurée par son auteur avec Onda 0.9.3
-sur x86-64. Elle ne touche aucun autre langage.
+Session `onda-pr2`, 16 December 2026, Apple M5.
+[PR #2](https://github.com/sletz/audio-dsl-bench/pull/2) (vitreo12, "Improve Onda code and
+record Linux benchmarks", head `7fa7df8d5`, tag `sources/onda-pr2`) rewrites the 42 Onda ports,
+adds `dsp/common/` and ten `*_explicit_loops.onda` variants, and aligns `fdn8` on Faust's dense
+Hadamard mix (`ef54662`). Its author measured it with Onda 0.9.3 on x86-64. It touches no
+other language.
 
-Trois runs, alternés programme par programme :
+Three runs, alternated program by program:
 
-| run | compilateurs | portages Onda |
+| run | compilers | Onda ports |
 | --- | --- | --- |
-| `2026-12@2026-11` | décembre (Onda 0.9.4) | novembre |
-| `2026-11@onda-pr2` | novembre (Onda 0.9.2) | PR #2 |
-| `2026-12@onda-pr2` | décembre (Onda 0.9.4) | PR #2 |
+| `2026-12@2026-11` | December (Onda 0.9.4) | November |
+| `2026-11@onda-pr2` | November (Onda 0.9.2) | PR #2 |
+| `2026-12@onda-pr2` | December (Onda 0.9.4) | PR #2 |
 
-Comparaisons :
-[effet des portages](../../report/versions/onda-pr2/2026-12@2026-11-vs-2026-12@onda-pr2.html),
-[effet du compilateur sur les nouveaux portages](../../report/versions/onda-pr2/2026-11@onda-pr2-vs-2026-12@onda-pr2.html).
+Comparisons:
+[port effect](../../report/versions/onda-pr2/2026-12@2026-11-vs-2026-12@onda-pr2.html),
+[compiler effect on the new ports](../../report/versions/onda-pr2/2026-11@onda-pr2-vs-2026-12@onda-pr2.html).
 
-## Résultat
+## Result
 
-| | meilleur moteur Onda | `onda` (strict) | `onda-fm` |
+| | best Onda engine | `onda` (strict) | `onda-fm` |
 | --- | --- | --- | --- |
-| **effet des portages** (compilateur fixe, Onda 0.9.4) | **0,792** (21 / 14 / 3) | 0,780 | 0,771 |
-| **effet du compilateur** 0.9.2 → 0.9.4 (portages de la PR) | **0,999** (1 / 37 / 0) | 1,003 | 1,001 |
-| effet du compilateur 0.9.2 → 0.9.4 (portages de novembre, session `compilers-2026-12`) | 0,998 (0 / 38 / 0) | 0,999 | 0,998 |
+| **port effect** (fixed compiler, Onda 0.9.4) | **0.792** (21 / 14 / 3) | 0.780 | 0.771 |
+| **compiler effect** 0.9.2 → 0.9.4 (PR ports) | **0.999** (1 / 37 / 0) | 1.003 | 1.001 |
+| compiler effect 0.9.2 → 0.9.4 (November ports, session `compilers-2026-12`) | 0.998 (0 / 38 / 0) | 0.999 | 0.998 |
 
-Tout le progrès d'Onda sur cette période vient de la réécriture des portages ; le compilateur
-n'en apporte aucun, sur les anciens comme sur les nouveaux portages. Les autres langages, dont
-rien ne change dans la comparaison des portages, restent à ±0,3 % (témoins).
+All of Onda's progress over this period comes from the rewritten ports; the compiler brings
+none, on the old ports as on the new ones. The other languages, where nothing changes in the
+port comparison, stay within ±0.3 % (controls).
 
-![Onda, effet des portages](../../report/versions/onda-pr2/2026-12@2026-11-vs-2026-12@onda-pr2-onda.svg)
+![Onda, port effect](../../report/versions/onda-pr2/2026-12@2026-11-vs-2026-12@onda-pr2-onda.svg)
 
-Les écarts à la référence `cpp-scal` ne bougent pas (`fdn8` 3,9e-7, `clarinet` 6,8e-6,
-`additive64` 7,3e-4) : les nouveaux portages calculent la même chose.
+The differences to the `cpp-scal` reference do not move (`fdn8` 3.9e-7, `clarinet` 6.8e-6,
+`additive64` 7.3e-4): the new ports compute the same thing.
 
-## Ce que font les réécritures
+## What the rewrites do
 
-Rapport PR / novembre, `onda` strict et `onda-fm` :
+Ratio PR / November, `onda` strict and `onda-fm`:
 
-- **Le travail d'un compilateur, fait à la main dans le portage.**
-  - `autopan` (×0,29 / ×0,14) : le portage teste si la phase lissée est posée
-    (`phase_settled`) et sort `cos`/`sin` de la boucle, ce que Faust 2.97 fait seul avec son
-    *settled regime* et son mémo d'appel ; il saute aussi le `tanh` quand `shape` vaut 0, sa
-    valeur par défaut.
-  - `pitch_shifter` (×0,19 / ×0,15) : le `fmod` de la ligne de lecture devient au plus deux
-    soustractions, comme le `faustfmod` de Faust 2.97 (`a70ba72ac`).
-  - `fdn8` (×0,32 / ×0,37) : les signes de la matrice de Hadamard sont calculés à la
-    compilation (`const def`) et les lignes rangées dans un seul tableau.
-- Ensuite : `frenchbell` ×0,47, `zita_rev` ×0,51 / ×0,49, `flute` ×0,54 / ×0,50, `fir32c`
-  ×0,56, `hoa_decoder` ×0,61, `hoa_octo` ×0,88 / ×0,55, `noise_gate` ×0,90 / ×0,56.
-- Plus lents : `clarinet` ×1,75 / ×1,55, `additive64` ×1,24 / ×1,61 (les 64 partiels rangés
-  dans un tableau avant d'être sommés), `violin` en fast-math ×1,10.
+- **A compiler's work, done by hand in the port.**
+  - `autopan` (×0.29 / ×0.14): the port tests whether the smoothed phase has settled
+    (`phase_settled`) and moves `cos`/`sin` out of the loop, which Faust 2.97 does on its own
+    with its *settled regime* and call memo; it also skips the `tanh` when `shape` is 0, its
+    default value.
+  - `pitch_shifter` (×0.19 / ×0.15): the `fmod` of the read position becomes at most two
+    subtractions, like Faust 2.97's `faustfmod` (`a70ba72ac`).
+  - `fdn8` (×0.32 / ×0.37): the signs of the Hadamard matrix are computed at compile time
+    (`const def`) and the lines stored in a single array.
+- Then: `frenchbell` ×0.47, `zita_rev` ×0.51 / ×0.49, `flute` ×0.54 / ×0.50, `fir32c` ×0.56,
+  `hoa_decoder` ×0.61, `hoa_octo` ×0.88 / ×0.55, `noise_gate` ×0.90 / ×0.56.
+- Slower: `clarinet` ×1.75 / ×1.55, `additive64` ×1.24 / ×1.61 (the 64 partials stored in an
+  array before being summed), `violin` in fast-math ×1.10.
 
-## Ce que cela veut dire pour la comparaison des langages
+## What this means for the comparison of languages
 
-Une partie de ces gains ne vient pas d'une meilleure écriture du même algorithme, mais d'un
-travail que le compilateur Faust fait seul et que le portage Onda reproduit à la main (*settled
-regime*, mémo d'appel, `fmod` sans appel), et une partie exploite les valeurs par défaut des
-paramètres, fixes pendant toute la mesure (`autopan`). Mesurés à paramètres fixes, les deux
-donnent le meilleur cas. C'est un argument pour mesurer aussi avec des paramètres qui bougent
-(`docs/param-motion.md`), pour tous les langages : c'est là que se sépare ce que sait faire un
-compilateur de ce qu'un portage suppose de ses entrées.
+Part of these gains does not come from a better writing of the same algorithm, but from work
+that the Faust compiler does on its own and that the Onda port reproduces by hand (*settled
+regime*, call memo, `fmod` without a call), and part exploits the default values of the
+parameters, fixed during the whole measurement (`autopan`). Measured with fixed parameters,
+both give the best case. This is an argument for also measuring with moving parameters
+(`docs/param-motion.md`), for every language: that is where what a compiler can do separates
+from what a port assumes about its inputs.
 
-Les variantes `*_explicit_loops.onda` (moteur `onda-block` de la PR) ne sont pas mesurées ici :
-le harness de `main` ne connaît que `onda` et `onda-fm`.
+The `*_explicit_loops.onda` variants (the PR's `onda-block` engine) are not measured here: the
+harness of `main` only knows `onda` and `onda-fm`.

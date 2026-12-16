@@ -1,160 +1,159 @@
-# Compilateurs de novembre et de décembre 2026
+# November and December 2026 compilers
 
-Session `compilers-2026-12`, 16 décembre 2026, Apple M5, mêmes portages des deux côtés
-(`sources/2026-11`, le `dsp/` du commit 02140ee). Les rapports ci-dessous sont donc **l'effet
-des compilateurs seuls**. Page de comparaison :
+Session `compilers-2026-12`, 16 December 2026, Apple M5, the same ports on both sides
+(`sources/2026-11`, the `dsp/` of commit 02140ee). The ratios below are therefore **the effect
+of the compilers alone**. Comparison page:
 [`report/versions/compilers-2026-12/`](../../report/versions/compilers-2026-12/2026-11@2026-11-vs-2026-12@2026-11.html).
 
-| | novembre (`toolchains/2026-11.env`) | décembre (`toolchains/2026-12.env`) |
+| | November (`toolchains/2026-11.env`) | December (`toolchains/2026-12.env`) |
 | --- | --- | --- |
-| Faust, moteurs `cpp-*` et `llvm-*` | master-dev `0b21bae83` (2.95.3) | master-dev `bbf112ac0` (2.97.0) |
-| Faust, moteurs `ocpp*` et `best*` | certification-7 `7db73ba19` (2.94.1) | master-dev `bbf112ac0` (2.97.0) |
+| Faust, `cpp-*` and `llvm-*` engines | master-dev `0b21bae83` (2.95.3) | master-dev `bbf112ac0` (2.97.0) |
+| Faust, `ocpp*` and `best*` engines | certification-7 `7db73ba19` (2.94.1) | master-dev `bbf112ac0` (2.97.0) |
 | Onda | 0.9.2 | 0.9.4 |
 | YUP (YDSP) | `a25ec06f` | `8a33443f` (3.0.0) |
-| Cmajor, clang, faustlibraries, LLVM de libfaust | 1.0.3209, Apple clang 21, `cd7555d`, LLVM 21.1.8 | inchangés |
+| Cmajor, clang, faustlibraries, LLVM of libfaust | 1.0.3209, Apple clang 21, `cd7555d`, LLVM 21.1.8 | unchanged |
 
-Rapport temps(décembre) / temps(novembre) ; en dessous de 1, décembre est plus rapide.
-Moyenne géométrique sur 38 programmes, puis le nombre de programmes plus rapides / à 5 % près /
-plus lents :
+Ratio time(December) / time(November); below 1, December is faster. Geometric mean over 38
+programs, then the number of programs faster / within 5 % / slower:
 
-| langage | meilleur moteur | meilleur strict (IEEE) | meilleur fast-math |
+| language | best engine | best strict (IEEE) | best fast-math |
 | --- | --- | --- | --- |
-| Faust | **0,961** (5 / 23 / 10) | 0,930 (4 / 29 / 5) | 0,962 (5 / 23 / 10) |
-| Onda | **0,998** (0 / 38 / 0) | 0,999 | 0,998 |
-| YDSP | **0,820** (25 / 5 / 8) | 0,833 (24 / 11 / 3) | 0,816 (25 / 5 / 8) |
-| Cmajor (témoin) | 0,998 (0 / 38 / 0) | 1,001 | 1,000 |
-| C++ (témoin) | 1,001 (0 / 38 / 0) | 1,002 | 1,000 |
+| Faust | **0.961** (5 / 23 / 10) | 0.930 (4 / 29 / 5) | 0.962 (5 / 23 / 10) |
+| Onda | **0.998** (0 / 38 / 0) | 0.999 | 0.998 |
+| YDSP | **0.820** (25 / 5 / 8) | 0.833 (24 / 11 / 3) | 0.816 (25 / 5 / 8) |
+| Cmajor (control) | 0.998 (0 / 38 / 0) | 1.001 | 1.000 |
+| C++ (control) | 1.001 (0 / 38 / 0) | 1.002 | 1.000 |
 
-Cmajor et le C++ écrit à la main, dont rien n'a changé, restent à ±0,2 % : les écarts
-ci-dessous sont des effets des compilateurs, pas du bruit. La session `onda-pr2`, mesurée une
-heure plus tard, redonne les mêmes chiffres pour Faust (0,961) et YDSP (0,816).
+Cmajor and the hand-written C++, where nothing changed, stay within ±0.2 %: the differences
+below are effects of the compilers, not noise. The `onda-pr2` session, measured an hour later,
+gives the same figures for Faust (0.961) and YDSP (0.816).
 
 ![Faust](../../report/versions/compilers-2026-12/2026-11@2026-11-vs-2026-12@2026-11-faust.svg)
 
 ![YDSP](../../report/versions/compilers-2026-12/2026-11@2026-11-vs-2026-12@2026-11-ydsp.svg)
 
-## Faust : de 2.95.3 et cert-7 à 2.97.0
+## Faust: from 2.95.3 and cert-7 to 2.97.0
 
-### Ce qui a changé dans le compilateur
+### What changed in the compiler
 
-L'historique (466 commits de `0b21bae83` à `bbf112ac0`) se lit en deux parties :
+The history (466 commits from `0b21bae83` to `bbf112ac0`) reads in two parts:
 
-1. **Le travail de certification-7 est intégré à master-dev** (rebasé : ses commits y ont
-   d'autres hashes ; la pointe rebasée de cert-7 est `5d087780b`). Il apporte la forme normale
-   n-aire (`9c375ee04`), les intervalles certifiés, et les réécritures de la forme de calcul,
-   chacune avec un interrupteur : sommes partagées (`-shs`), sommes longues en sommes
-   partielles (`-sl`), petits poids exacts (`-xw`), réciproques (`-rcp`), prises tardives
-   (`-lt`), arithmétique entière (`-in`), puis, pour le C, le C++ et ocpp, le *settled regime*
-   (`-st`), le mémo d'appel (`-mc`) et les gardes de sélection (`-gt`).
-   **En novembre, les moteurs `ocpp*` et `best*` avaient déjà tout cela** (cert-7) ; les moteurs
-   `cpp-*` et `llvm-*` (2.95.3) n'en avaient rien.
-2. **76 commits après cert-7**, dont deux nouveaux interrupteurs actifs par défaut :
-   - `-im` (*inline math*, `2720873ff`, `f131b3c41`) : en simple précision, `sinf`, `cosf`
-     et `tanhf` sont remplacés par des polynômes écrits par Faust (au plus 2 ulp), en C, C++
-     et ocpp, scalaire et `-vec` ; avec `-im`, les familles de termes d'ocpp passent par une
-     « boucle de termes » vectorisable (`3f8c0f15b`, `213bbb88a`) ;
-   - `-sip` (`df07c84c8`) : une puissance de deux entrée dans une puissance (oscillateurs DPW) ;
-   - et des réécritures de la forme normale sans interrupteur : sommes affines écrites autour de
-     leur racine (`c56216217`, `582e45661`, `821ac9928`, `03db94115`), puissance d'un monôme lue
-     comme le monôme répété (`5f8190bd9`), puissances entières en produits (`6d50b8464`,
-     `b9ef3fc15`).
+1. **The certification-7 work is merged into master-dev** (rebased: its commits have other
+   hashes there; the rebased tip of cert-7 is `5d087780b`). It brings the n-ary normal form
+   (`9c375ee04`), certified intervals, and the rewrites of the computation form, each with a
+   switch: shared sums (`-shs`), long sums split into partial sums (`-sl`), small exact
+   weights (`-xw`), reciprocals (`-rcp`), late takes (`-lt`), integer arithmetic (`-in`),
+   then, for C, C++ and ocpp, the *settled regime* (`-st`), the call memo (`-mc`) and the
+   select guards (`-gt`).
+   **In November, the `ocpp*` and `best*` engines already had all of this** (cert-7); the
+   `cpp-*` and `llvm-*` engines (2.95.3) had none of it.
+2. **76 commits after cert-7**, including two new switches on by default:
+   - `-im` (*inline math*, `2720873ff`, `f131b3c41`): in single precision, `sinf`, `cosf`
+     and `tanhf` are replaced by polynomials written by Faust (at most 2 ulp), in C, C++ and
+     ocpp, scalar and `-vec`; with `-im`, ocpp's families of terms go through a vectorizable
+     "term loop" (`3f8c0f15b`, `213bbb88a`);
+   - `-sip` (`df07c84c8`): a power of two moved into a power (DPW oscillators);
+   - and rewrites of the normal form without a switch: affine sums written around their root
+     (`c56216217`, `582e45661`, `821ac9928`, `03db94115`), the power of a monomial read as the
+     repeated monomial (`5f8190bd9`), integer powers as products (`6d50b8464`, `b9ef3fc15`).
 
-Les options des moteurs `best-fm` ont été réélues avec 2.97 (`results/elections/2026-12/`).
-Le détail des commits, avec leurs effets annoncés, est dans l'analyse de l'historique résumée
-ici ; aucun ne change la contraction FMA (pas de pragma) ni `-ftz` (toujours 0).
+The options of the `best-fm` engines were elected again with 2.97 (`results/elections/2026-12/`).
+None of these commits changes FMA contraction (no pragma) or `-ftz` (still 0).
 
-### Ce que la mesure en montre
+### What the measurement shows
 
-Rapport décembre / novembre par moteur, moyenne géométrique sur les 42 programmes :
+Ratio December / November per engine, geometric mean over the 42 programs:
 
 | `cpp-scal` IEEE | `cpp-vec` IEEE | `ocpp` IEEE | `cpp-scal` fm | `cpp-vec` fm | `cpp-vec-acc` | `llvm-scal` | `llvm-vec` | `ocpp` fm | `best-fm` |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0,731 | 0,827 | 0,940 | 0,721 | 0,819 | 0,873 | 0,973 | 0,947 | 0,937 | 0,922 |
+| 0.731 | 0.827 | 0.940 | 0.721 | 0.819 | 0.873 | 0.973 | 0.947 | 0.937 | 0.922 |
 
-- **Le backend `-lang cpp` gagne 27 %** : il reçoit d'un coup toute la certification. Les plus
-  grands gains sont ceux du *settled regime* et du mémo d'appel, à paramètres fixes (le cas
-  favorable, voir `docs/param-motion.md`) : `hoa_octo` ×0,04 à ×0,06, `pitch_shifter` ×0,16,
-  `flute` ×0,26, `virtual_analog` ×0,52, `dattorro` ×0,61.
-- **Le meilleur moteur Faust ne gagne que 4 %**, parce que les moteurs cert-7 de novembre
-  avaient déjà ces gains. Ce qui est nouveau pour eux vient de `-im` et de la boucle de termes :
-  `additive64` ×0,15 (`best-fm` 81,9 → 24,1 ns ; strict ×0,18), `tanh_drive` ×0,30,
-  `fm_pad` ×0,31, `sine` ×0,83.
-- **Régressions** (moteur le plus rapide de chaque mois) :
-  - `autopan` ×1,28 (ocpp ×1,48 à ×1,61) : **`-im`**. Le `tanh` et les `sin`/`cos` inline sont
-    plus lents que la libm d'Apple ici ; avec `-noim`, ocpp revient de 5,18 à 3,30 ns (banc
-    flash de fcautotool, même machine).
-  - `exciter` ×1,16 (ocpp ×1,37 à ×1,44) : aucun interrupteur ne le rattrape (tous à 7,19 ns,
-    cert-7 : 5,38 ns). En partie `5f8190bd9` (puissance d'un monôme) : le cube de la
-    saturation, `(g·x)³`, devient `g³·x³` avec deux `faustpower<3>` dans la boucle ; ocpp passe
-    de 6,52 à 7,20 ns sur ce seul commit. Le reste, 5,4 → 6,8 ns, est antérieur au 10 décembre
-    (avant `c56216217`), non attribué.
-  - `diode_ladder` ×1,13 (`ocpp-fm` ×1,23) : en partie les sommes partagées, `-noshs` ramène
-    ocpp de 14,2 à 13,0 ns (cert-7 : 11,4 ns) ; le reste n'est pas attribué.
-  - `moog_vcf` ×1,34, `noise_gate` ×1,25, `crybaby` : moteurs LLVM (`llvm-scal` ×1,34, ×1,29,
-    ×1,45), non attribué.
-  - `diffuser32` en `-vec` : `cpp-vec` ×1,54 à ×1,89, `llvm-vec` ×2,55 ; le code vectoriel
-    passe de 66 à 176 boucles (chaque allpass découpé en plus de boucles, sans doute les nœuds
-    IIR de la forme normale et `29e7accc3`) ; hypothèse non vérifiée.
-- **`-vec` et Accelerate** : `cpp-vec-acc` ne gagne que ×0,873 ; avec `-im`, `sinf`/`cosf`/`tanhf`
-  ne sont plus des appels que `-fveclib=Accelerate` peut remplacer par ses versions vectorielles.
+- **The `-lang cpp` backend gains 27 %**: it receives the whole certification at once. The
+  largest gains are those of the *settled regime* and the call memo, with fixed parameters (the
+  favourable case, see `docs/param-motion.md`): `hoa_octo` ×0.04 to ×0.06, `pitch_shifter`
+  ×0.16, `flute` ×0.26, `virtual_analog` ×0.52, `dattorro` ×0.61.
+- **The best Faust engine gains only 4 %**, because November's cert-7 engines already had
+  these gains. What is new for them comes from `-im` and the term loop: `additive64` ×0.15
+  (`best-fm` 81.9 → 24.1 ns; strict ×0.18), `tanh_drive` ×0.30, `fm_pad` ×0.31, `sine` ×0.83.
+- **Regressions** (fastest engine of each month):
+  - `autopan` ×1.28 (ocpp ×1.48 to ×1.61): **`-im`**. The inline `tanh` and `sin`/`cos` are
+    slower than Apple's libm here; with `-noim`, ocpp goes back from 5.18 to 3.30 ns
+    (fcautotool's flash bench, same machine).
+  - `exciter` ×1.16 (ocpp ×1.37 to ×1.44): no switch recovers it (all at 7.19 ns, cert-7:
+    5.38 ns). Partly `5f8190bd9` (power of a monomial): the cube of the saturation, `(g·x)³`,
+    becomes `g³·x³` with two `faustpower<3>` in the loop; ocpp goes from 6.52 to 7.20 ns on
+    this commit alone. The rest, 5.4 → 6.8 ns, predates 10 December (before `c56216217`) and
+    is not attributed.
+  - `diode_ladder` ×1.13 (`ocpp-fm` ×1.23): partly the shared sums, `-noshs` brings ocpp from
+    14.2 back to 13.0 ns (cert-7: 11.4 ns); the rest is not attributed.
+  - `moog_vcf` ×1.34, `noise_gate` ×1.25, `crybaby`: LLVM engines (`llvm-scal` ×1.34, ×1.29,
+    ×1.45), not attributed.
+  - `diffuser32` in `-vec`: `cpp-vec` ×1.54 to ×1.89, `llvm-vec` ×2.55; the vector code goes
+    from 66 to 176 loops (each allpass split into more loops, probably the IIR nodes of the
+    normal form and `29e7accc3`); unverified hypothesis.
+- **`-vec` and Accelerate**: `cpp-vec-acc` gains only ×0.873; with `-im`, `sinf`/`cosf`/`tanhf`
+  are no longer calls that `-fveclib=Accelerate` can replace with its vector versions.
 
-### Justesse
+### Correctness
 
-- **La LLVM de 2.97 calcule faux sur `flute` et `virtual_analog`** : écart relatif aux
-  autres moteurs de 0,26 et 0,83 (novembre : 4e-4 et 0), pour `llvm-scal`, `llvm-vec` et
-  `llvm48`. Les moteurs C++ et ocpp de 2.97 s'accordent entre eux et avec les portages.
-- **`virtual_analog` a changé de valeur.** En novembre, `cpp-scal` (2.95.3) coïncidait
-  exactement avec les quatre portages indépendants (Onda, Cmajor, C++, YDSP) et cert-7 s'en
-  écartait de 0,75 % ; en décembre, `cpp-scal` et `ocpp` (2.97) s'accordent, à 0,75 % des
-  quatre portages. La forme normale de cert-7, gardée en 2.97, change ce que calcule ce
-  programme : reste à savoir laquelle des deux sorties est juste.
-- La référence `cpp-scal` elle-même a changé (forme normale, lisseurs en simple précision écrits
-  par leur erreur `727996a11`, `-im`) : les écarts des portages à `flute` passent de 2e-5 à
-  1,5e-3. Le harness compare chaque run à la `cpp-scal` de son propre toolchain.
+- **The LLVM backend of 2.97 computes wrong results on `flute` and `virtual_analog`**: relative
+  difference to the other engines of 0.26 and 0.83 (November: 4e-4 and 0), for `llvm-scal`,
+  `llvm-vec` and `llvm48`. The C++ and ocpp engines of 2.97 agree with each other and with the
+  ports.
+- **`virtual_analog` changed value.** In November, `cpp-scal` (2.95.3) matched the four
+  independent ports (Onda, Cmajor, C++, YDSP) exactly and cert-7 was 0.75 % away from them; in
+  December, `cpp-scal` and `ocpp` (2.97) agree with each other, 0.75 % away from the four ports.
+  The cert-7 normal form, kept in 2.97, changes what this program computes: which of the two
+  outputs is right remains to be established.
+- The `cpp-scal` reference itself changed (normal form, single-precision smoothers written by
+  their error `727996a11`, `-im`): the differences of the ports on `flute` go from 2e-5 to
+  1.5e-3. The harness compares each run with the `cpp-scal` of its own toolchain.
 
-## Onda : de 0.9.2 à 0.9.4
+## Onda: from 0.9.2 to 0.9.4
 
-Aucun effet mesurable : ×0,998, aucun programme hors de ±5 %, et la même chose (×0,999) sur
-les portages réécrits de la PR #2 (session `onda-pr2`).
+No measurable effect: ×0.998, no program outside ±5 %, and the same (×0.999) on the rewritten
+ports of PR #2 (session `onda-pr2`).
 
-Le changement visible de 0.9.3 est le **mode flottant par défaut** : la réassociation, la
-contraction FMA et l'oubli du signe de zéro sont désormais permis sans `--fast-math`
-(`--strict-math` pour l'arithmétique stricte, l'ancien défaut). `build.sh` passe
-`--strict-math` au moteur `onda` quand le compilateur le connaît ; sans cela, la comparaison
-aurait mêlé un changement de contrat à celui du compilateur. Les autres changements touchent le
-langage et la bibliothèque standard (latence déclarée, `onda fmt`, enveloppes, lisseurs),
-que les portages n'utilisent pas, et deux passes MIR (masques des compteurs qui bouclent sur
-une puissance de deux, réductions ordonnées) sans effet ici.
+The visible change of 0.9.3 is the **default floating-point mode**: reassociation, FMA
+contraction and ignoring the sign of zero are now allowed without `--fast-math`
+(`--strict-math` for strict arithmetic, the former default). `build.sh` passes `--strict-math`
+to the `onda` engine when the compiler knows it; without that, the comparison would have mixed
+a change of contract with the change of the compiler. The other changes concern the language
+and the standard library (declared latency, `onda fmt`, envelopes, smoothers), which the ports
+do not use, and two MIR passes (masks for counters that wrap on a power of two, ordered
+reductions) with no effect here.
 
-## YDSP : de YUP `a25ec06f` à 3.0.0
+## YDSP: from YUP `a25ec06f` to 3.0.0
 
-×0,820 : le compilateur qui progresse le plus sur cette période. Le gros du changement est
-« YDSP improvements » (#271, `2fc64276`, 25 novembre) : vectoriseur SLP, distribution de la
-boucle d'échantillons, forme SSA, ordonnancement, promotion des tableaux d'état en registres,
-passes fast-math, et une version révisée du correctif asmjit des déplacements de pile AArch64
-(x16 n'est plus réservé que si la pile dépasse la portée des offsets). #308 ne concerne que
-x86-64 ; #309 ajoute un backend C sans changer le JIT asmjit mesuré ici.
+×0.820: the compiler that improves most over this period. Most of the change is "YDSP
+improvements" (#271, `2fc64276`, 25 November): SLP vectorizer, distribution of the sample loop,
+SSA form, scheduling, promotion of state arrays to registers, fast-math passes, and a revised
+version of the asmjit fix for AArch64 stack offsets (x16 is now reserved only when the stack
+exceeds the reach of the offsets). #308 only concerns x86-64; #309 adds a C backend without
+changing the asmjit JIT measured here.
 
-- Gains : `additive64` ×0,19 (173,6 → 32,5 ns), `hoa_decoder` ×0,40, `fir32c` ×0,49,
-  `violin` ×0,52, `hoa_octo` ×0,57, `clarinet` ×0,57, `dattorro` ×0,60, `biquad8` ×0,63,
-  `zita_rev` ×0,72.
-- Régressions : `svf_mod` ×1,46, `filter_bank` ×1,42, `exciter` ×1,38, `distortion` ×1,26,
-  `freeverb` ×1,12, `autopan` ×1,10, non attribuées.
+- Gains: `additive64` ×0.19 (173.6 → 32.5 ns), `hoa_decoder` ×0.40, `fir32c` ×0.49,
+  `violin` ×0.52, `hoa_octo` ×0.57, `clarinet` ×0.57, `dattorro` ×0.60, `biquad8` ×0.63,
+  `zita_rev` ×0.72.
+- Regressions: `svf_mod` ×1.46, `filter_bank` ×1.42, `exciter` ×1.38, `distortion` ×1.26,
+  `freeverb` ×1.12, `autopan` ×1.10, not attributed.
 
-YUP 3.0.0 renvoie le graphe compilé dans un `std::unique_ptr` et `yup_dsp_jit` dépend de
-`yup_yaml` et `yup_audio_mpe` : `tools/ydsp/` s'adapte aux deux versions.
+YUP 3.0.0 returns the compiled graph in a `std::unique_ptr` and `yup_dsp_jit` depends on
+`yup_yaml` and `yup_audio_mpe`: `tools/ydsp/` adapts to both versions.
 
-## Cmajor et C++
+## Cmajor and C++
 
-Inchangés (Cmajor 1.0.3209, Apple clang 21) : ce sont les témoins de la session.
+Unchanged (Cmajor 1.0.3209, Apple clang 21): they are the controls of the session.
 
-## Limites
+## Limits
 
-- Les élections fcautotool se font à paramètres fixes, avec un jury qui ignore les
-  interrupteurs de 2.97 : voir la branche `fcautotool-faust-2.97` de faustcompilerbenchtool
-  (candidats `noim`, `nosl`, `nofam`, `noshs`, et `--motion`).
-- Tout est mesuré à paramètres fixes : les gains du *settled regime* et du mémo d'appel sont
-  ceux du meilleur cas.
-- La libfaust de novembre avait été construite avec un LLVM non noté. Le toolchain 2026-11 la
-  reconstruit avec LLVM 21.1.8 : ses moteurs `llvm-*` diffèrent des chiffres commités le
-  25 novembre (`flute`, `llvm-scal` : 37,4 ns commité, 26,8 ns reconstruit).
+- The fcautotool elections are made with fixed parameters, by a jury that ignores the switches
+  of 2.97: see
+  [orlarey/faustcompilerbenchtool#2](https://github.com/orlarey/faustcompilerbenchtool/pull/2)
+  (candidates `noim`, `nosl`, `nofam`, `noshs`, `--motion`, and a single-precision check of
+  `-im`).
+- Everything is measured with fixed parameters: the gains of the *settled regime* and the call
+  memo are those of the best case.
+- November's libfaust had been built with an unrecorded LLVM. The 2026-11 toolchain rebuilds it
+  with LLVM 21.1.8: its `llvm-*` engines differ from the figures committed on 25 November
+  (`flute`, `llvm-scal`: 37.4 ns committed, 26.8 ns rebuilt).
