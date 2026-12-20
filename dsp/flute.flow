@@ -1,0 +1,321 @@
+# flute: pm.flute_ui of Faust's physmodels.lib. Blower (smoothed pressure, os.osc vibrato from a 65536-point
+# sine table, low-passed breath noise); tube of head and foot segments, each a pair of de.fdelay4 delay lines,
+# split at the embouchure (jet table); reflections *0.95 (the foot one through si.smooth); fi.dcblocker out.
+# The order of operations is the one of the C++ that faust generates. Flow port, after the C++ port:
+# control-rate values in update, the state loaded into locals for the block and stored back at its end; the
+# Lagrange taps go through local arrays of 5; the template flag of read4 is a bool argument of an inline
+# function; std::min / std::max written as the same comparisons.
+
+extern {
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+    function tanf(x: f32) -> f32
+    function atan2f(y: f32, x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 2
+
+const NMAX: i32 = 568                   # int(l2s(maxTubeLength = 4) + 4), the de.fdelay4 bound at 48 kHz
+const NMAX_F: f32 = 568.0
+const BIG: f32 = 3.4028235e38           # ma.MAX
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const MINUS_ONE: f32 = -1.0
+const MINUS_TWO: f32 = -2.0
+const MINUS_THREE: f32 = -3.0
+const MINUS_FOUR: f32 = -4.0
+const PI: f32 = 3.14159274
+const TWO_PI: f32 = 6.28318548
+const TABLE_SIZE: f32 = 65536.0
+const TAN_LIMIT: f32 = 1.5676547
+const SQRT2: f32 = 1.4142135
+const TWO_POW_30: f32 = 1073741824.0
+const TWO_POW_24: f32 = 16777216.0
+const VIB_SCALE: f32 = 0.03
+const BREATH_SCALE: f32 = 0.05
+const SR_REF: f32 = 44100.0
+const SMOO_SR: f32 = 44.1
+const FOOT_POLE: f32 = 0.7
+const DC_POLE: f32 = 0.995
+const WK_SCALE: f32 = 2136.283
+const REFLECTION: f32 = 0.95
+const LAGRANGE_OFFSET: f32 = 1.499995
+const FIT_C0: f32 = -6.418             # pm.fluteModel's fit of the tube length
+const FIT_C1: f32 = 0.000037619047
+const FIT_C2: f32 = 0.0029411765
+const FIT_C3: f32 = 0.0006464499
+const EMB_SCALE: f32 = 0.4
+const EMB_BASE: f32 = 0.27
+const FOOT_BASE: f32 = 0.73
+const LENGTH_SCALE: f32 = 0.6287726
+const NOISE_SCALE: f32 = 0.0000000004656613
+const K24: f32 = 0.041666668
+const K6: f32 = 0.16666667
+const K4: f32 = 0.25
+const LCG_A: u32 = 1103515245
+const LCG_C: u32 = 12345
+
+struct Dsp {
+    pressure: f32                       # parameters
+    breath_gain: f32
+    breath_cutoff: f32
+    vibrato_freq: f32
+    vibrato_gain: f32
+    tube_length: f32
+    mouth_position: f32
+    out_gain: f32
+    sample_rate: f32
+    vg: f32                             # derived (control rate)
+    bg: f32
+    g: f32
+    gk: f32
+    c1: f32
+    mp: f32
+    inc_int: i32
+    inc_frac: i32
+    foot_pole: f32                      # sample-rate constants
+    dc_pole: f32
+    smoo: f32
+    wk: f32
+    sine: array<f32, 65536>             # os.osc's table, sin(2 pi i / 65536)
+
+    tube_e: f32                         # si.smoo states (error form)
+    tube_xp: f32
+    mouth_e: f32
+    mouth_xp: f32
+    press_e: f32
+    press_xp: f32
+    foot_e: f32                         # foot lowpass (si.smooth) error state
+    foot_up: array<f32, 1024>           # foot segment, wave going up from the foot to the embouchure
+    head_up: array<f32, 1024>           # head segment, wave going up from the embouchure to the head
+    head_down: array<f32, 1024>         # head segment, wave going down from the head to the embouchure
+    foot_down: array<f32, 1024>         # foot segment, wave going down from the embouchure to the foot
+    w: i32                              # write position of the four lines (each written once per sample)
+    up_in: f32                          # footUp output, one sample late (reaches the embouchure)
+    head_top: f32                       # headUp output, one and two samples late (reflected at the head)
+    head_top2: f32
+    down_in: f32                        # headDown output, one sample late (reaches the embouchure)
+    foot_out: f32                       # footDown output, one sample late
+    foot1: f32                          # wave at the foot, previous sample and two samples back
+    foot2: f32
+    dc: f32                             # fi.dcblocker state
+    phase: i32                          # os.osc phasor: 30-bit integer part and 24-bit fraction
+    phase_frac: i32
+    seed: u32                           # no.noise
+    s1: f32                             # breath lowpass (fi.lowpass(2, breathCutoff), TPT SVF)
+    s2: f32
+}
+
+# std::min (a, b) and std::max (a, b)
+@inline
+function smin(a: f32, b: f32) -> f32 {
+    return if b < a { b } else { a }
+}
+
+@inline
+function smax(a: f32, b: f32) -> f32 {
+    return if a < b { b } else { a }
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.vg = VIB_SCALE * s.vibrato_gain
+    let inc: f32 = TWO_POW_30 * (ONE / sr) * s.vibrato_freq     # 2^30 * f / SR
+    s.inc_int = floorf(inc) as i32
+    s.inc_frac = (TWO_POW_24 * (inc - floorf(inc))) as i32
+    s.bg = BREATH_SCALE * s.breath_gain
+    s.g = tanf(smax(ZERO, smin(PI / sr * s.breath_cutoff, TAN_LIMIT)))
+    s.gk = s.g + SQRT2
+    s.c1 = s.g * smin(BIG, ONE / (s.g * s.gk + ONE))
+    s.mp = s.mouth_position - HALF
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.pressure = 0.899999976
+    s.breath_gain = 0.100000001
+    s.breath_cutoff = 2000.0
+    s.vibrato_freq = 5.0
+    s.vibrato_gain = 0.25
+    s.tube_length = 0.800000012
+    s.mouth_position = 0.5
+    s.out_gain = 0.5
+    s.sample_rate = sample_rate
+    let sr: f32 = sample_rate
+    for i in 0 to 65536 {
+        s.sine[i] = sinf((i as f32) * TWO_PI / TABLE_SIZE)
+    }
+    s.foot_pole = powf(FOOT_POLE, SR_REF / sr)
+    s.dc_pole = powf(DC_POLE, SR_REF / sr)
+    s.smoo = ONE - SMOO_SR / sr
+    s.wk = WK_SCALE / sr
+    update(s)
+}
+
+# de.fdelay4 taps (5 integer delays) for a delay of d samples; returns floor(d - 1.499995)
+@inline
+function lagrange_taps(d: f32, taps: ptr<i32>) -> f32 {
+    let dmo: f32 = d - LAGRANGE_OFFSET
+    let id: i32 = smin(NMAX_F, smax(MINUS_FOUR, dmo)) as i32
+    for k in 0 to 5 {
+        let j: i32 = id + k
+        let jm: i32 = if 0 < j { j } else { 0 }
+        taps[k] = 1 + (if jm < NMAX { jm } else { NMAX })
+    }
+    return floorf(dmo)
+}
+
+# de.fdelay4 read; swapped selects the order of one product (0.041666668 * a * x0), as in faust's C++
+@inline
+function read4(buf: ptr<f32>, w: i32, taps: ptr<i32>, d: f32, fl: f32, swapped: bool) -> f32 {
+    let fd: f32 = d - fl
+    let a: f32 = (MINUS_ONE - fl) + d
+    let b: f32 = (MINUS_TWO - fl) + d
+    let c: f32 = (MINUS_THREE - fl) + d
+    let q: f32 = (MINUS_FOUR - fl) + d
+    let p1: f32 = fd * a
+    let p2: f32 = p1 * b
+    let p3: f32 = p2 * c
+    let x0: f32 = buf[(w - taps[0]) & 1023]
+    let x1: f32 = buf[(w - taps[1]) & 1023]
+    let x2: f32 = buf[(w - taps[2]) & 1023]
+    let x3: f32 = buf[(w - taps[3]) & 1023]
+    let x4: f32 = buf[(w - taps[4]) & 1023]
+    let a0: f32 = if swapped { K24 * a * x0 } else { K24 * x0 * a }
+    return q * (c * (b * (a0 - K6 * fd * x1) + K4 * p1 * x2) - K6 * p2 * x3) + K24 * p3 * x4
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let o1: ptr<f32> = outs[0]
+    let o2: ptr<f32> = outs[1]
+    let sr: f32 = s.sample_rate
+    let vg: f32 = s.vg
+    let bg: f32 = s.bg
+    let g: f32 = s.g
+    let gk: f32 = s.gk
+    let c1: f32 = s.c1
+    let mp: f32 = s.mp
+    let fp: f32 = s.foot_pole
+    let dp: f32 = s.dc_pole
+    let sm: f32 = s.smoo
+    let wk: f32 = s.wk
+    let pr: f32 = s.pressure
+    let tl0: f32 = s.tube_length
+    let mpos: f32 = s.mouth_position
+    let og: f32 = s.out_gain
+    let ii: i32 = s.inc_int
+    let iff: i32 = s.inc_frac
+    let sn: ptr<f32> = &s.sine[0]
+    let fu: ptr<f32> = &s.foot_up[0]
+    let hu: ptr<f32> = &s.head_up[0]
+    let hd: ptr<f32> = &s.head_down[0]
+    let fdn: ptr<f32> = &s.foot_down[0]
+    let mut te: f32 = s.tube_e
+    let mut txp: f32 = s.tube_xp
+    let mut me: f32 = s.mouth_e
+    let mut mxp: f32 = s.mouth_xp
+    let mut pre: f32 = s.press_e
+    let mut pxp: f32 = s.press_xp
+    let mut fe: f32 = s.foot_e
+    let mut lw: i32 = s.w
+    let mut ph: i32 = s.phase
+    let mut phf: i32 = s.phase_frac
+    let mut lup: f32 = s.up_in
+    let mut ht: f32 = s.head_top
+    let mut ht2: f32 = s.head_top2
+    let mut ldn: f32 = s.down_in
+    let mut fo: f32 = s.foot_out
+    let mut f1: f32 = s.foot1
+    let mut f2: f32 = s.foot2
+    let mut ldc: f32 = s.dc
+    let mut sd: u32 = s.seed
+    let mut ls1: f32 = s.s1
+    let mut ls2: f32 = s.s2
+    let mut foot_taps: array<i32, 5>
+    let mut head_taps: array<i32, 5>
+    for i in 0 to n step 1 {
+        lw = (lw + 1) & 1023
+        # foot: the wave reaching the foot is reflected (*0.95) through the dispersion lowpass
+        fe = fp * (fe + smin(BIG, -(REFLECTION * (f1 - f2))))
+        fu[lw] = REFLECTION * f1 + fe
+        # tube length in samples from the period wanted (pm.fluteModel's fit)
+        te = sm * (smin(BIG, txp - tl0) + te)
+        txp = tl0
+        let tl: f32 = tl0 + te
+        let wt: f32 = wk / tl
+        let num: f32 = FIT_C0 + sr * (FIT_C1 + FIT_C2 * tl
+                                      - FIT_C3 * tl * atan2f(fp * sinf(wt), ONE - fp * cosf(wt)))
+        me = sm * (smin(BIG, mxp - mpos) + me)
+        mxp = mpos
+        let em: f32 = EMB_SCALE * (mp + me)     # 0.4 * (smoothed mouthPosition - 0.5), as faust reorders it
+        let epos: f32 = EMB_BASE + em           # embouchure position on the tube
+        let den: f32 = ONE - HALF * epos
+        # foot segment: embouchure to foot distance, in samples
+        let foot_d: f32 = LENGTH_SCALE * (num * (FOOT_BASE - em) / den)
+        let foot_fl: f32 = lagrange_taps(foot_d, &foot_taps[0])
+        let up: f32 = read4(fu, lw, &foot_taps[0], foot_d, foot_fl, false)
+        hu[lw] = lup
+        # head segment: head to embouchure distance, in samples
+        let head_d: f32 = LENGTH_SCALE * (num * epos / den)
+        let head_fl: f32 = lagrange_taps(head_d, &head_taps[0])
+        let top: f32 = read4(hu, lw, &head_taps[0], head_d, head_fl, false)
+        hd[lw] = REFLECTION * ht2
+        let down: f32 = read4(hd, lw, &head_taps[0], head_d, head_fl, true)
+        # blower: pressure + vibrato + breath noise
+        pre = sm * (smin(BIG, pxp - pr) + pre)
+        pxp = pr
+        let pe: f32 = pre                       # smoothed pressure = pressure + pe
+        let vib: f32 = sn[((ph >> 6) >> 8) & 65535]
+        phf = phf + iff
+        ph = (ii + ph + (phf >> 24)) & 1073741823
+        phf = phf & 16777215
+        sd = LCG_C + LCG_A * sd
+        let t: f32 = NOISE_SCALE * ((sd as i32) as f32) - (gk * ls1 + ls2)
+        let v1: f32 = ls1 + c1 * t
+        let lp: f32 = ls2 + g * v1
+        ls1 = ls1 + TWO * c1 * t
+        ls2 = ls2 + TWO * g * v1
+        # embouchure: jet table on the blow minus half the wave coming down from the head
+        let x: f32 = pr - HALF * ldn + pe + vg * vib + bg * (pr + pe) * lp
+        fdn[lw] = HALF * lup + smin(ONE, smax(MINUS_ONE, x * (MINUS_ONE + x * x)))
+        let foot: f32 = read4(fdn, lw, &foot_taps[0], foot_d, foot_fl, true)
+        # one-sample delays of the chain
+        lup = up
+        ht2 = ht
+        ht = top
+        ldn = down
+        f2 = f1
+        f1 = fo
+        fo = foot
+        # fi.dcblocker on the wave at the foot
+        ldc = dp * ldc + f1 - f2
+        let o: f32 = og * ldc
+        o1[i] = o
+        o2[i] = o
+    }
+    s.tube_e = te
+    s.tube_xp = txp
+    s.mouth_e = me
+    s.mouth_xp = mxp
+    s.press_e = pre
+    s.press_xp = pxp
+    s.foot_e = fe
+    s.w = lw
+    s.phase = ph
+    s.phase_frac = phf
+    s.up_in = lup
+    s.head_top = ht
+    s.head_top2 = ht2
+    s.down_in = ldn
+    s.foot_out = fo
+    s.foot1 = f1
+    s.foot2 = f2
+    s.dc = ldc
+    s.seed = sd
+    s.s1 = ls1
+    s.s2 = ls2
+}

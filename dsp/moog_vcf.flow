@@ -1,0 +1,100 @@
+# moog_vcf: dm.moog_vcf_demo, default branch: ve.moog_vcf(res^4, freq), four one-poles with a global
+# feedback mk = -4 res^4, then the output gain; corner frequency and gain smoothed by si.smoo. Flow port,
+# after the C++ port: the derived targets are computed in dsp_prepare, the state is loaded into locals for
+# the block and stored back at its end.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const TEN: f32 = 10.0
+const A4_HZ: f32 = 440.0
+const A4_KEY: f32 = 49.0
+const SEMITONE: f32 = 0.083333336
+const DB_SCALE: f32 = 0.05
+const MINUS_FOUR: f32 = -4.0
+const RES_MAX: f32 = 0.999999
+const TWO_PI: f32 = 6.2831853071795862
+const SMOO_HZ: f32 = 44.1
+
+struct Dsp {
+    freq: f32           # parameters (piano key, 0..1, dB)
+    res: f32
+    outgain: f32
+    fr_t: f32           # derived targets
+    mk: f32
+    g_t: f32
+    c1: f32             # 2 pi / SR
+    sp: f32             # si.smoo pole
+    fr_e: f32           # si.smooth states (error and previous input)
+    fr_xp: f32
+    g_e: f32
+    g_xp: f32
+    y1: f32             # the four one-pole states
+    y2: f32
+    y3: f32
+    y4: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.fr_t = A4_HZ * powf(TWO, SEMITONE * (s.freq - A4_KEY))      # ba.pianokey2hz
+    let r4: f32 = s.res * s.res * s.res * s.res
+    let lo: f32 = if RES_MAX < r4 { RES_MAX } else { r4 }
+    let zero: f32 = 0.0
+    s.mk = MINUS_FOUR * (if zero < lo { lo } else { zero })       # mk > -4 for stability
+    s.g_t = powf(TEN, DB_SCALE * s.outgain)                         # ba.db2linear
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 25.0
+    s.res = 0.9
+    s.outgain = 5.0
+    s.c1 = TWO_PI / sample_rate
+    s.sp = ONE - SMOO_HZ / sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x: ptr<f32> = ins[0]
+    let y: ptr<f32> = outs[0]
+    let mut fe: f32 = s.fr_e
+    let mut fxp: f32 = s.fr_xp
+    let mut ge: f32 = s.g_e
+    let mut gxp: f32 = s.g_xp
+    let mut s1: f32 = s.y1
+    let mut s2: f32 = s.y2
+    let mut s3: f32 = s.y3
+    let mut s4: f32 = s.y4
+    let ft: f32 = s.fr_t
+    let gt: f32 = s.g_t
+    let k: f32 = s.mk
+    let cc: f32 = s.c1
+    let p0: f32 = s.sp
+    for i in 0 to n step 1 {
+        fe = p0 * (fe + (fxp - ft))
+        fxp = ft
+        let fr: f32 = ft + fe
+        let a: f32 = cc * fr        # 1 - p, as faust simplifies it
+        let p: f32 = ONE - a
+        s1 = p * s1 + a * (x[i] + k * s4)
+        s2 = p * s2 + a * s1
+        s3 = p * s3 + a * s2
+        s4 = p * s4 + a * s3
+        ge = p0 * (ge + (gxp - gt))
+        gxp = gt
+        y[i] = s4 * (gt + ge)
+    }
+    s.fr_e = fe
+    s.fr_xp = fxp
+    s.g_e = ge
+    s.g_xp = gxp
+    s.y1 = s1
+    s.y2 = s2
+    s.y3 = s3
+    s.y4 = s4
+}

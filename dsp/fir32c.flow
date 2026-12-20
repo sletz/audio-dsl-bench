@@ -1,0 +1,44 @@
+# fir32c: 32-tap FIR, coefficients sin(0.3 (i+1)) / (i+1), circular history. Flow port, after the C++ port:
+# the history is kept twice (h[j] and h[j + 32]) so the 32 taps read one contiguous window without wrapping.
+
+extern {
+    function sinf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const OMEGA: f32 = 0.3
+
+struct Dsp {
+    c: array<f32, 32>     # coefficients
+    h: array<f32, 64>     # state: doubled circular history
+    idx: i32              # state: write index in [0, 32)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    for i in 0 to 32 {
+        let fi: f32 = (i + 1) as f32
+        s.c[i] = sinf(OMEGA * fi) / fi
+    }
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x: ptr<f32> = ins[0]
+    let y: ptr<f32> = outs[0]
+    let mut w: i32 = s.idx
+    for i in 0 to n step 1 {
+        # hp[-j] = h[w + 32 - j] holds x[n - j]
+        let v: f32 = x[i]
+        s.h[w + 32] = v
+        s.h[w] = v
+        let hp: ptr<f32> = &s.h[w + 32]
+        let mut acc: f32 = 0.0
+        for j in 0 to 32 {
+            acc = acc + s.c[j] * hp[0 - j]
+        }
+        y[i] = acc
+        w = (w + 1) & 31
+    }
+    s.idx = w
+}

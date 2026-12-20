@@ -8,9 +8,11 @@
 #   faustlibraries/, sr48/          the libraries at FAUSTLIB_REV, and their copy with SR = 48000
 #   bin/onda, include/              the Onda compiler and its ABI header
 #   lib/libydsp_engine.a            the YDSP JIT of YUP (tools/ydsp), with YUP_PATCHES applied
+#   bin/flowc                       the Flow compiler at FLOW_REV (tools/build-flow.sh); without FLOW_REV,
+#                                   the toolchain has no Flow and build.sh leaves the flow engines out
 #   manifest.txt                    the resolved revisions and the --version of every tool
-# A part already built is kept (delete its file to rebuild it); ONLY="faust onda yup libs" restricts.
-# Checkouts: FAUST_REPO, ONDA_REPO, YUP_REPO, FAUSTLIB_REPO.
+# A part already built is kept (delete its file to rebuild it); ONLY="faust onda yup flow libs" restricts.
+# Checkouts: FAUST_REPO, ONDA_REPO, YUP_REPO, FAUSTLIB_REPO, FLOW_REPO.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 NAME=${1:?usage: tools/toolchain.sh NAME (toolchains/NAME.env)}
@@ -22,8 +24,9 @@ FAUST_REPO=${FAUST_REPO:-/Users/letz/faust}
 ONDA_REPO=${ONDA_REPO:-/Users/letz/Developpements/onda}
 YUP_REPO=${YUP_REPO:-/Users/letz/Developpements/yup}
 FAUSTLIB_REPO=${FAUSTLIB_REPO:-/Users/letz/Developpements/faustlibraries}
+FLOW_REPO=${FLOW_REPO:-/Users/letz/Developpements/flow}
 T="$HERE/toolchains/$NAME"
-ONLY=${ONLY:-"libs faust onda yup"}
+ONLY=${ONLY:-"libs faust onda yup flow"}
 mkdir -p "$T/bin" "$T/lib" "$T/include" "$T/src" "$T/logs"
 want() { [[ " $ONLY " == *" $1 "* ]]; }
 log() { echo "toolchain $NAME: $*"; }
@@ -104,6 +107,12 @@ if want yup && [ ! -f "$T/lib/libydsp_engine.a" ]; then
   cp "$T/src/ydsp-build/libydsp_engine.a" "$T/lib/"
 fi
 
+# Flow at FLOW_REV: the self-hosted flowc, bootstrapped from the C snapshot of that commit
+if want flow && [ -n "${FLOW_REV:-}" ] && [ ! -x "$T/bin/flowc" ]; then
+  log "flow $FLOW_REV"
+  FLOW_REPO="$FLOW_REPO" REV="$FLOW_REV" DEST="$T/bin/flowc" "$HERE/tools/build-flow.sh" > "$T/logs/flow.log" 2>&1
+fi
+
 # Cmajor is installed, not built: check that its version is the pinned one
 CMAJ_HAVE=$(${CMAJ:-cmaj} version 2>/dev/null | sed -n 's/^Cmajor Version: //p')
 [ "$CMAJ_HAVE" = "$CMAJ_VERSION" ] || echo "toolchain.sh: warning: cmaj $CMAJ_HAVE installed, $NAME pins $CMAJ_VERSION" >&2
@@ -117,6 +126,9 @@ ver() { [ -x "$1" ] && "$1" --version | head -1 || echo "(not built)"; }
   echo "faustlib    $(git -C "$FAUSTLIB_REPO" rev-parse --short=9 "$FAUSTLIB_REV")"
   echo "onda        $(git -C "$ONDA_REPO" rev-parse --short=9 "$ONDA_REV^{commit}")  $(ver "$T/bin/onda")"
   echo "yup         $(git -C "$YUP_REPO" rev-parse --short=9 "$YUP_REV")${YUP_PATCHES:+  + $YUP_PATCHES}"
+  if [ -n "${FLOW_REV:-}" ]; then
+    echo "flow        $(git -C "$FLOW_REPO" rev-parse --short=9 "$FLOW_REV^{commit}")  $(cut -d' ' -f2 "$T/bin/flowc.version" 2>/dev/null || echo "(not built)")"
+  fi
   echo "cmaj        $CMAJ_HAVE"
   echo "fcautotool  $(command -v fcautotool) $(shasum "$(command -v fcautotool)" | cut -c1-12)"
   echo "clang       $(clang++ --version | head -1)"

@@ -1,0 +1,137 @@
+# flanger: dm.flanger_demo (pf.flanger_stereo with dmax = 8192, invert off, no bypass). Flow port, after the C++
+# port: each channel is a feedback comb (x + fb*y into a fractional delay line, de.fdelay: linear interpolation)
+# whose delay follows a recursive quadrature LFO (fi.nlf2 driven by an impulse: os.oscrs on the left, os.oscrc on
+# the right); the output is half the sum of the input and the delayed signal one sample late. The derived values
+# are computed in update(), the state is kept in locals for the block.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 2
+
+const MASK: i32 = 16383
+const DMAX: i32 = 8193
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const MINUS_ONE: f32 = -1.0
+const HALF: f32 = 0.5
+const TEN: f32 = 10.0
+const DB_SCALE: f32 = 0.05
+const MS: f32 = 0.001
+const HALF_MS: f32 = 0.0005
+const TWO_PI: f32 = 6.2831853071795862
+const DMAX_F: f32 = 8193.0
+
+struct Dsp {
+    flange_delay: f32               # parameters
+    delay_offset: f32
+    speed: f32
+    depth: f32
+    fb: f32
+    level: f32
+    sample_rate: f32                # derived
+    lvl: f32
+    off: f32
+    half: f32
+    sw: f32
+    cw: f32
+    buf_l: array<f32, 16384>        # de.fdelay(8192, d) lines
+    buf_r: array<f32, 16384>
+    w: i32                          # write index, shared by both lines
+    osc_s: f32                      # fi.nlf2 states: sine (os.oscrs) and cosine (os.oscrc)
+    osc_c: f32
+    imp: f32                        # impulse driving fi.nlf2 (1 - 1')
+    yl: f32                         # delay line outputs, previous sample
+    yr: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.lvl = powf(TEN, DB_SCALE * s.level)     # ba.db2linear
+    s.off = MS * s.delay_offset               # delay in seconds: off + half * (1 + lfo)
+    s.half = HALF_MS * s.flange_delay
+    let wf: f32 = TWO_PI / s.sample_rate * s.speed
+    s.sw = sinf(wf)
+    s.cw = cosf(wf)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.flange_delay = 10.0
+    s.delay_offset = 1.0
+    s.speed = 0.5
+    s.depth = 1.0
+    s.fb = 0.0
+    s.level = 0.0
+    s.imp = 1.0
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+# de.fdelay(8192, d) read after the write at wi: linear interpolation between the taps int(d) and int(d) + 1
+# (0 <= d <= 8193); std::max / std::min written as selects
+@inline
+function read_line(buf: ptr<f32>, wi: i32, d: f32) -> f32 {
+    let dlo: f32 = if MINUS_ONE < d { d } else { MINUS_ONE }
+    let id: i32 = (if dlo < DMAX_F { dlo } else { DMAX_F }) as i32
+    let fl: f32 = floorf(d)
+    let i0: i32 = if 0 < id { id } else { 0 }
+    let i1: i32 = if 0 < id + 1 { id + 1 } else { 0 }
+    let t0: i32 = if i0 < DMAX { i0 } else { DMAX }
+    let t1: i32 = if i1 < DMAX { i1 } else { DMAX }
+    return buf[(wi - t0) & MASK] * (ONE - d + fl) + (d - fl) * buf[(wi - t1) & MASK]
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let in2: ptr<f32> = ins[1]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let sr: f32 = s.sample_rate
+    let lv: f32 = s.lvl
+    let of: f32 = s.off
+    let hf: f32 = s.half
+    let swv: f32 = s.sw
+    let cwv: f32 = s.cw
+    let dp: f32 = s.depth
+    let fbv: f32 = s.fb
+    let mut os: f32 = s.osc_s
+    let mut oc: f32 = s.osc_c
+    let mut l: f32 = s.yl
+    let mut r: f32 = s.yr
+    let mut im: f32 = s.imp
+    let mut wi: i32 = s.w
+    for i in 0 to n step 1 {
+        let sv: f32 = swv * oc + cwv * os
+        let cv: f32 = im - swv * os + cwv * oc
+        os = sv
+        oc = cv
+        im = 0.0
+        # left channel
+        let xl: f32 = lv * in1[i]
+        s.buf_l[wi] = xl + fbv * l
+        let ql: f32 = MINUS_ONE + sr * (of + hf * (ONE + sv))         # de.fdelay(dmax, curdel - 1)
+        let dl: f32 = if ZERO < ql { ql } else { ZERO }
+        let nl: f32 = read_line(&s.buf_l[0], wi, dl)
+        out1[i] = HALF * (xl + dp * l)
+        l = nl
+        # right channel
+        let xr: f32 = lv * in2[i]
+        s.buf_r[wi] = xr + fbv * r
+        let qr: f32 = MINUS_ONE + sr * (of + hf * (ONE + cv))
+        let dr: f32 = if ZERO < qr { qr } else { ZERO }
+        let nr: f32 = read_line(&s.buf_r[0], wi, dr)
+        out2[i] = HALF * (xr + dp * r)
+        r = nr
+        wi = (wi + 1) & MASK
+    }
+    s.imp = im
+    s.osc_s = os
+    s.osc_c = oc
+    s.yl = l
+    s.yr = r
+    s.w = wi
+}

@@ -1,0 +1,69 @@
+# mixer16_x: 16-channel mixer, dB gain and constant-power pan per channel, master gain. Flow port, after the
+# C++ port: the per-channel coefficients are recomputed by update(); the block copies the input pointers and
+# the coefficients into local arrays.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 16
+const NUM_OUTPUTS: i32 = 2
+
+const TEN: f32 = 10.0
+const TWENTY: f32 = 20.0
+const HALF: f32 = 0.5
+const PI: f32 = 3.1415926535897932
+const PAN_DEFAULTS: array<f32, 16> = [0.000000000, 0.066666667, 0.133333333, 0.200000000, 0.266666667, 0.333333333,
+                                      0.400000000, 0.466666667, 0.533333333, 0.600000000, 0.666666667, 0.733333333,
+                                      0.800000000, 0.866666667, 0.933333333, 1.000000000]
+
+struct Dsp {
+    gain: array<f32, 16>    # parameters
+    pan: array<f32, 16>
+    master: f32
+    gl: array<f32, 16>      # derived
+    gr: array<f32, 16>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let m: f32 = powf(TEN, s.master / TWENTY)
+    for i in 0 to 16 {
+        let g: f32 = powf(TEN, s.gain[i] / TWENTY) * m
+        s.gl[i] = g * cosf(s.pan[i] * PI * HALF)
+        s.gr[i] = g * sinf(s.pan[i] * PI * HALF)
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    for i in 0 to 16 {
+        s.gain[i] = -6.0
+        s.pan[i] = PAN_DEFAULTS[i]
+    }
+    s.master = -3.0
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x: array<ptr<f32>, 16> = [ins[0], ins[1], ins[2], ins[3], ins[4], ins[5], ins[6], ins[7],
+                                  ins[8], ins[9], ins[10], ins[11], ins[12], ins[13], ins[14], ins[15]]
+    let mut cl: array<f32, 16> = [0.0; 16]
+    let mut cr: array<f32, 16> = [0.0; 16]
+    for k in 0 to 16 {
+        cl[k] = s.gl[k]
+        cr[k] = s.gr[k]
+    }
+    let yl: ptr<f32> = outs[0]
+    let yr: ptr<f32> = outs[1]
+    for i in 0 to n step 1 {
+        let mut l: f32 = 0.0
+        let mut r: f32 = 0.0
+        for k in 0 to 16 {
+            l += x[k][i] * cl[k]
+            r += x[k][i] * cr[k]
+        }
+        yl[i] = l
+        yr[i] = r
+    }
+}

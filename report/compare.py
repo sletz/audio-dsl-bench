@@ -33,7 +33,7 @@ def results(name):
     d = os.path.join(RES, name)
     R = load(f"{d}/results.tsv")
     for n, r in load(f"{d}/results_nocontract.tsv").items():
-        for k in ('cpp-scal', 'cpp-vec', 'ocpp', 'ocpp48', 'cmaj-cpp', 'cxx'):
+        for k in ('cpp-scal', 'cpp-vec', 'ocpp', 'ocpp48', 'cmaj-cpp', 'cxx', 'flow'):
             if k in r:
                 R[n][k + '-ieee'] = r[k]
     man = open(f"{d}/manifest.txt").read() if os.path.exists(f"{d}/manifest.txt") else ''
@@ -56,7 +56,7 @@ def fields(man):
 FA, FB = fields(MAN_A), fields(MAN_B)
 # the toolchain lines that compile each language (clang compiles every C++ output), and its ports
 TOOLS = {'faust': ['faust-ref', 'faust-cert', 'libfaust', 'faustlib', 'fcautotool', 'clang'], 'onda': ['onda'],
-         'ydsp': ['yup'], 'cmaj': ['cmaj', 'clang'], 'cxx': ['clang']}
+         'ydsp': ['yup'], 'cmaj': ['cmaj', 'clang'], 'cxx': ['clang'], 'flow': ['flow', 'clang']}
 
 
 def ports_id(f, lang):
@@ -84,13 +84,15 @@ PROGS = ['sine', 'fm_pad', 'additive64', 'noise', 'bubble', 'virtual_analog', 't
          'filter_bank', 'phaser', 'flanger', 'pitch_shifter', 'autopan', 'hoa_decoder_x', 'mixer16_x', 'hoa_octo',
          'freeverb', 'fdn8', 'diffuser32', 'zita_rev', 'dattorro', 'greyhole', 'tapiir', 'clarinet', 'violin',
          'frenchbell', 'karplus', 'flute']
-# languages: (key, label, strict engines, fast-math engines); C++ and Cmajor are controls when their compiler is unchanged
+# languages: (key, label, strict engines, fast-math engines); C++ and Cmajor are controls when their compiler is unchanged;
+# a language measured in neither run (Flow before its ports) is left out
 LANGS = [('faust', 'Faust', ['cpp-scal-ieee', 'cpp-vec-ieee', 'ocpp-ieee', 'ocpp48-ieee'],
           ['cpp-scal-fm', 'cpp-vec-fm', 'cpp-vec-acc', 'llvm-scal', 'llvm-vec', 'llvm48', 'ocpp-fm', 'best-fm', 'best48-fm']),
          ('onda', 'Onda', ['onda'], ['onda-fm']),
          ('ydsp', 'YDSP', ['ydsp'], ['ydsp-fm']),
          ('cmaj', 'Cmajor', ['cmaj-cpp-ieee', 'cmaj-jit'], ['cmaj-cpp-fm', 'cmaj-jit-fm']),
-         ('cxx', 'C++', ['cxx-ieee'], ['cxx-fm'])]
+         ('cxx', 'C++', ['cxx-ieee'], ['cxx-fm']),
+         ('flow', 'Flow', ['flow-ieee'], ['flow-fm'])]
 MODES = [('best', 'best engine'), ('strict', 'best strict (IEEE) engine'), ('fast', 'best fast-math engine')]
 
 
@@ -187,6 +189,7 @@ for key, label, strict, fast in LANGS:
     for k in strict + fast:
         charts.append((f'{key}-{k}', label, f'engine {k}', rows_for([k])))
 charts = [c for c in charts if c[3]]
+LANGS = [l for l in LANGS if any(c[1] == l[1] for c in charts)]
 
 prefix = f"{A_NAME}-vs-{B_NAME}"
 for key, label, *_ in LANGS:

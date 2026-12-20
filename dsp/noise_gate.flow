@@ -1,0 +1,110 @@
+# noise_gate: dm.gate_demo (ef.gate_stereo of Faust's misceffects.lib) without the bypass and the gate-gain meter.
+# Flow port, after the C++ port: the level |x| + |y| goes through a fast one-pole follower (pole of
+# min(attack, release)); the raw gate is that level above the threshold; a counter holds the gate open for `hold`
+# after the raw gate falls; the gate signal goes through the attack/release one-pole and multiplies both channels.
+# The derived coefficients are computed in update(), the state is kept in locals for the block.
+
+extern {
+    function fabsf(x: f32) -> f32
+    function expf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 2
+
+const ONE: f32 = 1.0
+const TEN: f32 = 10.0
+const DB_SCALE: f32 = 0.05
+const MS: f32 = 0.001
+const US: f32 = 0.000001
+
+struct Dsp {
+    threshold: f32          # parameters (dB, us, ms, ms)
+    attack: f32
+    hold: f32
+    release: f32
+    sample_rate: f32        # derived
+    pole_min: f32
+    one_minus_pole_min: f32
+    thr: f32
+    pole_rel: f32
+    pole_att: f32
+    hold_samps: i32
+    lev: f32                # inlevel follower state
+    raw_prev: i32           # raw gate, previous sample
+    cnt: i32                # hold counter
+    env: f32                # gate gain follower state
+}
+
+# std::max and std::min
+@inline
+function maxf(a: f32, b: f32) -> f32 {
+    return if a < b { b } else { a }
+}
+
+@inline
+function minf(a: f32, b: f32) -> f32 {
+    return if b < a { b } else { a }
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let t: f32 = ONE / s.sample_rate
+    let att: f32 = maxf(t, US * s.attack)         # attack in s, at least one sample
+    let rel: f32 = maxf(t, MS * s.release)
+    s.pole_min = expf(-(t / minf(att, rel)))      # ba.tau2pole(min(att, rel))
+    s.one_minus_pole_min = ONE - s.pole_min
+    s.thr = powf(TEN, DB_SCALE * s.threshold)     # ba.db2linear
+    s.hold_samps = (s.sample_rate * maxf(t, MS * s.hold)) as i32
+    s.pole_rel = expf(-(t / rel))
+    s.pole_att = expf(-(t / att))
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.threshold = -30.0
+    s.attack = 10.0
+    s.hold = 200.0
+    s.release = 100.0
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let in2: ptr<f32> = ins[1]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let one: f32 = 1.0
+    let zero: f32 = 0.0
+    let pm: f32 = s.pole_min
+    let opm: f32 = s.one_minus_pole_min
+    let th: f32 = s.thr
+    let pa: f32 = s.pole_att
+    let pr: f32 = s.pole_rel
+    let hs: i32 = s.hold_samps
+    let mut l: f32 = s.lev
+    let mut e: f32 = s.env
+    let mut rp: i32 = s.raw_prev
+    let mut ct: i32 = s.cnt
+    for i in 0 to n step 1 {
+        let x1: f32 = in1[i]
+        let x2: f32 = in2[i]
+        l = opm * fabsf(fabsf(x1) + fabsf(x2)) + pm * l
+        let raw: i32 = if l > th { 1 } else { 0 }
+        let reset: i32 = if raw < rp { 1 } else { 0 }   # the raw gate falls: restart the hold counter
+        rp = raw
+        let hr: i32 = hs * reset
+        let cm: i32 = ct - 1
+        ct = if hr < cm { cm } else { hr }
+        let held: f32 = if ct > 0 { one } else { zero }
+        let gsig: f32 = fabsf(maxf(raw as f32, held))
+        let c: f32 = if gsig > e { pa } else { pr }
+        e = gsig * (one - c) + e * c
+        out1[i] = x1 * e
+        out2[i] = x2 * e
+    }
+    s.lev = l
+    s.env = e
+    s.raw_prev = rp
+    s.cnt = ct
+}

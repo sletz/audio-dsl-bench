@@ -1,0 +1,27 @@
+# tanh_drive: input times drive through tanh, halved. Flow port, after the C++ port.
+
+extern {
+    function tanhf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const GAIN: f32 = 0.5
+
+struct Dsp {
+    drive: f32        # parameter
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.drive = 4.0
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x: ptr<f32> = ins[0]
+    let y: ptr<f32> = outs[0]
+    let d: f32 = s.drive
+    for i in 0 to n step 1 {
+        y[i] = tanhf(x[i] * d) * GAIN
+    }
+}

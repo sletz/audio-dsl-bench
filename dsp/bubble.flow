@@ -1,0 +1,267 @@
+# bubble: examples/gameaudio/bubble.dsp of Faust, drop held at 1 (one bubble at the first sample): os.osc whose
+# frequency rises linearly with time under an exponential decay smoothed by si.smooth(0.99), then
+# dm.freeverb_demo (re.stereo_freeverb: 8 lowpass-feedback combs and 4 allpasses per channel, 48 kHz lengths).
+# Flow port, after the C++ port: one delay array per comb and allpass, the comb and push helpers take the line,
+# its position and its lowpass state by pointer (the C++ templates take them by reference, the length as a
+# template argument); the state is loaded into locals for the block and stored back at its end.
+
+extern {
+    function sinf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function rintf(x: f32) -> f32
+    function expf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 2
+
+# comb and allpass lengths of the left channel; the right one is detuned by the stereo spread (23 + 2)
+const CL0: i32 = 1214
+const CL1: i32 = 1293
+const CL2: i32 = 1389
+const CL3: i32 = 1475
+const CL4: i32 = 1547
+const CL5: i32 = 1622
+const CL6: i32 = 1694
+const CL7: i32 = 1760
+const AL0: i32 = 605
+const AL1: i32 = 480
+const AL2: i32 = 371
+const AL3: i32 = 244
+const SP: i32 = 25
+
+const ONE: f32 = 1.0
+const HALF: f32 = 0.5
+const TWO_PI: f32 = 6.28318548
+const TABLE_SIZE: f32 = 65536.0
+const SCALE_DAMP: f32 = 17640.0         # scaledamp * origSR
+const SCALE_ROOM: f32 = 12348.0         # scaleroom * origSR
+const OFFSET_ROOM: f32 = 0.7
+const FIXED_GAIN: f32 = 0.2
+const DAMP_LIN: f32 = 0.043
+const DAMP_POW: f32 = 0.0014
+const DAMP_EXP: f32 = 1.5
+const SIGMA_K: f32 = 0.075
+const TWO_P30: f32 = 1073741824.0
+const TWO_P24: f32 = 16777216.0
+const SMOOTH: f32 = 0.99
+
+struct Dsp {
+    drop: f32                   # parameters
+    freq: f32
+    damp: f32
+    room_size: f32
+    wet: f32
+    sample_rate: f32
+    dmp: f32                    # derived (control rate)
+    dmp1: f32
+    wet2: f32
+    f0: f32
+    sigma: f32
+    decay: f32
+    fb: f32
+    dry: f32
+    sine: array<f32, 65536>     # os.osc's table, sin(2 pi i / 65536)
+
+    started: bool               # os.osc phasor reset at the first sample
+    drop_prev: f32
+    t: i32                      # bubble time, in samples
+    phase: i32                  # os.osc phasor: 30-bit integer part and 24-bit fraction
+    phase_frac: i32
+    amp_prev: f32               # si.smooth(0.99) of the decay (error form)
+    amp_e: f32
+    # freeverb: comb delays, their write positions and feedback lowpass states; allpass delays and positions
+    cl0: array<f32, 1214>
+    cl1: array<f32, 1293>
+    cl2: array<f32, 1389>
+    cl3: array<f32, 1475>
+    cl4: array<f32, 1547>
+    cl5: array<f32, 1622>
+    cl6: array<f32, 1694>
+    cl7: array<f32, 1760>
+    al0: array<f32, 605>
+    al1: array<f32, 480>
+    al2: array<f32, 371>
+    al3: array<f32, 244>
+    cr0: array<f32, 1239>
+    cr1: array<f32, 1318>
+    cr2: array<f32, 1414>
+    cr3: array<f32, 1500>
+    cr4: array<f32, 1572>
+    cr5: array<f32, 1647>
+    cr6: array<f32, 1719>
+    cr7: array<f32, 1785>
+    ar0: array<f32, 630>
+    ar1: array<f32, 505>
+    ar2: array<f32, 396>
+    ar3: array<f32, 269>
+    ic: array<i32, 16>
+    ia: array<i32, 8>
+    lp: array<f32, 16>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.dmp = (SCALE_DAMP / sr) * s.damp
+    s.dmp1 = ONE - s.dmp
+    s.wet2 = FIXED_GAIN * s.wet
+    s.f0 = (ONE / sr) * s.freq
+    let dc: f32 = DAMP_LIN * s.freq + DAMP_POW * powf(s.freq, DAMP_EXP)     # bubble damping
+    s.sigma = (SIGMA_K / sr) * dc
+    s.decay = (ONE / sr) * dc
+    s.fb = (SCALE_ROOM / sr) * s.room_size + OFFSET_ROOM
+    s.dry = ONE - s.wet
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.drop = 1.0
+    s.freq = 600.0
+    s.damp = 0.5
+    s.room_size = 0.5
+    s.wet = 0.333299994
+    s.sample_rate = sample_rate
+    for i in 0 to 65536 {
+        s.sine[i] = sinf((i as f32) * TWO_PI / TABLE_SIZE)
+    }
+    update(s)
+}
+
+# lowpass-feedback comb: returns the delayed sample, writes x + fb * lowpass(delayed)
+@inline
+function comb(buf: ptr<f32>, i: ptr<i32>, st: ptr<f32>, len: i32, x: f32, d: f32, d1: f32, f: f32) -> f32 {
+    let y: f32 = buf[i[0]]
+    st[0] = d * st[0] + d1 * y
+    buf[i[0]] = x + f * st[0]
+    i[0] = i[0] + 1
+    if i[0] == len {
+        i[0] = 0
+    }
+    return y
+}
+
+@inline
+function push(buf: ptr<f32>, i: ptr<i32>, len: i32, x: f32) -> void {
+    buf[i[0]] = x
+    i[0] = i[0] + 1
+    if i[0] == len {
+        i[0] = 0
+    }
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let o1: ptr<f32> = outs[0]
+    let o2: ptr<f32> = outs[1]
+    let DMP: f32 = s.dmp
+    let DMP1: f32 = s.dmp1
+    let W2: f32 = s.wet2
+    let F0: f32 = s.f0
+    let SG: f32 = s.sigma
+    let DE: f32 = s.decay
+    let FB: f32 = s.fb
+    let DRY: f32 = s.dry
+    let DR: f32 = s.drop
+    let sn: ptr<f32> = &s.sine[0]
+    let mut st: bool = s.started
+    let mut dp: f32 = s.drop_prev
+    let mut ap: f32 = s.amp_prev
+    let mut ae: f32 = s.amp_e
+    let mut lt: i32 = s.t
+    let mut ph: i32 = s.phase
+    let mut phf: i32 = s.phase_frac
+    let mut c: array<i32, 16> = [0; 16]
+    let mut a: array<i32, 8> = [0; 8]
+    let mut ls: array<f32, 16> = [0.0; 16]
+    for k in 0 to 16 {
+        c[k] = s.ic[k]
+        ls[k] = s.lp[k]
+    }
+    for k in 0 to 8 {
+        a[k] = s.ia[k]
+    }
+    for i in 0 to n step 1 {
+        # bubble time: restarts on the rising edge of drop
+        if DR > dp {
+            lt = 1
+        } else {
+            lt += 1
+        }
+        dp = DR
+        let ft: f32 = lt as f32
+        # os.osc at f0 * (1 + sigma * time)
+        let inc: f32 = F0 * (ONE + SG * ft)
+        let fi: f32 = TWO_P30 * (inc - rintf(inc))
+        let fl: f32 = floorf(fi)
+        let frac: i32 = phf + ((TWO_P24 * (fi - fl)) as i32)
+        if st {
+            phf = frac & 16777215
+            ph = (ph + (fl as i32) + (frac >> 24)) & 1073741823
+        }
+        st = true
+        # exp(-damp * time) : si.smooth(0.99)
+        let av: f32 = expf(-(DE * ft))
+        ae = SMOOTH * (ae + (ap - av))
+        ap = av
+        let bubble: f32 = sn[((ph >> 6) >> 8) & 65535] * (av + ae)
+        let x: f32 = W2 * bubble
+        let d: f32 = DRY * bubble
+        # left freeverb
+        let y7: f32 = comb(&s.cl7[0], &c[7], &ls[7], CL7, x, DMP, DMP1, FB)
+        let y6: f32 = comb(&s.cl6[0], &c[6], &ls[6], CL6, x, DMP, DMP1, FB)
+        let y5: f32 = comb(&s.cl5[0], &c[5], &ls[5], CL5, x, DMP, DMP1, FB)
+        let y4: f32 = comb(&s.cl4[0], &c[4], &ls[4], CL4, x, DMP, DMP1, FB)
+        let y3: f32 = comb(&s.cl3[0], &c[3], &ls[3], CL3, x, DMP, DMP1, FB)
+        let y2: f32 = comb(&s.cl2[0], &c[2], &ls[2], CL2, x, DMP, DMP1, FB)
+        let y1: f32 = comb(&s.cl1[0], &c[1], &ls[1], CL1, x, DMP, DMP1, FB)
+        let y0: f32 = comb(&s.cl0[0], &c[0], &ls[0], CL0, x, DMP, DMP1, FB)
+        let b0: f32 = s.al0[a[0]]
+        let b1: f32 = s.al1[a[1]]
+        let b2: f32 = s.al2[a[2]]
+        let b3: f32 = s.al3[a[3]]
+        let s0: f32 = y7 + y6 + y5 + y4 + y3 + y2 + y1 + HALF * b0 + y0
+        push(&s.al0[0], &a[0], AL0, s0)
+        let s1: f32 = b0 + HALF * (b1 - s0)
+        push(&s.al1[0], &a[1], AL1, s1)
+        let s2: f32 = b1 + HALF * (b2 - s1)
+        push(&s.al2[0], &a[2], AL2, s2)
+        let s3: f32 = b2 + HALF * (b3 - s2)
+        push(&s.al3[0], &a[3], AL3, s3)
+        o1[i] = b3 + d - HALF * s3
+        # right freeverb
+        let z7: f32 = comb(&s.cr7[0], &c[15], &ls[15], CL7 + SP, x, DMP, DMP1, FB)
+        let z6: f32 = comb(&s.cr6[0], &c[14], &ls[14], CL6 + SP, x, DMP, DMP1, FB)
+        let z5: f32 = comb(&s.cr5[0], &c[13], &ls[13], CL5 + SP, x, DMP, DMP1, FB)
+        let z4: f32 = comb(&s.cr4[0], &c[12], &ls[12], CL4 + SP, x, DMP, DMP1, FB)
+        let z3: f32 = comb(&s.cr3[0], &c[11], &ls[11], CL3 + SP, x, DMP, DMP1, FB)
+        let z2: f32 = comb(&s.cr2[0], &c[10], &ls[10], CL2 + SP, x, DMP, DMP1, FB)
+        let z1: f32 = comb(&s.cr1[0], &c[9], &ls[9], CL1 + SP, x, DMP, DMP1, FB)
+        let z0: f32 = comb(&s.cr0[0], &c[8], &ls[8], CL0 + SP, x, DMP, DMP1, FB)
+        let c0: f32 = s.ar0[a[4]]
+        let c1: f32 = s.ar1[a[5]]
+        let c2: f32 = s.ar2[a[6]]
+        let c3: f32 = s.ar3[a[7]]
+        let r0: f32 = z7 + z6 + z5 + z4 + z3 + z2 + z1 + HALF * c0 + z0
+        push(&s.ar0[0], &a[4], AL0 + SP, r0)
+        let r1: f32 = c0 + HALF * (c1 - r0)
+        push(&s.ar1[0], &a[5], AL1 + SP, r1)
+        let r2: f32 = c1 + HALF * (c2 - r1)
+        push(&s.ar2[0], &a[6], AL2 + SP, r2)
+        let r3: f32 = c2 + HALF * (c3 - r2)
+        push(&s.ar3[0], &a[7], AL3 + SP, r3)
+        o2[i] = d + c3 - HALF * r3
+    }
+    s.started = st
+    s.drop_prev = dp
+    s.amp_prev = ap
+    s.amp_e = ae
+    s.t = lt
+    s.phase = ph
+    s.phase_frac = phf
+    for k in 0 to 16 {
+        s.ic[k] = c[k]
+        s.lp[k] = ls[k]
+    }
+    for k in 0 to 8 {
+        s.ia[k] = a[k]
+    }
+}

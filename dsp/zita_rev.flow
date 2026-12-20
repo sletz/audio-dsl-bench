@@ -1,0 +1,217 @@
+# zita_rev: re.zita_rev1_stereo(60, f1, f2, t60dc, t60m, fsmax = 48000): 8-line FDN with allpass diffusers,
+# two-band decay filters and a Hadamard feedback matrix; delay lengths computed for 48 kHz exactly as
+# reverbs.lib does (floor(0.5 + SR*t)). The 8 allpass and the 8 feedback lines each sit one after the
+# other in one buffer. Flow port, after the C++ port: the decay filters are computed in dsp_prepare, the
+# per-line states are copied into local arrays for the block and stored back at its end.
+
+extern {
+    function tanf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+    function expf(x: f32) -> f32
+    function sqrtf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 2
+
+const TDEL: array<f32, 8> = [7350.0, 10099.0, 6136.0, 12331.0, 8386.0, 9231.0, 6000.0, 10560.0]
+const IN_LEN: i32 = 1920      # input delay rdel - 20 = 40 ms
+const AP_LEN: array<i32, 8> = [977, 1172, 1517, 1312, 1099, 1406, 646, 918]
+const AP_OFF: array<i32, 8> = [0, 977, 2149, 3666, 4978, 6077, 7483, 8129]
+const FB_LEN: array<i32, 8> = [6372, 8926, 4618, 11018, 7286, 7824, 5353, 9641]
+const FB_OFF: array<i32, 8> = [0, 6372, 15298, 19916, 30934, 38220, 46044, 51397]
+const AP_G: array<f32, 8> = [0.6, -0.6, 0.6, -0.6, 0.6, -0.6, 0.6, -0.6]
+
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const EIGHT: f32 = 8.0
+const PI: f32 = 3.14159265358979323846
+const TWO_PI: f32 = 6.2831853071795862
+const TAN_MAX: f32 = 0.499
+const NYQ_FRAC: f32 = 0.49
+const MINUS_LN1000: f32 = -6.9077554
+const OUT_GAIN: f32 = 0.525
+const IN_GAIN: f32 = 0.3
+const TINY: f32 = 1.0e-20
+
+struct Dsp {
+    f1: f32                         # parameters
+    f2: f32
+    t60dc: f32
+    t60m: f32
+    sample_rate: f32                # derived
+    gk: f32
+    gk2: f32
+    t1: f32
+    inv: f32
+    shelf: array<f32, 8>            # decay filters, from the parameters
+    gm: array<f32, 8>
+    pole: array<f32, 8>
+    hp: array<f32, 8>               # Hadamard outputs of the previous sample
+    s1: array<f32, 8>               # one-pole TPT lowpass states (low shelf)
+    e: array<f32, 8>                # si.smooth error states and previous inputs
+    xp: array<f32, 8>
+    dl: array<f32, 1920>
+    dr: array<f32, 1920>
+    ap_buf: array<f32, 9047>
+    fb_buf: array<f32, 61038>
+    di: i32
+    api: array<i32, 8>
+    fbi: array<i32, 8>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    let a: f32 = PI * s.f1 / sr
+    let b: f32 = TAN_MAX * PI
+    let m: f32 = if b < a { b } else { a }
+    let g1: f32 = tanf(if ZERO < m { m } else { ZERO })
+    s.gk = g1 * (ONE / (g1 + ONE))
+    s.gk2 = TWO * s.gk
+    let mut c: f32 = cosf(TWO_PI * s.f2 / sr)
+    if s.f2 > NYQ_FRAC * sr {
+        c = -1.0
+    }
+    for i in 0 to 8 {
+        let g0: f32 = expf(MINUS_LN1000 * TDEL[i] / (s.t60dc * sr))
+        let gmi: f32 = expf(MINUS_LN1000 * TDEL[i] / (s.t60m * sr))
+        s.shelf[i] = g0 / gmi - ONE
+        s.gm[i] = gmi
+        let gs: f32 = gmi * gmi
+        let mbo2: f32 = (ONE - gs * c) / (ONE - gs)
+        let r: f32 = mbo2 * mbo2 - ONE
+        s.pole[i] = mbo2 - sqrtf(if ZERO < r { r } else { ZERO })
+    }
+    s.t1 = OUT_GAIN / sqrtf(s.t60m)
+    s.inv = ONE / sqrtf(EIGHT)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.f1 = 200.0
+    s.f2 = 6000.0
+    s.t60dc = 3.0
+    s.t60m = 2.0
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let in2: ptr<f32> = ins[1]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let k: f32 = s.gk
+    let k2: f32 = s.gk2
+    let iv: f32 = s.inv
+    let tt: f32 = s.t1
+    let mut sh_: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut gm_: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut po_: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut h: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut st: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut er: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut xpr: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut ai: array<i32, 8> = [0, 0, 0, 0, 0, 0, 0, 0]
+    let mut fi: array<i32, 8> = [0, 0, 0, 0, 0, 0, 0, 0]
+    for c in 0 to 8 {
+        sh_[c] = s.shelf[c]
+        gm_[c] = s.gm[c]
+        po_[c] = s.pole[c]
+        h[c] = s.hp[c]
+        st[c] = s.s1[c]
+        er[c] = s.e[c]
+        xpr[c] = s.xp[c]
+        ai[c] = s.api[c]
+        fi[c] = s.fbi[c]
+    }
+    let mut d: i32 = s.di
+    # per-sample scratch, declared once: flowc emits a stack-profiling hook at each local array declaration
+    let mut z: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut xin: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut q: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    for i in 0 to n step 1 {
+        # damping filters on the delayed Hadamard outputs
+        for c in 0 to 8 {
+            let x: f32 = h[c]
+            let dd: f32 = x - st[c]
+            let v: f32 = st[c] + k * dd
+            st[c] = st[c] + k2 * dd
+            let sh: f32 = gm_[c] * (x + sh_[c] * v)
+            er[c] = po_[c] * (er[c] + (xpr[c] - sh))
+            xpr[c] = sh
+            z[c] = iv * (sh + er[c]) + TINY
+        }
+        let xl: f32 = IN_GAIN * s.dl[d]
+        s.dl[d] = in1[i]
+        let xr: f32 = IN_GAIN * s.dr[d]
+        s.dr[d] = in2[i]
+        d = d + 1
+        if d == IN_LEN {
+            d = 0
+        }
+        # feedback delays, then the allpass diffusers: (f +- x) - a*r (a - b == a + (-b) exactly)
+        xin[0] = xl
+        xin[1] = xl
+        xin[2] = -xl
+        xin[3] = -xl
+        xin[4] = xr
+        xin[5] = xr
+        xin[6] = -xr
+        xin[7] = -xr
+        for c in 0 to 8 {
+            let fb: ptr<f32> = &s.fb_buf[FB_OFF[c]]
+            let f: f32 = fb[fi[c]]
+            fb[fi[c]] = z[c]
+            fi[c] = fi[c] + 1
+            if fi[c] == FB_LEN[c] {
+                fi[c] = 0
+            }
+            let ap: ptr<f32> = &s.ap_buf[AP_OFF[c]]
+            let r: f32 = ap[ai[c]]
+            let u: f32 = (f + xin[c]) - AP_G[c] * r
+            ap[ai[c]] = u
+            ai[c] = ai[c] + 1
+            if ai[c] == AP_LEN[c] {
+                ai[c] = 0
+            }
+            q[c] = r + AP_G[c] * u
+        }
+        # ro.hadamard(8): butterfly(8), then hadamard(4) on each half
+        let b0: f32 = q[0] + q[4]
+        let b1: f32 = q[1] + q[5]
+        let b2: f32 = q[2] + q[6]
+        let b3: f32 = q[3] + q[7]
+        let b4: f32 = q[0] - q[4]
+        let b5: f32 = q[1] - q[5]
+        let b6: f32 = q[2] - q[6]
+        let b7: f32 = q[3] - q[7]
+        let c0: f32 = b0 + b2
+        let c1: f32 = b1 + b3
+        let c2: f32 = b0 - b2
+        let c3: f32 = b1 - b3
+        let c4: f32 = b4 + b6
+        let c5: f32 = b5 + b7
+        let c6: f32 = b4 - b6
+        let c7: f32 = b5 - b7
+        h[0] = c0 + c1
+        h[1] = c0 - c1
+        h[2] = c2 + c3
+        h[3] = c2 - c3
+        h[4] = c4 + c5
+        h[5] = c4 - c5
+        h[6] = c6 + c7
+        h[7] = c6 - c7
+        out1[i] = (h[1] + h[2]) * tt
+        out2[i] = (h[1] - h[2]) * tt
+    }
+    for c in 0 to 8 {
+        s.hp[c] = h[c]
+        s.s1[c] = st[c]
+        s.e[c] = er[c]
+        s.xp[c] = xpr[c]
+        s.api[c] = ai[c]
+        s.fbi[c] = fi[c]
+    }
+    s.di = d
+}

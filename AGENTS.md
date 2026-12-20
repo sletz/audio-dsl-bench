@@ -5,7 +5,7 @@ this file says how to change it without breaking the measurements.
 
 ## What the project is
 
-The same DSP programs written in Faust, onda, Cmajor, YDSP and plain C++ (`dsp/NAME.*`), built by
+The same DSP programs written in Faust, onda, Cmajor, YDSP, plain C++ and Flow (`dsp/NAME.*`), built by
 `build.sh` into one harness (`harness.cpp`) that checks every engine's output against Faust
 `cpp-scal` and then times interleaved, shuffled rounds. `run_all.sh` measures every program in two
 passes and regenerates the report. Measured on an Apple M5 (macOS); `tools/linux/` runs the same
@@ -28,16 +28,18 @@ programs on x86-64 Linux.
 - **A port computes the same thing as the Faust program.** Same algorithm, default parameter
   values and 48 kHz constants; its `rel_rms` against `cpp-scal` must stay small (fast-math and
   chaotic programs such as `greyhole` diverge more, which is expected). The C++ ports are plain
-  C++17 written for speed: no intrinsics, pragmas or libraries.
+  C++17 written for speed: no intrinsics, pragmas or libraries. The Flow ports follow the C++
+  port, operation for operation (`tools/flow_check.sh NAME` compares them); a float literal
+  inside an f32 expression is a C `double` in flowc's output, so they use typed `const`s.
 - **Pinned versions.** Onda 0.9.2 (processor ABI 7), Faust reference `0b21bae83` (2.95.3,
   `tools/faust-ref`), cert-7 `7db73ba19` (`tools/faust-cert7`), faustlibraries `cd7555d`,
-  Cmajor 1.0.3209. Changing one means updating `README.md` and `tools/linux/README.md`, and
+  Cmajor 1.0.3209, Flow `33d1e355` (2.0.0, `tools/flowc`). Changing one means updating `README.md` and `tools/linux/README.md`, and
   remeasuring. `results/autotool/` was elected with that cert-7 build.
-- **Unversioned build products.** `tools/faust-cert7`, `tools/faust-ref` and `sr48/` are
-  rebuilt by `tools/build-faust-cert.sh` and `tools/make-sr48.sh`; `toolchains/NAME/` by
+- **Unversioned build products.** `tools/faust-cert7`, `tools/faust-ref`, `tools/flowc` and `sr48/`
+  are rebuilt by `tools/build-faust-cert.sh`, `tools/build-flow.sh` and `tools/make-sr48.sh`; `toolchains/NAME/` by
   `tools/toolchain.sh NAME`; `build/` is scratch.
 - **Toolchains.** `toolchains/NAME.env` pins every compiler of a comparison (Faust revisions and
-  the LLVM of libfaust, faustlibraries, Onda, YUP and its patches, Cmajor, the fcautotool
+  the LLVM of libfaust, faustlibraries, Onda, YUP and its patches, Flow, Cmajor, the fcautotool
   election). `sources/NAME.env` pins, per language, the git revision of the ports; each one is
   on `main` or under a `sources/NAME` tag, and `tools/sources.sh NAME` assembles it in
   `build/sources/NAME/dsp/`. A manifest is never edited once results measured with it are
@@ -74,17 +76,25 @@ programs on x86-64 Linux.
 
 Adding a program or an engine touches several lists that must agree:
 
-- **Program**: the five sources in `dsp/`, `KERNELS` in `run_all.sh`, `CATS` in
+- **Program**: the six sources in `dsp/`, `KERNELS` in `run_all.sh`, `CATS` in
   `report/gen.py` and `report/readme_chart.py`.
 - **Engine**: `harness.cpp` (`add_faust` or an `Engine` subclass), `build.sh`, the engine lists of
-  `report/gen.py` (`GROUPS`, `IEEE`, `FAST`, `LABEL`, `ALL_S`, `ALL_F`), `report/readme_chart.py`,
-  `ENGINES` in `tools/loop_bound.py`, and `tools/linux/run.py` and `tools/linux/summarize.py`.
+  `report/gen.py` (`GROUPS`, `IEEE`, `FAST`, `LABEL`, `ALL_S`, `ALL_F`, `LANG_S`, `LANG_F`),
+  `report/readme_chart.py`, `LANGS` and `TOOLS` in `report/compare.py`, `ENGINES` in
+  `tools/loop_bound.py`, and `tools/linux/run.py` and `tools/linux/summarize.py`. A new language
+  also goes in `tools/sources.sh` (its extension) and `tools/toolchain.sh` (its compiler).
 - **Harness output columns**: read by `report/gen.py` and `tools/linux/summarize.py`; change
   both with the `printf` in `harness.cpp`.
 
 ## Paths
 
 `build.sh` defaults to the maintainer's checkouts (`../onda`, `../faustlibraries`, `../yup`,
-MacPorts LLVM 21 in `/opt/local`, libfaust and Cmajor in `/usr/local`). Override them with
-`ONDA`, `ONDA_INCLUDE`, `FAUST_REF`, `CERT_BIN`, `CMAJ` and `YUP_ROOT` rather than editing the
-defaults.
+MacPorts LLVM 21 in `/opt/local`, libfaust and Cmajor in `/usr/local`, `tools/flowc`). Override
+them with `ONDA`, `ONDA_INCLUDE`, `FAUST_REF`, `CERT_BIN`, `FAUSTLIB`, `SR48DIR`, `LIBFAUST`,
+`FAUST_INC`, `FLOWC`, `CMAJ` and `YUP_ROOT` rather than editing the defaults. The checkout of
+faustlibraries and the installed libfaust move with other work: before a measurement of
+`results/`, check them against the pinned versions, or point `FAUSTLIB`, `SR48DIR`, `LIBFAUST`
+and `FAUST_INC` at the pinned copies of a toolchain (`toolchains/2026-11/faustlibraries`,
+`sr48`, `lib/libfaustwithllvm.a`, `-I.../include`). Their drift shows in the harness: the
+deviations of the engines that do not read those libraries (onda, C++, Flow, the fixed-SR
+builds) change against `cpp-scal`.

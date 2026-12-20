@@ -1,0 +1,332 @@
+# virtual_analog: dm.virtual_analog_oscillator_demo of Faust's demos.lib, controls at their defaults: three
+# detuned voices of saw (os.sawN(2)), square, pulse train and triangle, plus pink noise and the input, mixed.
+# Phases are the fixed-point _phasor_fix of oscillators.lib, reset to 0 at the first sample. Flow port, after
+# the C++ port: saw2 takes the phasor and the previous squared ramp by pointer (the C++ by reference); the state
+# is loaded into locals for the block and stored back at its end.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+    function expf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function roundf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const MINUS_ONE: f32 = -1.0
+const HALF: f32 = 0.5
+const QUARTER: f32 = 0.25
+const TEN: f32 = 10.0
+const TWO: f32 = 2.0
+const DB_K: f32 = 0.05                  # ba.db2linear
+const A4_HZ: f32 = 440.0                # ba.pianokey2hz
+const SEMITONE: f32 = 0.083333336
+const A4_KEY: f32 = 49.0
+const DETUNE_K: f32 = 0.01
+const SMOO_K: f32 = 44.1                # si.smoo
+const TRI_K: f32 = 1.3333334
+const LEAK_K: f32 = 48.0
+const SMOOTH: f32 = 0.99
+const F_MIN: f32 = 20.0                 # sawN's lowest frequency
+const F_SQ_MIN: f32 = 23.44895          # square / pulse frequency floor
+const DEL_MAX: f32 = 8191.0
+const TWO_P30: f32 = 1073741824.0
+const TWO_P24: f32 = 16777216.0
+const TWO_M23: f32 = 1.1920929e-07
+const LCG_A: u32 = 1103515245
+const LCG_C: u32 = 12345
+const NOISE_K: f32 = 4.656613e-10       # 1 / 2^31
+const P0: f32 = 0.5221894               # no.pink_filter
+const P1: f32 = 2.494956
+const P2: f32 = 2.0172658
+const B0: f32 = 0.049922034
+const B1: f32 = 0.0506127
+const B2: f32 = 0.095993534
+const B3: f32 = 0.004408786
+
+struct Dsp {
+    ssaw: f32                       # parameters
+    spt: f32
+    duty: f32
+    ssq: f32
+    stri: f32
+    spn: f32
+    sei: f32
+    mixdb: f32
+    freq: f32
+    detune1: f32
+    detune2: f32
+    portamento: f32
+    amp_t: f32                      # derived (control rate)
+    fr_t: f32
+    por_p: f32
+    dt1: f32
+    dt2: f32
+    tri_g: f32
+    pt_g: f32
+    duty_c: f32
+    c1: f32                         # sample-rate constants
+    c2: f32
+    c3: f32
+    c4: f32
+    c5: f32
+    c6: f32
+    c7: f32
+    sr: f32
+
+    a_e: f32                        # si.smooth states (error, previous input)
+    a_xp: f32
+    f_e: f32
+    f_xp: f32
+    d_e: f32
+    d_xp: f32
+    gate: f32                       # 1@1 of sawN (0 at the first sample)
+    pm: i32                         # phase masks, 0 at the first sample (hard reset)
+    sm: i32
+    pa: array<i32, 3>               # saw phasors (counts, fraction)
+    sa: array<i32, 3>
+    pb: array<i32, 3>               # square / pulse phasors (frequency clipped at 23.45 Hz)
+    sb: array<i32, 3>
+    va: array<f32, 3>               # previous squared ramps
+    vb: array<f32, 3>
+    d1: array<f32, 16384>
+    d2: array<f32, 16384>
+    d3: array<f32, 16384>
+    w: i32
+    tr1: f32                        # triangle integrators
+    tr2: f32
+    tr3: f32
+    seed: u32                       # no.noise
+    k1: f32                         # pink filter (fi.iir) states
+    k2: f32
+    k3: f32
+}
+
+# std::max (a, b) and std::min (a, b)
+@inline
+function std_max(a: f32, b: f32) -> f32 {
+    return if a < b { b } else { a }
+}
+
+@inline
+function std_min(a: f32, b: f32) -> f32 {
+    return if b < a { b } else { a }
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.amp_t = powf(TEN, DB_K * s.mixdb)                             # ba.db2linear
+    s.fr_t = A4_HZ * powf(TWO, SEMITONE * (s.freq - A4_KEY))        # ba.pianokey2hz
+    s.por_p = expf(-(s.c3 / s.portamento))                          # ba.tau2pole
+    s.dt1 = DETUNE_K * s.detune1 + ONE
+    s.dt2 = DETUNE_K * s.detune2 + ONE
+    s.tri_g = s.c5 * s.stri
+    s.pt_g = s.c2 * s.spt
+    s.duty_c = ONE - s.duty
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.ssaw = 1.0
+    s.spt = 0.0
+    s.duty = 0.5
+    s.ssq = 0.0
+    s.stri = 0.0
+    s.spn = 0.0
+    s.sei = 0.0
+    s.mixdb = -20.0
+    s.freq = 49.0
+    s.detune1 = -0.1
+    s.detune2 = 0.1
+    s.portamento = 0.1
+    s.sr = sample_rate
+    s.c1 = ONE - SMOO_K / s.sr          # si.smoo pole
+    s.c2 = SEMITONE * s.sr              # SR / 12: sawN(2) scale SR / (4 f) times amp / 3
+    s.c3 = ONE / s.sr
+    s.c4 = HALF * s.sr                  # square delay (1 - 0.5) SR
+    s.c5 = TRI_K / s.sr                 # triangle gain 4 f / SR times 1 / 3
+    s.c6 = QUARTER * s.sr               # sawN(2) scale SR / 4 inside the triangle integrator
+    s.c7 = ONE - LEAK_K / s.sr          # triangle leak
+    update(s)
+}
+
+# _phasor_fix and the square of the DPW ramp of sawN(2): returns x^2 - x'^2, x = 2 phi - 1
+@inline
+function saw2(p: ptr<i32>, sf: ptr<i32>, vp: ptr<f32>, inc: f32, pmask: i32, smask: i32) -> f32 {
+    let xc: f32 = TWO_P30 * (inc - roundf(inc))                 # increment in counts
+    let fl: f32 = floorf(xc)
+    let t: i32 = sf[0] + ((TWO_P24 * (xc - fl)) as i32)         # fraction sum, carry in bit 24
+    sf[0] = t & smask
+    p[0] = (p[0] + (fl as i32) + (t >> 24)) & pmask
+    let x: f32 = MINUS_ONE + TWO_M23 * ((p[0] >> 6) as f32)
+    let v: f32 = x * x
+    let d: f32 = v - vp[0]
+    vp[0] = v
+    return d
+}
+
+# pulsetrainN's diffdel: x - x@int(del) (1 - frac(del)) - x@(int(del) + 1) frac(del)
+@inline
+function diffdel(buf: ptr<f32>, w: i32, x: f32, del: f32) -> f32 {
+    let id: i32 = del as i32
+    let fl: f32 = floorf(del)
+    return x - buf[(w - id) & 16383] * (ONE - del + fl) - (del - fl) * buf[(w - id - 1) & 16383]
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let i0: ptr<f32> = ins[0]
+    let o0: ptr<f32> = outs[0]
+    let A: f32 = s.amp_t
+    let F: f32 = s.fr_t
+    let PP: f32 = s.por_p
+    let DT1: f32 = s.dt1
+    let DT2: f32 = s.dt2
+    let TG: f32 = s.tri_g
+    let PG: f32 = s.pt_g
+    let DC: f32 = s.duty_c
+    let SSAW: f32 = s.ssaw
+    let SSQ: f32 = s.ssq
+    let SPN: f32 = s.spn
+    let SEI: f32 = s.sei
+    let DU: f32 = s.duty
+    let C1: f32 = s.c1
+    let C2: f32 = s.c2
+    let C3: f32 = s.c3
+    let C4: f32 = s.c4
+    let C6: f32 = s.c6
+    let C7: f32 = s.c7
+    let SR: f32 = s.sr
+    let mut ae: f32 = s.a_e
+    let mut axp: f32 = s.a_xp
+    let mut fe: f32 = s.f_e
+    let mut fxp: f32 = s.f_xp
+    let mut de: f32 = s.d_e
+    let mut dxp: f32 = s.d_xp
+    let mut gt: f32 = s.gate
+    let mut lpm: i32 = s.pm
+    let mut lsm: i32 = s.sm
+    let mut pa1: i32 = s.pa[0]
+    let mut pa2: i32 = s.pa[1]
+    let mut pa3: i32 = s.pa[2]
+    let mut sa1: i32 = s.sa[0]
+    let mut sa2: i32 = s.sa[1]
+    let mut sa3: i32 = s.sa[2]
+    let mut pb1: i32 = s.pb[0]
+    let mut pb2: i32 = s.pb[1]
+    let mut pb3: i32 = s.pb[2]
+    let mut sb1: i32 = s.sb[0]
+    let mut sb2: i32 = s.sb[1]
+    let mut sb3: i32 = s.sb[2]
+    let mut va1: f32 = s.va[0]
+    let mut va2: f32 = s.va[1]
+    let mut va3: f32 = s.va[2]
+    let mut vb1: f32 = s.vb[0]
+    let mut vb2: f32 = s.vb[1]
+    let mut vb3: f32 = s.vb[2]
+    let mut lt1: f32 = s.tr1
+    let mut lt2: f32 = s.tr2
+    let mut lt3: f32 = s.tr3
+    let mut l1: f32 = s.k1
+    let mut l2: f32 = s.k2
+    let mut l3: f32 = s.k3
+    let mut sd: u32 = s.seed
+    let mut lw: i32 = s.w
+    let b1: ptr<f32> = &s.d1[0]
+    let b2: ptr<f32> = &s.d2[0]
+    let b3: ptr<f32> = &s.d3[0]
+    for i in 0 to n step 1 {
+        ae = C1 * ((axp - A) + ae)
+        axp = A
+        fe = PP * ((fxp - F) + fe)
+        fxp = F
+        let f1: f32 = F + fe            # smoothed frequency, voice 1
+        let f2: f32 = DT1 * f1
+        let f3: f32 = DT2 * f1
+        # saws: sawN(2) (x^2 - x'^2) / f, scaled by SR / 4 below
+        let fa1: f32 = std_max(F_MIN, fabsf(f1))
+        let fa2: f32 = std_max(F_MIN, fabsf(f2))
+        let fa3: f32 = std_max(F_MIN, fabsf(f3))
+        let q1: f32 = saw2(&pa1, &sa1, &va1, C3 * fa1, lpm, lsm)
+        let q2: f32 = saw2(&pa2, &sa2, &va2, C3 * fa2, lpm, lsm)
+        let q3: f32 = saw2(&pa3, &sa3, &va3, C3 * fa3, lpm, lsm)
+        # square / pulse saws at max(f, 23.45 Hz), written to their delay lines
+        let fc1: f32 = std_max(f1, F_SQ_MIN)
+        let fc2: f32 = std_max(f2, F_SQ_MIN)
+        let fc3: f32 = std_max(f3, F_SQ_MIN)
+        let fb1: f32 = std_max(F_MIN, fabsf(fc1))
+        let fb2: f32 = std_max(F_MIN, fabsf(fc2))
+        let fb3: f32 = std_max(F_MIN, fabsf(fc3))
+        let x1: f32 = gt * saw2(&pb1, &sb1, &vb1, C3 * fb1, lpm, lsm) / fb1
+        let x2: f32 = gt * saw2(&pb2, &sb2, &vb2, C3 * fb2, lpm, lsm) / fb2
+        let x3: f32 = gt * saw2(&pb3, &sb3, &vb3, C3 * fb3, lpm, lsm) / fb3
+        b1[lw] = x1
+        b2[lw] = x2
+        b3[lw] = x3
+        let sq1: f32 = diffdel(b1, lw, x1, std_max(ZERO, std_min(DEL_MAX, C4 / fc1)))
+        let sq2: f32 = diffdel(b2, lw, x2, std_max(ZERO, std_min(DEL_MAX, C4 / fc2)))
+        let sq3: f32 = diffdel(b3, lw, x3, std_max(ZERO, std_min(DEL_MAX, C4 / fc3)))
+        lt1 = C6 * sq1 + C7 * lt1
+        lt2 = C6 * sq2 + C7 * lt2
+        lt3 = C6 * sq3 + C7 * lt3
+        # pulse trains: delay (1 - duty) SR / f, duty through si.smooth(0.99)
+        de = SMOOTH * ((dxp - DU) + de)
+        dxp = DU
+        let dd: f32 = DC - de
+        let pt1: f32 = diffdel(b1, lw, x1, std_max(ZERO, std_min(DEL_MAX, SR * (dd / fc1))))
+        let pt2: f32 = diffdel(b2, lw, x2, std_max(ZERO, std_min(DEL_MAX, SR * (dd / fc2))))
+        let pt3: f32 = diffdel(b3, lw, x3, std_max(ZERO, std_min(DEL_MAX, SR * (dd / fc3))))
+        # pink noise: no.noise through no.pink_filter
+        sd = sd * LCG_A + LCG_C
+        let k0: f32 = P0 * l3 + NOISE_K * ((sd as i32) as f32) + P1 * l1 - P2 * l2
+        let pink: f32 = B0 * k0 + B1 * l2 - (B2 * l1 + B3 * l3)
+        l3 = l2
+        l2 = l1
+        l1 = k0
+        let saws: f32 = SSAW * gt * (q1 / fa1 + q2 / fa2 + q3 / fa3)
+        let sqs: f32 = SSQ * (sq1 + sq2 + sq3)
+        let tris: f32 = TG * f1 * (lt1 + DT1 * lt2 + DT2 * lt3)
+        let pts: f32 = PG * (pt1 + pt2 + pt3)
+        o0[i] = SEI * i0[i] + (A + ae) * (C2 * (saws + sqs) + tris + pts + SPN * pink)
+        gt = 1.0
+        lpm = 1073741823
+        lsm = 16777215
+        lw = (lw + 1) & 16383
+    }
+    s.a_e = ae
+    s.a_xp = axp
+    s.f_e = fe
+    s.f_xp = fxp
+    s.d_e = de
+    s.d_xp = dxp
+    s.gate = gt
+    s.pm = lpm
+    s.sm = lsm
+    s.pa[0] = pa1
+    s.pa[1] = pa2
+    s.pa[2] = pa3
+    s.sa[0] = sa1
+    s.sa[1] = sa2
+    s.sa[2] = sa3
+    s.pb[0] = pb1
+    s.pb[1] = pb2
+    s.pb[2] = pb3
+    s.sb[0] = sb1
+    s.sb[1] = sb2
+    s.sb[2] = sb3
+    s.va[0] = va1
+    s.va[1] = va2
+    s.va[2] = va3
+    s.vb[0] = vb1
+    s.vb[1] = vb2
+    s.vb[2] = vb3
+    s.tr1 = lt1
+    s.tr2 = lt2
+    s.tr3 = lt3
+    s.k1 = l1
+    s.k2 = l2
+    s.k3 = l3
+    s.seed = sd
+    s.w = lw
+}

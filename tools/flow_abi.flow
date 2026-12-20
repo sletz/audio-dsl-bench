@@ -1,0 +1,28 @@
+
+# ---- appended by build.sh after dsp/NAME.flow (tools/flow_abi.flow) ----
+# The C entry points of a Flow port. The port defines NUM_INPUTS, NUM_OUTPUTS, the state struct Dsp,
+# dsp_prepare(s, sample_rate) and dsp_process(s, ins, outs, count); the state is zeroed by calloc, so a
+# fresh instance is a reset one, as for the C++ ports. flowc exports these five as flow_export_NAME.
+
+extern {
+    function calloc(count: i64, size: i64) -> ptr<void>
+    function free(p: ptr<void>) -> void
+}
+
+function dsp_new(sample_rate: f32) -> ptr<Dsp> {
+    let s: ptr<Dsp> = calloc(1, sizeof<Dsp>()) as ptr<Dsp>
+    dsp_prepare(s, sample_rate)
+    return s
+}
+
+function dsp_delete(s: ptr<Dsp>) -> void {
+    free(s as ptr<void>)
+}
+
+function dsp_num_inputs() -> i32 {
+    return NUM_INPUTS
+}
+
+function dsp_num_outputs() -> i32 {
+    return NUM_OUTPUTS
+}

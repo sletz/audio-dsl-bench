@@ -1,0 +1,207 @@
+# phaser: dm.phaser2_demo (pf.phaser2_stereo with 4 notches, invert and vibrato mode off, no bypass). Each
+# channel: a feedback loop around 4 second-order allpass sections (TPT state-variable filter in allpass form,
+# x - bp(2k*x)) whose pole angles follow an LFO (fixed-point phasor, os.lf_sawpos; sine on the left, cosine on
+# the right), then the dry input mixed with the allpass chain. Equations as the Faust compiler simplifies them.
+# Flow port, after the C++ port: the derived values are computed in dsp_prepare, the section states are copied
+# into local arrays for the block; the C++ reference parameters of ap2 are pointers here.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+    function expf(x: f32) -> f32
+    function sinhf(x: f32) -> f32
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+    function sqrtf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 2
+
+const BIG: f32 = 3.4028235e38                  # ma.MAX
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const FOUR: f32 = 4.0
+const EIGHT: f32 = 8.0
+const SIXTEEN: f32 = 16.0
+const HALF: f32 = 0.5
+const QUARTER: f32 = 0.25
+const TEN: f32 = 10.0
+const DB_SCALE: f32 = 0.05
+const MINUS_EIGHTY: f32 = -80.0
+const PI: f32 = 3.14159265358979323846
+const TWO_PI: f32 = 6.2831853071795862
+const ANGLE_MAX: f32 = 2.984513
+const TWO_POW_30: f32 = 1073741824.0
+const TWO_POW_24: f32 = 16777216.0
+const PHASE_SCALE: f32 = 0.00000037450704      # 2 pi / 2^24
+const PHASE_MASK: i32 = 1073741823
+const FRAC_MASK: i32 = 16777215
+
+struct Dsp {
+    speed: f32              # parameters
+    depth: f32
+    fb: f32
+    width: f32
+    frqmin: f32
+    frqmax: f32
+    fratio: f32
+    level: f32
+    sample_rate: f32        # derived
+    lvl: f32
+    g1: f32
+    g2: f32
+    om2q: f32
+    omc: f32
+    kq: f32
+    uq: f32
+    th0: f32
+    thr: f32
+    ratios: array<f32, 4>
+    inc_int: i32
+    inc_frac: i32
+    phase: i32              # os.lf_sawpos phasor: 30-bit integer part and 24-bit fraction
+    phase_frac: i32
+    sl1: array<f32, 4>      # allpass section states (s1, s2), left and right
+    sl2: array<f32, 4>
+    sr1: array<f32, 4>
+    sr2: array<f32, 4>
+    yl: f32                 # chain outputs, fed back through fb
+    yr: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.lvl = powf(TEN, DB_SCALE * s.level)                  # ba.db2linear
+    s.g2 = HALF * s.depth
+    s.g1 = s.lvl * (ONE - s.g2)
+    let w: f32 = -(PI / sr * s.width)
+    let hy: f32 = HALF * (if w < MINUS_EIGHTY { MINUS_EIGHTY } else { w })
+    let ex: f32 = expf(hy)
+    let sh: f32 = sinhf(hy)                                 # om = -ma.expm1(-pi*width/SR) = -2*ex*sh
+    s.om2q = (ex * ex) * (sh * sh)
+    s.omc = TWO * ex * sh + ONE
+    let fqq: f32 = sh * (ex * sh + ONE)                     # fq = -4*ex*fqq
+    s.kq = EIGHT * ex * fqq
+    s.uq = SIXTEEN * ex * fqq
+    s.th0 = TWO_PI * s.frqmin                               # SR * (pole angle of the first notch), from frqmin ...
+    let fmax: f32 = if s.frqmin < s.frqmax { s.frqmax } else { s.frqmin }
+    s.thr = PI * (s.frqmin - fmax)                          # ... and frqmax
+    s.ratios[0] = ONE / sr                                  # notch i at fratio^i times the first one
+    s.ratios[1] = (ONE / sr) * s.fratio
+    s.ratios[2] = (ONE / sr) * (s.fratio * s.fratio)
+    s.ratios[3] = (ONE / sr) * (s.fratio * s.fratio * s.fratio)
+    let inc: f32 = TWO_POW_30 * (ONE / sr) * s.speed         # 2^30 * f / SR
+    s.inc_int = floorf(inc) as i32
+    s.inc_frac = (TWO_POW_24 * (inc - floorf(inc))) as i32
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.speed = 0.5
+    s.depth = 1.0
+    s.fb = 0.0
+    s.width = 1000.0
+    s.frqmin = 100.0
+    s.frqmax = 800.0
+    s.fratio = 1.5
+    s.level = 0.0
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+# One second-order allpass section (pf.vibrato2_mono's ap2p) at half pole angle h, with om2q = om^2/4,
+# omc = 1 - om, kq = -2 fq, uq = -4 fq (fq = 1 - R^2): returns the bandpass output bp, the section's
+# output being x - bp. s1 and s2 point to the section's two states.
+function ap2(s1: ptr<f32>, s2: ptr<f32>, x: f32, h: f32, om2q: f32, omc: f32, kq: f32, uq: f32) -> f32 {
+    let c: f32 = cosf(h)
+    let s: f32 = sinf(h)
+    let sq: f32 = om2q + omc * (c * c)      # S/4 (S = A(-1)), also the SVF's d
+    let pq: f32 = om2q + omc * (s * s)      # P/4 (P = A(1))
+    let qs: f32 = QUARTER / sq
+    let i_s: f32 = if qs < BIG { qs } else { BIG }
+    let g: f32 = sqrtf(FOUR * pq * i_s)
+    let ig: f32 = ONE / g
+    let mg: f32 = if ig < BIG { ig } else { BIG }
+    let t: f32 = sq * g * (i_s * mg * ((FOUR * pq - kq) * s1[0] + uq * x) + s2[0])   # -g*hp
+    let bp: f32 = s1[0] - t
+    s1[0] = s1[0] - TWO * t
+    s2[0] = s2[0] + TWO * g * bp
+    return bp
+}
+
+# half pole angle of one section: 0.5 * std::min(2.984513f, r * b)
+function half_angle(r: f32, b: f32) -> f32 {
+    let a: f32 = r * b
+    return HALF * (if a < ANGLE_MAX { a } else { ANGLE_MAX })
+}
+
+# The 4-section chain of one channel, with its feedback: returns the chain output y.
+function chain(s1: ptr<f32>, s2: ptr<f32>, x: f32, f: f32, b: f32, r: ptr<f32>, om2q: f32, omc: f32,
+               kq: f32, uq: f32) -> f32 {
+    let a0: f32 = ap2(&s1[0], &s2[0], x + f, half_angle(r[0], b), om2q, omc, kq, uq)
+    let a1: f32 = ap2(&s1[1], &s2[1], x - a0 + f, half_angle(r[1], b), om2q, omc, kq, uq)
+    let a01: f32 = a0 + a1
+    let a2: f32 = ap2(&s1[2], &s2[2], x - a01 + f, half_angle(r[2], b), om2q, omc, kq, uq)
+    let a012: f32 = a01 + a2
+    let a3: f32 = ap2(&s1[3], &s2[3], x - a012 + f, half_angle(r[3], b), om2q, omc, kq, uq)
+    return x - (a012 + a3) + f
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let in2: ptr<f32> = ins[1]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let lv: f32 = s.lvl
+    let gg1: f32 = s.g1
+    let gg2: f32 = s.g2
+    let fbv: f32 = s.fb
+    let a: f32 = s.om2q
+    let b: f32 = s.omc
+    let k: f32 = s.kq
+    let u: f32 = s.uq
+    let t0: f32 = s.th0
+    let tr: f32 = s.thr
+    let ii: i32 = s.inc_int
+    let iff: i32 = s.inc_frac
+    let mut r: array<f32, 4> = [0.0, 0.0, 0.0, 0.0]
+    let mut l1: array<f32, 4> = [0.0, 0.0, 0.0, 0.0]
+    let mut l2: array<f32, 4> = [0.0, 0.0, 0.0, 0.0]
+    let mut q1: array<f32, 4> = [0.0, 0.0, 0.0, 0.0]
+    let mut q2: array<f32, 4> = [0.0, 0.0, 0.0, 0.0]
+    for j in 0 to 4 {
+        r[j] = s.ratios[j]
+        l1[j] = s.sl1[j]
+        l2[j] = s.sl2[j]
+        q1[j] = s.sr1[j]
+        q2[j] = s.sr2[j]
+    }
+    let mut l: f32 = s.yl
+    let mut rr: f32 = s.yr
+    let mut ph: i32 = s.phase
+    let mut pf: i32 = s.phase_frac
+    for i in 0 to n step 1 {
+        let p: f32 = PHASE_SCALE * ((ph >> 6) as f32)       # 2 pi * os.lf_sawpos(speed)
+        pf = pf + iff
+        ph = (ii + ph + (pf >> 24)) & PHASE_MASK
+        pf = pf & FRAC_MASK
+        # left channel, LFO phase 0 (sine)
+        let xl: f32 = lv * in1[i]
+        l = chain(&l1[0], &l2[0], xl, fbv * l, t0 - tr * (ONE - sinf(p)), &r[0], a, b, k, u)
+        out1[i] = gg1 * in1[i] + gg2 * l
+        # right channel, LFO phase 1 (cosine)
+        let xr: f32 = lv * in2[i]
+        rr = chain(&q1[0], &q2[0], xr, fbv * rr, t0 - tr * (ONE - cosf(p)), &r[0], a, b, k, u)
+        out2[i] = gg1 * in2[i] + gg2 * rr
+    }
+    for j in 0 to 4 {
+        s.sl1[j] = l1[j]
+        s.sl2[j] = l2[j]
+        s.sr1[j] = q1[j]
+        s.sr2[j] = q2[j]
+    }
+    s.yl = l
+    s.yr = rr
+    s.phase = ph
+    s.phase_frac = pf
+}

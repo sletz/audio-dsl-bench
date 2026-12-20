@@ -1,0 +1,36 @@
+# sine: phasor + sin. Flow port, after the C++ port: the derived increment is computed in dsp_prepare,
+# the state is loaded into locals for the block and stored back at its end.
+
+extern {
+    function sinf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+
+const TWO_PI: f32 = 6.2831853071795862
+const GAIN: f32 = 0.5
+
+struct Dsp {
+    freq: f32         # parameter
+    inc: f32          # derived
+    phase: f32        # state
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 440.0
+    s.inc = s.freq / sample_rate
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let o: ptr<f32> = outs[0]
+    let k: f32 = s.inc
+    let mut p: f32 = s.phase
+    for i in 0 to n step 1 {
+        p = p + k
+        p = p - floorf(p)
+        o[i] = sinf(TWO_PI * p) * GAIN
+    }
+    s.phase = p
+}

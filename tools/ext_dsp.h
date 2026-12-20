@@ -1,6 +1,7 @@
-// Adapters exposing the non-Faust engines (Cmajor generated C++, Cmajor JIT, YUP YDSP JIT) through the
-// Faust `dsp` interface, so the harness measures them with the same loop as the Faust engines.
+// Adapters exposing the non-Faust engines (Cmajor generated C++, Cmajor JIT, YUP YDSP JIT, the hand-written C++
+// and the Flow ports) through the Faust `dsp` interface, so the harness measures them with the same loop as the Faust engines.
 #pragma once
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -86,3 +87,39 @@ struct cxx_dsp : public ext_dsp {
     }
     void compute(int count, FAUSTFLOAT** in, FAUSTFLOAT** out) override { fProc->process(in, out, count); }
 };
+
+// Flow port (dsp/NAME.flow), compiled by flowc to C and renamed per variant by build.sh (tools/linux/run.py
+// on Linux): flow_dsp_new_V allocates and zeroes the state, then prepares it for the sample rate, so a fresh
+// instance is a reset one.
+struct flow_dsp : public ext_dsp {
+    void* (*fNew)(float);
+    void (*fProcess)(void*, float**, float**, int32_t);
+    void (*fDelete)(void*);
+    void* fState = nullptr;
+    flow_dsp(void* (*n)(float), void (*p)(void*, float**, float**, int32_t), void (*d)(void*), int nin, int nout)
+        : fNew(n), fProcess(p), fDelete(d) {
+        fNumInputs = nin;
+        fNumOutputs = nout;
+    }
+    ~flow_dsp() override {
+        if (fState) fDelete(fState);
+    }
+    void instanceClear() override {
+        if (fState) fDelete(fState);
+        fState = fNew((float)fSampleRate);
+    }
+    void compute(int count, FAUSTFLOAT** in, FAUSTFLOAT** out) override { fProcess(fState, in, out, count); }
+};
+
+#define FLOW_ENGINE(V)                                                                                      \
+    extern "C" {                                                                                            \
+    void* flow_dsp_new_##V(float);                                                                          \
+    void flow_dsp_process_##V(void*, float**, float**, int32_t);                                            \
+    void flow_dsp_delete_##V(void*);                                                                        \
+    int32_t flow_dsp_num_inputs_##V(void);                                                                  \
+    int32_t flow_dsp_num_outputs_##V(void);                                                                 \
+    }                                                                                                       \
+    dsp* make_flow_##V() {                                                                                  \
+        return new flow_dsp(flow_dsp_new_##V, flow_dsp_process_##V, flow_dsp_delete_##V,                    \
+                            flow_dsp_num_inputs_##V(), flow_dsp_num_outputs_##V());                         \
+    }

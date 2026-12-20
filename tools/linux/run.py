@@ -197,6 +197,33 @@ def build(args, name, fixed_libs):
                         '#include "ext_dsp.h"\n'
                         f'namespace {symbol} {{\n#include "{cxx_path}"\n}}\n'
                         f"dsp* make_{symbol}() {{ return new cxx_dsp<{symbol}::Dsp>(); }}\n", flags)
+    flow_path = dsp_path.with_suffix(".flow")
+    if args.flowc and flow_path.is_file():
+        # the port and the ABI footer in one module, compiled to C by flowc in library mode (no run-time
+        # checks); the five exports keep default visibility, the rest is made local, then the exports are
+        # renamed per variant so that the two variants link into one harness
+        entries = ("dsp_new", "dsp_process", "dsp_delete", "dsp_num_inputs", "dsp_num_outputs")
+        (build_dir / "flow_port.flow").write_bytes(flow_path.read_bytes() + (ROOT / "tools" / "flow_abi.flow").read_bytes())
+        env = {k: v for k, v in os.environ.items() if k != "FLOWC_BUNDLE"}
+        env.update(FLOWC_TYPECHECK="1", FLOWC_CHECKS="0", FLOWC_LENIENT="0", FLOWC_LIBRARY="1",
+                   FLOWC_EXPORT=",".join(entries), FLOWC_IN="flow_port.flow", FLOWC_OUT="flow_port.c")
+        log.write(f"FLOWC_IN=flow_port.flow FLOWC_OUT=flow_port.c {args.flowc}\n")
+        log.flush()
+        try:
+            command(args.flowc, cwd=build_dir, stdout=log, stderr=log, env=env)
+        except subprocess.CalledProcessError:
+            print(f"{name}: flowc rejected the Flow port (see {log.name})", flush=True)
+        else:
+            for engine, variant, flags in (("flow", "strict", strict_flags), ("flow-fm", "fast", fast_flags)):
+                run(args.cc, "-std=gnu11", "-march=native", "-O3", *flags, "-fvisibility=hidden", "-w",
+                    "-c", "flow_port.c", "-o", f"flowc_{variant}.raw.o")
+                run(args.objcopy, "--localize-hidden",
+                    *(f"--redefine-sym=flow_export_{e}=flow_{e}_{variant}" for e in entries),
+                    f"flowc_{variant}.raw.o", f"flowc_{variant}.o")
+                objects.append(f"flowc_{variant}.o")
+                symbol = engine.replace("-", "_")
+                compile_cpp(engine, f'#include "ext_dsp.h"\nFLOW_ENGINE({variant})\n'
+                            f"dsp* make_{symbol}() {{ return make_flow_{variant}(); }}\n", [])
     (build_dir / "engines.inc").write_text("\n".join([
         f"constexpr int input_count = {ports[0]}, output_count = {ports[1]};",
         *declarations, "template <typename AddFaust>",
@@ -230,6 +257,9 @@ def main():
     parser.add_argument("--onda-include", type=Path, default=os.getenv("ONDA_INCLUDE") or None,
                         help="Onda ABI header directory (default: ONDA_INCLUDE or relative to the compiler)")
     parser.add_argument("--cxx", default="clang++")
+    parser.add_argument("--cc", default="clang", help="C compiler of the Flow ports")
+    parser.add_argument("--flowc", type=Path, default=os.getenv("FLOWC") or None,
+                        help="Flow compiler (tools/build-flow.sh; default: FLOWC); without it the flow engines are left out")
     parser.add_argument("--objcopy", default="llvm-objcopy")
     parser.add_argument("--out", type=Path, required=True, help="new result directory")
     parser.add_argument("--rounds", type=int, default=21)
@@ -242,7 +272,7 @@ def main():
     parser.add_argument("--llvm-no-fast", action="store_true", help="Faust LLVM no-fast-math diagnostic run")
     parser.add_argument("workloads", nargs="*", help="default: workloads with all four source ports")
     args = parser.parse_args()
-    for key in ("out", "upstream", "faust", "faust_libraries", "libfaust", "faust_include", "cert",
+    for key in ("out", "upstream", "faust", "faust_libraries", "libfaust", "faust_include", "cert", "flowc",
                 "onda_include", "ydsp_lib", "cmajor", "cmajor_include", "cmajor_library"):
         if getattr(args, key):
             setattr(args, key, getattr(args, key).absolute())

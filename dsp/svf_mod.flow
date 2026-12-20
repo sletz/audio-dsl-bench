@@ -1,0 +1,76 @@
+# svf_mod: TPT state variable lowpass whose cutoff is swept by a sine LFO: coefficients per sample. Flow port,
+# after the C++ port: the state is loaded into locals for the block and stored back at its end.
+
+extern {
+    function sinf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function tanf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const TWO_PI: f32 = 6.2831853071795862
+const PI: f32 = 3.14159265358979323
+
+struct Dsp {
+    base: f32           # parameters
+    depth: f32
+    rate: f32
+    q: f32
+    sample_rate: f32    # derived
+    inc: f32
+    k: f32
+    ph: f32             # state
+    ic1: f32
+    ic2: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.inc = s.rate / s.sample_rate
+    s.k = ONE / s.q
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.base = 800.0
+    s.depth = 2.0
+    s.rate = 0.5
+    s.q = 2.0
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x: ptr<f32> = ins[0]
+    let o: ptr<f32> = outs[0]
+    let sr: f32 = s.sample_rate
+    let b: f32 = s.base
+    let dep: f32 = s.depth
+    let kk: f32 = s.k
+    let dp: f32 = s.inc
+    let mut p: f32 = s.ph
+    let mut s1: f32 = s.ic1
+    let mut s2: f32 = s.ic2
+    for i in 0 to n step 1 {
+        p += dp
+        p -= floorf(p)
+        let lfo: f32 = sinf(TWO_PI * p)
+        let fc: f32 = b * powf(TWO, dep * lfo)
+        let g: f32 = tanf(PI * fc / sr)
+        let a1: f32 = ONE / (ONE + g * (g + kk))
+        let a2: f32 = g * a1
+        let a3: f32 = g * a2
+        let v3: f32 = x[i] - s2
+        let v1: f32 = a1 * s1 + a2 * v3
+        let v2: f32 = s2 + a2 * s1 + a3 * v3
+        s1 = TWO * v1 - s1
+        s2 = TWO * v2 - s2
+        o[i] = v2
+    }
+    s.ph = p
+    s.ic1 = s1
+    s.ic2 = s2
+}

@@ -1,0 +1,333 @@
+# violin: pm.violin_ui_MIDI of Faust's physmodels.lib, gate held at 1. Bowed string: two segments (nut to bow,
+# bow to bridge), each a pair of de.fdelay4 Lagrange-interpolated delay lines, nut and bridge reflections
+# (pm.bridgeFilter), the bow table, and the body resonance (fi.resonbp at 500 Hz, TPT SVF). Flow port, after
+# the C++ port: control-rate values in update, the state loaded into locals for the block and stored back at
+# its end; the Lagrange taps go through local arrays of 5; std::min / std::max written as the same comparisons.
+
+extern {
+    function sinf(x: f32) -> f32
+    function tanf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function expf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 2
+
+const C: f32 = 340.0                    # pm.speedOfSound
+const NMAX: i32 = 427                   # the de.fdelay4 bound at 48 kHz
+const NMAX_F: f32 = 427.0
+const RHO_BRIDGE: f32 = 0.989264667     # pm.bridgeFilter(0.2, 0.9): t60 = 2 s
+const RHO_NUT: f32 = 0.99880147         # pm.bridgeFilter(0.6, 0.1): t60 = 18 s
+const BIG: f32 = 3.4028235e38           # ma.MAX
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const THREE: f32 = 3.0
+const FOUR: f32 = 4.0
+const FIVE: f32 = 5.0
+const TWELVE: f32 = 12.0
+const HALF: f32 = 0.5
+const MINUS_HALF: f32 = -0.5
+const MINUS_FOUR: f32 = -4.0
+const PI: f32 = 3.14159274
+const TWO_PI: f32 = 6.28318548
+const TABLE_SIZE: f32 = 65536.0
+const TAN_LIMIT: f32 = 1.5676547
+const BODY_FREQ: f32 = 500.0
+const SEMITONE: f32 = 0.083333336      # 1 / 12
+const VIB_SCALE: f32 = 0.01
+const TWO_POW_30: f32 = 1073741824.0
+const TWO_POW_24: f32 = 16777216.0
+const MS: f32 = 0.001
+const EPSILON: f32 = 0.00000011920929
+const SMOO_SR: f32 = 44.1
+const STEP: f32 = 0.0014705883          # 1 / 680: sk = sr / (2 * speedOfSound)
+const LAGRANGE_OFFSET: f32 = 1.499995
+const HOLD: f32 = 0.999
+const BOW_OFFSET: f32 = 0.75
+const BRIDGE_A: f32 = 0.6
+const BRIDGE_B: f32 = 0.2
+const NUT_A: f32 = 0.8
+const NUT_B: f32 = 0.1
+const K24: f32 = 0.041666668
+const K6: f32 = 0.16666667
+const K4: f32 = 0.25
+
+struct Dsp {
+    freq: f32                           # parameters
+    bend: f32
+    gain: f32
+    env_attack: f32
+    sustain: f32
+    pressure: f32
+    position: f32
+    vibrato_frequency: f32
+    vibrato_gain: f32
+    out_gain: f32
+    gate: f32
+    sample_rate: f32
+    ratio: f32                          # derived (control rate)
+    gt: f32
+    vg: f32
+    target: f32
+    env_pole: f32
+    smoo: f32
+    inc_int: i32
+    inc_frac: i32
+    g: f32                              # body resonance coefficients
+    gc: f32
+    gk: f32
+    sine: array<f32, 65536>             # os.osc's table, sin(2 pi i / 65536)
+
+    bend_e: f32                         # si.smooth states (error form)
+    bend_xp: f32
+    env_e: f32
+    env_xp: f32
+    pos_e: f32
+    pos_xp: f32
+    press_e: f32
+    press_xp: f32
+    gate_prev: f32
+    phase: i32                          # os.osc phasor: 30-bit integer part and 24-bit fraction
+    phase_frac: i32
+    bridge_to_bow: array<f32, 2048>     # bow-to-bridge segment, waves going to the bow / bridge
+    bow_to_bridge: array<f32, 2048>
+    bow_to_nut: array<f32, 2048>        # nut-to-bow segment, waves going to the nut / bow
+    nut_to_bow: array<f32, 2048>
+    w: i32                              # write position of the four lines (they advance together)
+    from_bridge: f32                    # waves reaching the bow, previous sample
+    from_nut: f32
+    an1: f32                            # wave reaching the nut, history (pm.bridgeFilter taps)
+    an2: f32
+    an3: f32
+    at_nut_in: f32
+    ab1: f32                            # wave reaching the bridge, history
+    ab2: f32
+    ab3: f32
+    at_bridge_in: f32
+    s1: f32                             # body resonance (fi.resonbp(500, 2, 1))
+    s2: f32
+}
+
+# std::min (a, b) and std::max (a, b)
+@inline
+function smin(a: f32, b: f32) -> f32 {
+    return if b < a { b } else { a }
+}
+
+@inline
+function smax(a: f32, b: f32) -> f32 {
+    return if a < b { b } else { a }
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.ratio = powf(TWO, SEMITONE * s.bend)
+    s.gt = smin(ONE, s.gate + s.sustain)
+    s.vg = VIB_SCALE * s.vibrato_gain
+    let inc: f32 = TWO_POW_30 * (ONE / sr) * s.vibrato_frequency     # 2^30 * f / SR
+    s.inc_int = floorf(inc) as i32
+    s.inc_frac = (TWO_POW_24 * (inc - floorf(inc))) as i32
+    s.target = s.gain * s.gt
+    let tau: f32 = MS * s.env_attack
+    s.env_pole = 0.0
+    if fabsf(tau) >= EPSILON {
+        s.env_pole = expf(-((ONE / sr) / tau))
+    }
+    s.smoo = ONE - SMOO_SR / sr                                        # si.smoo
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 440.0
+    s.bend = 0.0
+    s.gain = 0.600000024
+    s.env_attack = 1.0
+    s.sustain = 0.0
+    s.pressure = 0.5
+    s.position = 0.699999988
+    s.vibrato_frequency = 6.0
+    s.vibrato_gain = 0.5
+    s.out_gain = 0.5
+    s.gate = 1.0
+    s.sample_rate = sample_rate
+    let sr: f32 = sample_rate
+    for i in 0 to 65536 {
+        s.sine[i] = sinf((i as f32) * TWO_PI / TABLE_SIZE)
+    }
+    s.g = tanf(smax(ZERO, smin(PI * BODY_FREQ / sr, TAN_LIMIT)))
+    s.gc = s.g * smin(BIG, ONE / (s.g * (s.g + HALF) + ONE))
+    s.gk = MINUS_HALF - s.g
+    update(s)
+}
+
+# de.fdelay4 taps (5 integer delays) and fractional part for a delay of d samples
+@inline
+function lagrange_taps(d: f32, taps: ptr<i32>) -> f32 {
+    let id: i32 = smin(NMAX_F, smax(MINUS_FOUR, d - LAGRANGE_OFFSET)) as i32
+    for k in 0 to 5 {
+        let j: i32 = id + k
+        let jm: i32 = if 0 < j { j } else { 0 }
+        taps[k] = if jm < NMAX { jm } else { NMAX }
+    }
+    return d - floorf(d - LAGRANGE_OFFSET)
+}
+
+# de.fdelay4: 4th-order Lagrange interpolation of the 5 taps around the delay
+@inline
+function read4(buf: ptr<f32>, w: i32, taps: ptr<i32>, fd: f32) -> f32 {
+    let x0: f32 = buf[(w - taps[0]) & 2047]
+    let x1: f32 = buf[(w - taps[1]) & 2047]
+    let x2: f32 = buf[(w - taps[2]) & 2047]
+    let x3: f32 = buf[(w - taps[3]) & 2047]
+    let x4: f32 = buf[(w - taps[4]) & 2047]
+    let a: f32 = fd - ONE
+    let b: f32 = fd - TWO
+    let c: f32 = fd - THREE
+    let q: f32 = fd - FOUR
+    let p1: f32 = fd * a
+    let p2: f32 = p1 * b
+    let p3: f32 = p2 * c
+    return q * (c * (b * (K24 * x0 * a - K6 * fd * x1) + K4 * p1 * x2) - K6 * p2 * x3) + K24 * p3 * x4
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let o1: ptr<f32> = outs[0]
+    let o2: ptr<f32> = outs[1]
+    let sr: f32 = s.sample_rate
+    let rt: f32 = s.ratio
+    let gt: f32 = s.gt
+    let vg: f32 = s.vg
+    let tg: f32 = s.target
+    let ep: f32 = s.env_pole
+    let sm: f32 = s.smoo
+    let f: f32 = s.freq
+    let og: f32 = s.out_gain
+    let ps: f32 = s.position
+    let pr: f32 = s.pressure
+    let g: f32 = s.g
+    let gc: f32 = s.gc
+    let gk: f32 = s.gk
+    let ii: i32 = s.inc_int
+    let iff: i32 = s.inc_frac
+    let sk: f32 = STEP * sr
+    let loop_c: f32 = TWELVE * C / sr
+    let sn: ptr<f32> = &s.sine[0]
+    let bb: ptr<f32> = &s.bridge_to_bow[0]
+    let br: ptr<f32> = &s.bow_to_bridge[0]
+    let bn: ptr<f32> = &s.bow_to_nut[0]
+    let nb: ptr<f32> = &s.nut_to_bow[0]
+    let mut be: f32 = s.bend_e
+    let mut bxp: f32 = s.bend_xp
+    let mut ee: f32 = s.env_e
+    let mut exp_: f32 = s.env_xp
+    let mut pe: f32 = s.pos_e
+    let mut pxp: f32 = s.pos_xp
+    let mut re: f32 = s.press_e
+    let mut rxp: f32 = s.press_xp
+    let mut gp: f32 = s.gate_prev
+    let mut ph: i32 = s.phase
+    let mut phf: i32 = s.phase_frac
+    let mut lw: i32 = s.w
+    let mut fbr: f32 = s.from_bridge
+    let mut fnu: f32 = s.from_nut
+    let mut n1: f32 = s.an1
+    let mut n2: f32 = s.an2
+    let mut n3: f32 = s.an3
+    let mut nin: f32 = s.at_nut_in
+    let mut b1: f32 = s.ab1
+    let mut b2: f32 = s.ab2
+    let mut b3: f32 = s.ab3
+    let mut bin: f32 = s.at_bridge_in
+    let mut ls1: f32 = s.s1
+    let mut ls2: f32 = s.s2
+    let mut lower: array<i32, 5>
+    let mut upper: array<i32, 5>
+    for i in 0 to n step 1 {
+        lw = (lw + 1) & 2047
+        # bridge reflection: -pm.bridgeFilter(0.2, 0.9)
+        bb[lw] = -RHO_BRIDGE * (BRIDGE_A * b2 + BRIDGE_B * (b1 + b3))
+        # pitch: bend (si.polySmooth), vibrato (os.osc), envelope (bow velocity)
+        let mut hold: f32 = 0.0
+        if gt == gp or gt == ZERO {
+            hold = HOLD
+        }
+        gp = gt
+        be = hold * (be + (bxp - rt))
+        bxp = rt
+        let bend_ratio: f32 = rt + be
+        let vib: f32 = sn[((ph >> 6) >> 8) & 65535]
+        phf = phf + iff
+        ph = (ii + ph + (phf >> 24)) & 1073741823
+        phf = phf & 16777215
+        ee = ep * (ee + (exp_ - tg))
+        exp_ = tg
+        let velocity: f32 = tg + ee
+        let string_length: f32 = C / f / (bend_ratio * (ONE + vg * vib * velocity)) - loop_c
+        pe = sm * (pe + (pxp - ps))
+        pxp = ps
+        let p: f32 = ps + pe
+        let fd_lower: f32 = lagrange_taps(sk * string_length * ((ONE - ps) - pe), &lower[0])
+        let fd_upper: f32 = lagrange_taps(sk * string_length * p, &upper[0])
+        let reach_bow: f32 = read4(bb, lw - 1, &lower[0], fd_lower)
+        let reach_nut: f32 = read4(bn, lw - 1, &upper[0], fd_upper)
+        # nut reflection: -pm.bridgeFilter(0.6, 0.1)
+        let n0: f32 = nin
+        nb[lw] = -RHO_NUT * (NUT_A * n2 + NUT_B * (n1 + n3))
+        let reach_bow_from_nut: f32 = read4(nb, lw - 2, &upper[0], fd_upper)
+        # bow: velocity difference through the bow table
+        let dv: f32 = velocity - (fbr + fnu)
+        re = sm * (re + (rxp - pr))
+        rxp = pr
+        let slope: f32 = FIVE - FOUR * (pr + re)
+        let fb: f32 = dv * smin(ONE, powf(BOW_OFFSET + fabsf(dv * slope), MINUS_FOUR))
+        bn[lw] = fbr + fb
+        br[lw] = fnu + fb
+        let reach_bridge: f32 = read4(br, lw, &lower[0], fd_lower)
+        # body resonance on the wave reaching the bridge
+        let b0: f32 = bin
+        let v1: f32 = ls1 + gc * (b1 + gk * ls1 - ls2)
+        ls1 = TWO * v1 - ls1
+        ls2 = TWO * (ls2 + g * v1) - ls2
+        let o: f32 = og * v1
+        o1[i] = o
+        o2[i] = o
+        # one-sample state updates
+        fbr = reach_bow
+        fnu = reach_bow_from_nut
+        nin = reach_nut
+        bin = reach_bridge
+        n3 = n2
+        n2 = n1
+        n1 = n0
+        b3 = b2
+        b2 = b1
+        b1 = b0
+    }
+    s.bend_e = be
+    s.bend_xp = bxp
+    s.env_e = ee
+    s.env_xp = exp_
+    s.pos_e = pe
+    s.pos_xp = pxp
+    s.press_e = re
+    s.press_xp = rxp
+    s.gate_prev = gp
+    s.phase = ph
+    s.phase_frac = phf
+    s.w = lw
+    s.from_bridge = fbr
+    s.from_nut = fnu
+    s.an1 = n1
+    s.an2 = n2
+    s.an3 = n3
+    s.at_nut_in = nin
+    s.ab1 = b1
+    s.ab2 = b2
+    s.ab3 = b3
+    s.at_bridge_in = bin
+    s.s1 = ls1
+    s.s2 = ls2
+}

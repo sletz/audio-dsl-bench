@@ -1,0 +1,81 @@
+# fm_pad: two detuned 2-operator FM voices through a tanh shaper: cheap phase recursions, heavy recursion-free
+# math (4 sin + 2 tanh per sample). Flow port, after the C++ port: phase increments computed in dsp_prepare,
+# the phases loaded into locals for the block and stored back at its end.
+
+extern {
+    function sinf(x: f32) -> f32
+    function tanhf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+
+const TWO_PI: f32 = 6.2831853071795862
+const ONE: f32 = 1.0
+const GAIN: f32 = 0.25
+
+struct Dsp {
+    freq: f32           # parameters
+    ratio: f32
+    index: f32
+    drive: f32
+    detune: f32
+    sample_rate: f32    # derived: phase increments
+    ic1: f32
+    im1: f32
+    ic2: f32
+    im2: f32
+    pc1: f32            # state: carrier and modulator phases
+    pm1: f32
+    pc2: f32
+    pm2: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    # grouped as Faust's code computes them: (1/sr) * f
+    let t: f32 = ONE / s.sample_rate
+    s.ic1 = t * s.freq
+    s.im1 = t * (s.freq * s.ratio)
+    s.ic2 = t * s.freq * s.detune
+    s.im2 = t * (s.freq * s.ratio) * s.detune
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 220.0
+    s.ratio = 1.5
+    s.index = 3.0
+    s.drive = 2.0
+    s.detune = 1.003
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let o: ptr<f32> = outs[0]
+    let w: f32 = TWO_PI
+    let kc1: f32 = s.ic1
+    let km1: f32 = s.im1
+    let kc2: f32 = s.ic2
+    let km2: f32 = s.im2
+    let idx: f32 = s.index
+    let drv: f32 = s.drive
+    let mut c1: f32 = s.pc1
+    let mut m1: f32 = s.pm1
+    let mut c2: f32 = s.pc2
+    let mut m2: f32 = s.pm2
+    for i in 0 to n step 1 {
+        # wrap (p + inc), written as Faust's code computes it
+        c1 = kc1 - floorf(kc1 + c1) + c1
+        m1 = km1 - floorf(km1 + m1) + m1
+        c2 = kc2 - floorf(kc2 + c2) + c2
+        m2 = km2 - floorf(km2 + m2) + m2
+        let v1: f32 = tanhf(drv * sinf(w * c1 + idx * sinf(w * m1)))
+        let v2: f32 = tanhf(drv * sinf(w * c2 + idx * sinf(w * m2)))
+        o[i] = (v1 + v2) * GAIN
+    }
+    s.pc1 = c1
+    s.pm1 = m1
+    s.pc2 = c2
+    s.pm2 = m2
+}

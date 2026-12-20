@@ -1,0 +1,93 @@
+# freeverb: Faust's freeverb.dsp structure: 8 damped combs in parallel, 4 allpasses in series. Flow port, after
+# the C++ port: the 8 combs run side by side sample by sample, summed c0 + c1 + ... + c7 into the output buffer;
+# then each allpass runs over the chunk (up to 256 frames) in place, one after the other.
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const CHUNK: i32 = 256
+const COMB_LENGTHS: array<i32, 8> = [1116, 1188, 1277, 1356, 1422, 1491, 1557, 1617]
+const AP_LENGTHS: array<i32, 4> = [556, 441, 341, 225]
+const INPUT_GAIN: f32 = 0.1
+const AP_FEEDBACK: f32 = 0.5
+
+struct Dsp {
+    room: f32                      # parameters
+    damp: f32
+    comb_buf: array<f32, 11024>    # the 8 comb lines one after the other
+    ap_buf: array<f32, 1563>       # the 4 allpass lines one after the other
+    comb_idx: array<i32, 8>
+    ap_idx: array<i32, 4>
+    comb_state: array<f32, 8>      # damping lowpass state of each comb
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.room = 0.84
+    s.damp = 0.2
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let one: f32 = 1.0
+    let rm: f32 = s.room
+    let dm: f32 = s.damp
+    let dm1: f32 = one - s.damp
+    # declared once: flowc follows each local array with a stack-profiling call
+    let mut ci: array<i32, 8> = [0, 0, 0, 0, 0, 0, 0, 0]
+    let mut cs: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut start: i32 = 0
+    while start < n {
+        let mut m: i32 = n - start
+        if m > CHUNK {
+            m = CHUNK
+        }
+        let x0: ptr<f32> = &ins[0][start]
+        let y0: ptr<f32> = &outs[0][start]
+        for k in 0 to 8 {
+            ci[k] = s.comb_idx[k]
+            cs[k] = s.comb_state[k]
+        }
+        for i in 0 to m step 1 {
+            let x: f32 = x0[i] * INPUT_GAIN
+            let mut acc: f32 = 0.0
+            let mut base: i32 = 0
+            for k in 0 to 8 {
+                let y: f32 = s.comb_buf[base + ci[k]]
+                s.comb_buf[base + ci[k]] = x + rm * cs[k]
+                cs[k] = dm1 * y + dm * cs[k]
+                ci[k] = ci[k] + 1
+                if ci[k] == COMB_LENGTHS[k] {
+                    ci[k] = 0
+                }
+                if k == 0 {
+                    acc = y
+                } else {
+                    acc = acc + y
+                }
+                base = base + COMB_LENGTHS[k]
+            }
+            y0[i] = acc
+        }
+        for k in 0 to 8 {
+            s.comb_idx[k] = ci[k]
+            s.comb_state[k] = cs[k]
+        }
+        let mut base: i32 = 0
+        for k in 0 to 4 {
+            let size: i32 = AP_LENGTHS[k]
+            let mut j: i32 = s.ap_idx[k]
+            for i in 0 to m step 1 {
+                let v: f32 = y0[i]
+                let b: f32 = s.ap_buf[base + j]
+                s.ap_buf[base + j] = v + AP_FEEDBACK * b
+                j = j + 1
+                if j == size {
+                    j = 0
+                }
+                y0[i] = b - v
+            }
+            s.ap_idx[k] = j
+            base = base + size
+        }
+        start = start + CHUNK
+    }
+}

@@ -1,0 +1,87 @@
+# fdn8: 8-line feedback delay network: one-pole damping, Hadamard feedback matrix, mono in, sum out. Flow port,
+# after the C++ port: the 8 delay lines share a power-of-two size and one write index; the state is kept in
+# local arrays for the block. The Hadamard matrix is flattened (a constant array of arrays is not emitted as C).
+
+extern {
+    function sqrtf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const MASK: i32 = 2047
+# delay of each line in the delay-line part (L - 1; the feedback adds one sample)
+const DELAYS: array<i32, 8> = [1008, 1150, 1278, 1380, 1498, 1606, 1732, 1860]
+# Hadamard signs: (-1)^popcount(i & j), row r at 8 r
+const H: array<f32, 64> = [
+    1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,
+    1.0, -1.0, 1.0, -1.0, 1.0, -1.0, 1.0, -1.0,
+    1.0, 1.0, -1.0, -1.0, 1.0, 1.0, -1.0, -1.0,
+    1.0, -1.0, -1.0, 1.0, 1.0, -1.0, -1.0, 1.0,
+    1.0, 1.0, 1.0, 1.0, -1.0, -1.0, -1.0, -1.0,
+    1.0, -1.0, 1.0, -1.0, -1.0, 1.0, -1.0, 1.0,
+    1.0, 1.0, -1.0, -1.0, -1.0, -1.0, 1.0, 1.0,
+    1.0, -1.0, -1.0, 1.0, -1.0, 1.0, 1.0, -1.0]
+const ONE: f32 = 1.0
+const EIGHT: f32 = 8.0
+const OUT_GAIN: f32 = 0.25
+
+struct Dsp {
+    g: f32                          # parameters
+    damp: f32
+    gn: f32                         # derived
+    yp: array<f32, 8>               # state
+    st: array<f32, 8>
+    d: array<array<f32, 2048>, 8>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.gn = s.g / sqrtf(EIGHT)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.g = 0.9
+    s.damp = 0.3
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x0: ptr<f32> = ins[0]
+    let y0: ptr<f32> = outs[0]
+    let k: f32 = s.gn
+    let dm: f32 = s.damp
+    let dm1: f32 = ONE - s.damp
+    let mut y: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut st: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut v: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    for c in 0 to 8 {
+        y[c] = s.yp[c]
+        st[c] = s.st[c]
+    }
+    let mut wi: i32 = s.w
+    for i in 0 to n step 1 {
+        for c in 0 to 8 {
+            st[c] = dm1 * y[c] + dm * st[c]
+        }
+        for r in 0 to 8 {
+            let mut acc: f32 = 0.0
+            for c in 0 to 8 {
+                acc = acc + H[8 * r + c] * st[c]
+            }
+            v[r] = acc * k
+        }
+        let x: f32 = x0[i]
+        for c in 0 to 8 {
+            y[c] = s.d[c][(wi - DELAYS[c]) & MASK]
+            s.d[c][wi] = v[c] + x
+        }
+        wi = (wi + 1) & MASK
+        y0[i] = (y[0] + y[1] + y[2] + y[3] + y[4] + y[5] + y[6] + y[7]) * OUT_GAIN
+    }
+    for c in 0 to 8 {
+        s.yp[c] = y[c]
+        s.st[c] = st[c]
+    }
+    s.w = wi
+}

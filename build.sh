@@ -1,6 +1,6 @@
 #!/bin/bash
 # build.sh NAME : builds build/NAME/bench from dsp/NAME.dsp and dsp/NAME.onda, plus the optional
-# Cmajor (dsp/NAME.cmajor), YDSP (dsp/NAME.ydsp) and hand-written C++ (dsp/NAME.cpp) ports.
+# Cmajor (dsp/NAME.cmajor), YDSP (dsp/NAME.ydsp), hand-written C++ (dsp/NAME.cpp) and Flow (dsp/NAME.flow) ports.
 # TOOLCHAIN=... and SOURCES=... (below) select pinned compilers and pinned ports.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -15,6 +15,7 @@ if [ -n "${TOOLCHAIN:-}" ]; then
   ONDA="$T/bin/onda"; ONDA_INCLUDE="$T/include"; FAUSTLIB="$T/faustlibraries"; SR48DIR="$T/sr48"
   FAUST_REF="$T/bin/faust-ref"; FAUST_CERT_BIN="$T/bin/faust-cert"; LIBFAUST="$T/lib/libfaustwithllvm.a"
   FAUST_INC="-I$T/include"; YDSP_LIB="$T/lib/libydsp_engine.a"; AUTOTOOL_DIR="$HERE/$AUTOTOOL"
+  FLOWC="$T/bin/flowc"  # a toolchain without Flow drops the flow engines
   BUILD="$HERE/build/tc-$TOOLCHAIN"
 else
 ONDA="${ONDA:-$(command -v onda || printf '%s' /Users/letz/Developpements/onda/target/release/onda)}"
@@ -33,22 +34,27 @@ if [ ! -f "$ONDA_INCLUDE/onda_processor_abi.h" ]; then
   exit 1
 fi
 ONDA_INCLUDE=$(cd "$ONDA_INCLUDE" && pwd)
-FAUSTLIB=/Users/letz/Developpements/faustlibraries
-SR48DIR="$HERE/sr48"
+# the libraries, their copy with SR = 48000, libfaust with LLVM and the Faust headers: the checkout and the
+# installed ones unless FAUSTLIB, SR48DIR, LIBFAUST and FAUST_INC (-I...) name others, such as the pinned
+# ones of a toolchain (toolchains/NAME/faustlibraries, sr48, lib/libfaustwithllvm.a, include)
+FAUSTLIB="${FAUSTLIB:-/Users/letz/Developpements/faustlibraries}"
+SR48DIR="${SR48DIR:-$HERE/sr48}"
 # faust of the reference engines (cpp-*), master-dev 2.95.3 built by tools/build-faust-cert.sh; the LLVM
 # engines come from /usr/local/lib/libfaustwithllvm.a
 FAUST_REF="${FAUST_REF:-$HERE/tools/faust-ref}"
 FAUST_CERT_BIN="$HERE/tools/${CERT_BIN:-faust-cert7}"
-LIBFAUST=/usr/local/lib/libfaustwithllvm.a
-FAUST_INC=""
+LIBFAUST="${LIBFAUST:-/usr/local/lib/libfaustwithllvm.a}"
+FAUST_INC="${FAUST_INC:-}"
 YUP_ROOT="${YUP_ROOT:-/Users/letz/Developpements/yup}"
 YDSP_LIB="$HERE/build/_ydsp/libydsp_engine.a"
+# Flow compiler at a pinned commit, built by tools/build-flow.sh (not versioned)
+FLOWC="${FLOWC:-$HERE/tools/flowc}"
 AUTOTOOL_DIR="${AUTOTOOL_DIR:-$HERE/results/autotool}"
 BUILD="$HERE/build"
 # generated prerequisites (not versioned)
 [ -x "$FAUST_CERT_BIN" ] || { echo "build.sh: $FAUST_CERT_BIN missing, run tools/build-faust-cert.sh" >&2; exit 1; }
 [ -x "$FAUST_REF" ] || { echo "build.sh: $FAUST_REF missing, run BRANCH=0b21bae83 OUT=faust-ref tools/build-faust-cert.sh" >&2; exit 1; }
-[ -f "$HERE/sr48/platform.lib" ] || "$HERE/tools/make-sr48.sh"
+[ "$SR48DIR" != "$HERE/sr48" ] || [ -f "$HERE/sr48/platform.lib" ] || "$HERE/tools/make-sr48.sh"
 fi
 # SOURCES=NAME takes the ports from build/sources/NAME/dsp/, assembled by tools/sources.sh NAME from
 # the git revisions of sources/NAME.env (one per language); without it, from dsp/ as it is
@@ -210,8 +216,43 @@ for v in strict fast; do
   $CXX $fl -I"$HERE/tools" -c Cxx_$v.cpp -o Cxx_$v.o
 done
 
+# Flow port (dsp/NAME.flow, then tools/flow_abi.flow): flowc writes C in library mode (no runtime checks), compiled
+# strict (IEEE pass: -ffp-contract=off) and with -ffast-math. The C keeps the plain names of the Flow functions:
+# ld -r makes every hidden symbol local, then llvm-objcopy renames the five exported entry points per variant.
+FLOW_ENTRIES="dsp_new dsp_process dsp_delete dsp_num_inputs dsp_num_outputs"
+FLOW_OBJS=""
+FLOW_OK=""
+if [ -f "$DSP/$N.flow" ]; then
+  if [ ! -x "$FLOWC" ]; then
+    echo "build.sh: $FLOWC missing, run tools/build-flow.sh" >&2
+  else
+    cat "$DSP/$N.flow" "$HERE/tools/flow_abi.flow" > flow_port.flow
+    if env -u FLOWC_BUNDLE FLOWC_TYPECHECK=1 FLOWC_CHECKS=0 FLOWC_LENIENT=0 FLOWC_LIBRARY=1 \
+         FLOWC_EXPORT="$(echo $FLOW_ENTRIES | tr ' ' ,)" FLOWC_IN=flow_port.flow FLOWC_OUT=flow_port.c \
+         "$FLOWC" > flow_port.log 2>&1; then
+      FLOW_OK=1
+    else  # flowc rejects the port: the flow engines are left out
+      echo "build.sh: flowc: $(grep -m1 -i error flow_port.log | cut -c1-160)" >&2
+    fi
+  fi
+fi
+for v in strict fast; do
+  if [ -n "$FLOW_OK" ]; then
+    fl="-O3 ${STRICT_EXTRA:-}"; [ $v = fast ] && fl="-O3 -ffast-math"
+    clang -std=gnu11 -mcpu=native $fl -fvisibility=hidden -w -c flow_port.c -o flowc_$v.raw.o
+    ld -r flowc_$v.raw.o -o flowc_$v.local.o
+    $OBJCOPY $(for e in $FLOW_ENTRIES; do printf -- '--redefine-sym _flow_export_%s=_flow_%s_%s ' $e $e $v; done) \
+      flowc_$v.local.o flowc_$v.o
+    FLOW_OBJS="$FLOW_OBJS flowc_$v.o"
+    printf '#include "ext_dsp.h"\nFLOW_ENGINE(%s)\n' $v > Flow_$v.cpp
+  else
+    printf '#include <faust/dsp/dsp.h>\ndsp* make_flow_%s() { return nullptr; }\n' $v > Flow_$v.cpp
+  fi
+  $CXX -O2 -I"$HERE/tools" -c Flow_$v.cpp -o Flow_$v.o
+done
+
 $CXX -O2 -I. -I"$HERE/tools" -I"$HERE/tools/ydsp" -I"$ONDA_INCLUDE" -I/usr/local/include -DCMAJ_SRC=\"$CMAJ_SRC\" -DYDSP_SRC=\"$YDSP_SRC\" -DFAUSTLIB=\"$FAUSTLIB\" -DSR48DIR=\"$SR48DIR\" -c "$HERE/harness.cpp" -o harness.o
-$CXX -o bench harness.o Faust_*.o Cmaj_*.o Cxx_*.o onda_strict.o onda_fast.o "$HERE/build/_common/cmaj_jit.o" \
+$CXX -o bench harness.o Faust_*.o Cmaj_*.o Cxx_*.o Flow_*.o $FLOW_OBJS onda_strict.o onda_fast.o "$HERE/build/_common/cmaj_jit.o" \
   "$YDSP_LIB" "$LIBFAUST" \
   -L/opt/local/lib -lz -lzstd -lxml2 -lncurses -framework Accelerate \
   -framework Foundation -framework Cocoa -framework IOKit -framework Security -framework CoreAudio \

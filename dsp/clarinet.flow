@@ -1,0 +1,307 @@
+# clarinet: pm.clarinet_ui_MIDI of Faust's physmodels.lib, gate held at 1. Blower (pressure envelope, os.osc
+# vibrato from a 65536-point sine table, low-passed breath noise), reed table, a bore of two de.fdelay4
+# Lagrange-interpolated delay lines, and the bell reflection through a one-pole smoother. Flow port, after the
+# C++ port: read4 takes the line and the 5 taps by pointer; the taps array is declared once before the sample
+# loop (the C++ declares it in the loop body; it is fully rewritten each sample); the state is loaded into
+# locals for the block and stored back at its end.
+
+extern {
+    function sinf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function expf(x: f32) -> f32
+    function tanf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 2
+
+const C: f32 = 340.0                    # pm.speedOfSound
+const NMAX: i32 = 427                   # int(l2s(pm.maxLength) + 4), the de.fdelay4 bound at 48 kHz
+
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const MINUS_ONE: f32 = -1.0
+const TWO: f32 = 2.0
+const TWO_PI: f32 = 6.28318548
+const TABLE_SIZE: f32 = 65536.0
+const SR_REF: f32 = 44100.0
+const BELL_K: f32 = 0.964
+const BELL_MIN: f32 = 0.01
+const BELL_OFS: f32 = 5.99
+const SEMITONE: f32 = 0.083333336
+const VIB_K: f32 = 0.01
+const TWO_P30: f32 = 1073741824.0
+const TWO_P24: f32 = 16777216.0
+const MS: f32 = 0.001
+const EPS: f32 = 0.00000011920929
+const REED_K: f32 = 0.26
+const REED_OFS: f32 = 0.44
+const PI: f32 = 3.14159274
+const BREATH_FC: f32 = 2000.0
+const TAN_MAX: f32 = 1.5676547
+const SQRT2: f32 = 1.4142135
+const FLT_MAX: f32 = 3.4028235e38
+const HOLD: f32 = 0.999
+const HALF_LENGTH_K: f32 = 170.0
+const DMIN_K: f32 = 1020.0
+const DK: f32 = 0.0014705883
+const FDELAY_OFS: f32 = 1.499995
+const NMAX_F: f32 = 427.0
+const MINUS_FOUR: f32 = -4.0
+const LCG_A: u32 = 1103515245
+const LCG_C: u32 = 12345
+const NOISE_K: f32 = 0.0000000004656613
+const BREATH_K: f32 = 0.05
+const REED_TABLE_OFS: f32 = 0.7
+const THREE: f32 = 3.0
+const FOUR: f32 = 4.0
+const L24: f32 = 0.041666668           # Lagrange weights 1/24, 1/6, 1/4
+const L6: f32 = 0.16666667
+const L4: f32 = 0.25
+
+struct Dsp {
+    freq: f32                       # parameters
+    bend: f32
+    gain: f32
+    env_attack: f32
+    sustain: f32
+    reed_stiffness: f32
+    bell_opening: f32
+    vibrato_freq: f32
+    vibrato_gain: f32
+    out_gain: f32
+    gate: f32
+    sample_rate: f32
+    pb: f32                         # derived (control rate)
+    loop_delay: f32
+    ratio: f32
+    gt: f32
+    vg: f32
+    target: f32
+    env_pole: f32
+    slope: f32
+    inc_int: i32
+    inc_frac: i32
+    g: f32                          # breath lowpass coefficients
+    gk: f32
+    c1: f32
+    sine: array<f32, 65536>         # os.osc's table, sin(2 pi i / 65536)
+
+    bend_e: f32                     # si.smooth states (error form)
+    bend_xp: f32
+    env_e: f32
+    env_xp: f32
+    bell_e: f32
+    bell_xp: f32
+    gate_prev: f32
+    phase: i32                      # os.osc phasor: 30-bit integer part and 24-bit fraction
+    phase_frac: i32
+    seed: u32                       # no.noise
+    s1: f32                         # breath lowpass (fi.lowpass(2, 2000), TPT SVF)
+    s2: f32
+    to_mouth: array<f32, 2048>      # wave travelling from the bell to the reed
+    to_bell: array<f32, 2048>       # wave travelling from the reed to the bell
+    w: i32                          # write position of both lines (they advance together)
+    bore_in: f32                    # toMouth output, one sample late
+    mouth: f32                      # pressure at the reed, previous sample
+    bell_out: f32                   # toBell output reaching the bell
+    bell_in: f32                    # toBell output read this sample
+}
+
+# std::max (a, b) and std::min (a, b)
+@inline
+function std_max(a: f32, b: f32) -> f32 {
+    return if a < b { b } else { a }
+}
+
+@inline
+function std_min(a: f32, b: f32) -> f32 {
+    return if b < a { b } else { a }
+}
+
+@inline
+function std_imax(a: i32, b: i32) -> i32 {
+    return if a < b { b } else { a }
+}
+
+@inline
+function std_imin(a: i32, b: i32) -> i32 {
+    return if b < a { b } else { a }
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.pb = powf(s.bell_opening, SR_REF / sr)
+    s.loop_delay = C / sr * (BELL_K * (s.pb / std_max(ONE - s.pb, BELL_MIN)) + BELL_OFS)
+    s.ratio = powf(TWO, SEMITONE * s.bend)
+    s.gt = std_min(ONE, s.gate + s.sustain)
+    s.vg = VIB_K * s.vibrato_gain
+    let inc: f32 = TWO_P30 * (ONE / sr) * s.vibrato_freq      # 2^30 * f / SR
+    s.inc_int = floorf(inc) as i32
+    s.inc_frac = (TWO_P24 * (inc - floorf(inc))) as i32
+    s.target = s.gain * s.gt
+    let tau: f32 = MS * s.env_attack
+    s.env_pole = 0.0
+    if fabsf(tau) >= EPS {
+        s.env_pole = expf(-((ONE / sr) / tau))
+    }
+    s.slope = REED_K * s.reed_stiffness - REED_OFS
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 440.0
+    s.bend = 0.0
+    s.gain = 0.600000024
+    s.env_attack = 1.0
+    s.sustain = 0.0
+    s.reed_stiffness = 0.5
+    s.bell_opening = 0.5
+    s.vibrato_freq = 5.0
+    s.vibrato_gain = 0.25
+    s.out_gain = 0.5
+    s.gate = 1.0
+    s.sample_rate = sample_rate
+    for i in 0 to 65536 {
+        s.sine[i] = sinf((i as f32) * TWO_PI / TABLE_SIZE)
+    }
+    let pi_fc: f32 = PI * BREATH_FC
+    s.g = tanf(std_max(ZERO, std_min(pi_fc / sample_rate, TAN_MAX)))
+    s.gk = s.g + SQRT2
+    s.c1 = s.g * std_min(FLT_MAX, ONE / (s.g * s.gk + ONE))
+    update(s)
+}
+
+# de.fdelay4: 4th-order Lagrange interpolation of the 5 taps around the delay
+@inline
+function read4(buf: ptr<f32>, w: i32, taps: ptr<i32>, fd: f32) -> f32 {
+    let x0: f32 = buf[(w - taps[0]) & 2047]
+    let x1: f32 = buf[(w - taps[1]) & 2047]
+    let x2: f32 = buf[(w - taps[2]) & 2047]
+    let x3: f32 = buf[(w - taps[3]) & 2047]
+    let x4: f32 = buf[(w - taps[4]) & 2047]
+    let a: f32 = fd - ONE
+    let b: f32 = fd - TWO
+    let c: f32 = fd - THREE
+    let q: f32 = fd - FOUR
+    let p1: f32 = fd * a
+    let p2: f32 = p1 * b
+    let p3: f32 = p2 * c
+    return q * (c * (b * (L24 * x0 * a - L6 * fd * x1) + L4 * p1 * x2) - L6 * p2 * x3) + L24 * p3 * x4
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let o1: ptr<f32> = outs[0]
+    let o2: ptr<f32> = outs[1]
+    let sr: f32 = s.sample_rate
+    let PB: f32 = s.pb
+    let LD: f32 = s.loop_delay
+    let RT: f32 = s.ratio
+    let GT: f32 = s.gt
+    let VG: f32 = s.vg
+    let TG: f32 = s.target
+    let EP: f32 = s.env_pole
+    let SL: f32 = s.slope
+    let F: f32 = s.freq
+    let OG: f32 = s.out_gain
+    let G: f32 = s.g
+    let GK: f32 = s.gk
+    let C1: f32 = s.c1
+    let II: i32 = s.inc_int
+    let IF: i32 = s.inc_frac
+    let dmin: f32 = DMIN_K / sr
+    let dk: f32 = DK * sr
+    let sn: ptr<f32> = &s.sine[0]
+    let tm: ptr<f32> = &s.to_mouth[0]
+    let tb: ptr<f32> = &s.to_bell[0]
+    let mut be: f32 = s.bend_e
+    let mut bxp: f32 = s.bend_xp
+    let mut ee: f32 = s.env_e
+    let mut exp_: f32 = s.env_xp
+    let mut le: f32 = s.bell_e
+    let mut lxp: f32 = s.bell_xp
+    let mut gp: f32 = s.gate_prev
+    let mut ph: i32 = s.phase
+    let mut phf: i32 = s.phase_frac
+    let mut lw: i32 = s.w
+    let mut sd: u32 = s.seed
+    let mut ls1: f32 = s.s1
+    let mut ls2: f32 = s.s2
+    let mut bi: f32 = s.bore_in
+    let mut mo: f32 = s.mouth
+    let mut bo: f32 = s.bell_out
+    let mut bin: f32 = s.bell_in
+    let mut taps: array<i32, 5> = [0; 5]
+    for i in 0 to n step 1 {
+        lw = (lw + 1) & 2047
+        # bell: the wave leaving the bore comes back through the smoother
+        le = PB * (le + (lxp - bo))
+        lxp = bo
+        tm[lw] = bo + le
+        # pitch: bend (si.polySmooth), vibrato (os.osc), envelope
+        let mut hold: f32 = 0.0
+        if GT == gp || GT == 0.0 {
+            hold = HOLD
+        }
+        gp = GT
+        be = hold * (be + (bxp - RT))
+        bxp = RT
+        let bend_ratio: f32 = RT + be
+        let vib: f32 = sn[((ph >> 6) >> 8) & 65535]
+        phf += IF
+        ph = (II + ph + (phf >> 24)) & 1073741823
+        phf = phf & 16777215
+        ee = EP * (ee + (exp_ - TG))
+        exp_ = TG
+        let e: f32 = TG + ee
+        let half_length: f32 = HALF_LENGTH_K / F / (bend_ratio * (ONE + VG * vib * e))
+        let d: f32 = dk * std_max(dmin, half_length - LD)
+        # de.fdelay4 taps and fractional part
+        let dmo: f32 = d - FDELAY_OFS
+        let fl: f32 = floorf(dmo)
+        let id: i32 = std_min(NMAX_F, std_max(MINUS_FOUR, dmo)) as i32
+        for k in 0 to 5 {
+            taps[k] = 1 + std_imin(NMAX, std_imax(0, id + k))
+        }
+        let fd: f32 = d - fl
+        let from_bell: f32 = read4(tm, lw, &taps[0], fd)
+        # blower: pressure + vibrato + breath noise
+        sd = LCG_C + LCG_A * sd
+        let nz: f32 = NOISE_K * ((sd as i32) as f32)
+        let t: f32 = nz - (GK * ls1 + ls2)
+        let v1: f32 = ls1 + C1 * t
+        let lp: f32 = ls2 + G * v1
+        ls1 += TWO * C1 * t
+        ls2 += TWO * G * v1
+        let blow: f32 = e + VG * vib + BREATH_K * e * lp
+        # mouthpiece: reed table on the pressure difference
+        let p: f32 = blow + bi
+        tb[lw] = blow - mo * std_min(ONE, std_max(MINUS_ONE, REED_TABLE_OFS - SL * mo))
+        mo = p
+        bi = from_bell
+        # bell side: the toBell output reaches the bell one sample after it is read
+        bo = bin
+        bin = read4(tb, lw, &taps[0], fd)
+        let o: f32 = OG * bo
+        o1[i] = o
+        o2[i] = o
+    }
+    s.bend_e = be
+    s.bend_xp = bxp
+    s.env_e = ee
+    s.env_xp = exp_
+    s.bell_e = le
+    s.bell_xp = lxp
+    s.gate_prev = gp
+    s.phase = ph
+    s.phase_frac = phf
+    s.w = lw
+    s.seed = sd
+    s.s1 = ls1
+    s.s2 = ls2
+    s.bore_in = bi
+    s.mouth = mo
+    s.bell_out = bo
+    s.bell_in = bin
+}

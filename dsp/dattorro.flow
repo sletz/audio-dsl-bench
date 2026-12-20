@@ -1,0 +1,296 @@
+# dattorro: dm.dattorro_rev_demo of Faust's demos.lib: re.dattorro_rev(0, ...) with every control smoothed by
+# si.smoo, then the demo's dry/wet mix and output level. Fixed delay lengths; allpass_f(t, a) is a line of
+# t + 1 samples; the bandwidth filter recurses on y[n-2]. Flow port, after the C++ port: the derived values
+# are computed in dsp_prepare, the smoother states, filter states and line positions are loaded into locals
+# for the block and stored back at its end.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 2
+
+const ONE: f32 = 1.0
+const HALF: f32 = 0.5
+const TEN: f32 = 10.0
+const DB_SCALE: f32 = 0.05
+const SMOO_HZ: f32 = 44.1
+
+struct Dsp {
+    prefilter: f32              # parameters
+    in_diffusion1: f32
+    in_diffusion2: f32
+    fb_diffusion1: f32
+    fb_diffusion2: f32
+    decay: f32
+    damping: f32
+    drywet: f32
+    level: f32
+    dwp1: f32                   # derived (control rate)
+    omdmp: f32
+    ombw: f32
+    gl: f32
+    c: f32                      # si.smoo pole
+    e_bw: f32                   # si.smoo states: error e and previous input xp
+    xp_bw: f32
+    e_id1: f32
+    xp_id1: f32
+    e_id2: f32
+    xp_id2: f32
+    e_dd1: f32
+    xp_dd1: f32
+    e_dd2: f32
+    xp_dd2: f32
+    e_dec: f32
+    xp_dec: f32
+    e_dmp: f32
+    xp_dmp: f32
+    e_dw: f32
+    xp_dw: f32
+    e_g: f32
+    xp_g: f32
+    pf1: f32                    # bandwidth filter output, one and two samples ago
+    pf2: f32
+    lp0: f32                    # damping lowpasses
+    lp1: f32
+    o1p: f32                    # tank outputs of the previous sample
+    o2p: f32
+    ap142: array<f32, 143>      # input diffusion allpasses
+    ap107: array<f32, 108>
+    ap379: array<f32, 380>
+    ap277: array<f32, 278>
+    ap672: array<f32, 673>      # tank, block 0
+    dl4453: array<f32, 4453>
+    ap1800: array<f32, 1801>
+    dl1800: array<f32, 1800>
+    ap908: array<f32, 909>      # tank, block 1
+    dl4217: array<f32, 4217>
+    ap2656: array<f32, 2657>
+    dl2656: array<f32, 2656>
+    i142: i32
+    i107: i32
+    i379: i32
+    i277: i32
+    i672: i32
+    i4453: i32
+    i1800: i32
+    j1800: i32
+    i908: i32
+    i4217: i32
+    i2656: i32
+    j2656: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.dwp1 = s.drywet + ONE
+    s.omdmp = ONE - s.damping
+    s.ombw = ONE - s.prefilter
+    s.gl = powf(TEN, DB_SCALE * s.level)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.prefilter = 0.7
+    s.in_diffusion1 = 0.625
+    s.in_diffusion2 = 0.625
+    s.fb_diffusion1 = 0.625
+    s.fb_diffusion2 = 0.625
+    s.decay = 0.7
+    s.damping = 0.625
+    s.drywet = 0.0
+    s.level = -6.0
+    s.c = ONE - SMOO_HZ / sample_rate
+    update(s)
+}
+
+# read-before-write delay line position: one step, wrapping at len
+function step(i: i32, len: i32) -> i32 {
+    let mut j: i32 = i + 1
+    if j == len {
+        j = 0
+    }
+    return j
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in0: ptr<f32> = ins[0]
+    let in1: ptr<f32> = ins[1]
+    let out0: ptr<f32> = outs[0]
+    let out1: ptr<f32> = outs[1]
+    let cc: f32 = s.c
+    let dwp1: f32 = s.dwp1
+    let omdmp: f32 = s.omdmp
+    let ombw: f32 = s.ombw
+    let gl: f32 = s.gl
+    let bw: f32 = s.prefilter
+    let cid1: f32 = s.in_diffusion1
+    let cid2: f32 = s.in_diffusion2
+    let cdd1: f32 = s.fb_diffusion1
+    let cdd2: f32 = s.fb_diffusion2
+    let cdec: f32 = s.decay
+    let cdmp: f32 = s.damping
+    let cdw: f32 = s.drywet
+    let mut ebw: f32 = s.e_bw
+    let mut xbw: f32 = s.xp_bw
+    let mut eid1: f32 = s.e_id1
+    let mut xid1: f32 = s.xp_id1
+    let mut eid2: f32 = s.e_id2
+    let mut xid2: f32 = s.xp_id2
+    let mut edd1: f32 = s.e_dd1
+    let mut xdd1: f32 = s.xp_dd1
+    let mut edd2: f32 = s.e_dd2
+    let mut xdd2: f32 = s.xp_dd2
+    let mut edec: f32 = s.e_dec
+    let mut xdec: f32 = s.xp_dec
+    let mut edmp: f32 = s.e_dmp
+    let mut xdmp: f32 = s.xp_dmp
+    let mut edw: f32 = s.e_dw
+    let mut xdw: f32 = s.xp_dw
+    let mut eg: f32 = s.e_g
+    let mut xg: f32 = s.xp_g
+    let mut lpf1: f32 = s.pf1
+    let mut lpf2: f32 = s.pf2
+    let mut l0: f32 = s.lp0
+    let mut l1: f32 = s.lp1
+    let mut p1: f32 = s.o1p
+    let mut p2: f32 = s.o2p
+    let mut k142: i32 = s.i142
+    let mut k107: i32 = s.i107
+    let mut k379: i32 = s.i379
+    let mut k277: i32 = s.i277
+    let mut k672: i32 = s.i672
+    let mut k4453: i32 = s.i4453
+    let mut k1800: i32 = s.i1800
+    let mut m1800: i32 = s.j1800
+    let mut k908: i32 = s.i908
+    let mut k4217: i32 = s.i4217
+    let mut k2656: i32 = s.i2656
+    let mut m2656: i32 = s.j2656
+    for i in 0 to n step 1 {
+        let x0: f32 = in0[i]
+        edw = cc * ((xdw - cdw) + edw)
+        xdw = cdw
+        let dw: f32 = dwp1 + edw
+        let dry: f32 = ONE - HALF * dw
+        edd1 = cc * ((xdd1 - cdd1) + edd1)
+        xdd1 = cdd1
+        let dd1: f32 = cdd1 + edd1
+        # tank block 1: allpass(908, -dd1), delay 4217, damping, allpass(2656, dd2), delay 2656
+        let r1: f32 = s.ap908[k908]
+        let w1: f32 = r1 * dd1 + p2
+        s.ap908[k908] = w1
+        k908 = step(k908, 909)
+        edmp = cc * ((xdmp - cdmp) + edmp)
+        xdmp = cdmp
+        let dmp: f32 = cdmp + edmp
+        let y4217: f32 = s.dl4217[k4217]
+        s.dl4217[k4217] = r1 + -(dd1 * w1)
+        k4217 = step(k4217, 4217)
+        let omd: f32 = omdmp - edmp
+        l1 = l1 * dmp + y4217 * omd
+        edec = cc * ((xdec - cdec) + edec)
+        xdec = cdec
+        let dec: f32 = cdec + edec
+        edd2 = cc * ((xdd2 - cdd2) + edd2)
+        xdd2 = cdd2
+        let dd2: f32 = cdd2 + edd2
+        let r4: f32 = s.ap2656[k2656]
+        let w4: f32 = l1 * dec - r4 * dd2
+        s.ap2656[k2656] = w4
+        k2656 = step(k2656, 2657)
+        eid2 = cc * ((xid2 - cid2) + eid2)
+        xid2 = cid2
+        let id2: f32 = cid2 + eid2
+        # input: bandwidth filter, then 4 diffusion allpasses
+        ebw = cc * ((xbw - bw) + ebw)
+        xbw = bw
+        let x1: f32 = in1[i]
+        let pf: f32 = lpf2 * (ombw - ebw) + HALF * (x0 + x1) * (bw + ebw)
+        lpf2 = lpf1
+        lpf1 = pf
+        eid1 = cc * ((xid1 - cid1) + eid1)
+        xid1 = cid1
+        let id1: f32 = cid1 + eid1
+        let r20: f32 = s.ap142[k142]
+        let t13: f32 = pf - id1 * r20
+        s.ap142[k142] = t13
+        k142 = step(k142, 143)
+        let r19: f32 = s.ap107[k107]
+        let t14: f32 = r20 - id1 * (r19 - t13)
+        s.ap107[k107] = t14
+        k107 = step(k107, 108)
+        let r18: f32 = s.ap379[k379]
+        let t15: f32 = r19 + id1 * t14 - id2 * r18
+        s.ap379[k379] = t15
+        k379 = step(k379, 380)
+        let r24: f32 = s.ap277[k277]
+        let t16: f32 = r18 - id2 * (r24 - t15)
+        s.ap277[k277] = t16
+        k277 = step(k277, 278)
+        let t17: f32 = id2 * t16
+        let y2656: f32 = s.dl2656[m2656]
+        s.dl2656[m2656] = r4 + dd2 * w4
+        m2656 = step(m2656, 2656)
+        let o1: f32 = t17 + dec * y2656 + r24
+        # tank block 0: allpass(672, -dd1), delay 4453, damping, allpass(1800, dd2), delay 1800
+        let r7: f32 = s.ap672[k672]
+        let w7: f32 = dd1 * r7 + p1
+        s.ap672[k672] = w7
+        k672 = step(k672, 673)
+        let y4453: f32 = s.dl4453[k4453]
+        s.dl4453[k4453] = r7 + -(dd1 * w7)
+        k4453 = step(k4453, 4453)
+        l0 = dmp * l0 + omd * y4453
+        let r10: f32 = s.ap1800[k1800]
+        let w10: f32 = dec * l0 - dd2 * r10
+        s.ap1800[k1800] = w10
+        k1800 = step(k1800, 1801)
+        let y1800: f32 = s.dl1800[m1800]
+        s.dl1800[m1800] = r10 + dd2 * w10
+        m1800 = step(m1800, 1800)
+        let o2: f32 = r24 + t17 + dec * y1800
+        eg = cc * ((xg - gl) + eg)
+        xg = gl
+        let g: f32 = gl + eg
+        out0[i] = (x0 * dry + HALF * dw * o1) * g
+        out1[i] = g * (x1 * dry + HALF * dw * o2)
+        p1 = o1
+        p2 = o2
+    }
+    s.e_bw = ebw
+    s.xp_bw = xbw
+    s.e_id1 = eid1
+    s.xp_id1 = xid1
+    s.e_id2 = eid2
+    s.xp_id2 = xid2
+    s.e_dd1 = edd1
+    s.xp_dd1 = xdd1
+    s.e_dd2 = edd2
+    s.xp_dd2 = xdd2
+    s.e_dec = edec
+    s.xp_dec = xdec
+    s.e_dmp = edmp
+    s.xp_dmp = xdmp
+    s.e_dw = edw
+    s.xp_dw = xdw
+    s.e_g = eg
+    s.xp_g = xg
+    s.pf1 = lpf1
+    s.pf2 = lpf2
+    s.lp0 = l0
+    s.lp1 = l1
+    s.o1p = p1
+    s.o2p = p2
+    s.i142 = k142
+    s.i107 = k107
+    s.i379 = k379
+    s.i277 = k277
+    s.i672 = k672
+    s.i4453 = k4453
+    s.i1800 = k1800
+    s.j1800 = m1800
+    s.i908 = k908
+    s.i4217 = k4217
+    s.i2656 = k2656
+    s.j2656 = m2656
+}

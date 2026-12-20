@@ -1,0 +1,314 @@
+# filter_bank: dm.filterbank_demo = fi.mth_octave_filterbank_default(1, 10000, 10), each band through its fader
+# (dB, si.smoo), summed; no bypass. Analyzer: a dyadic tree of 5th-order Butterworth highpass/lowpass splits at
+# 10000 * 2^(n-9) Hz, n = 9 ... 1, each a first-order section and two second-order ones (a1 = 1.618034,
+# 0.618034); as in single-precision Faust (fi.tpt_df_fmin = 2304 Hz) the splits below 2304 Hz are trapezoidal
+# (tf1s, svf.lp/hp) and the others direct form (tf1s_df, tf2s_df). Delay equalizer: band i goes through the
+# allpasses fi.highpass_plus_lowpass(5, fc(j)), j = 1 ... 8-i. Flow port, after the C++ port: one small
+# function per kind of section; coefficients and state are copied into locals for the block and the state is
+# stored back. The C++ 2-D state arrays ap[8][7] and apDf[2][9] are flattened row by row; the per-sample
+# arrays hpOut, bandOut and g are declared once before the sample loop.
+
+extern {
+    function tanf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const FLT_MAX: f32 = 3.4028235e38
+const TAN_MAX: f32 = 1.5676547
+const KA: f32 = 1.618034
+const KB: f32 = 0.618034
+const KAP: f32 = 0.38196602
+const SMOO_HZ: f32 = 44.1
+const TEN: f32 = 10.0
+const DB_SCALE: f32 = 0.05
+
+# PI * fc(n), fc(n) = 10000 * 2^(n-9)
+const PI_FC: array<f32, 10> = [0.0, 122.71846, 245.43693, 490.87385, 981.7477,
+                               1963.4954, 3926.9908, 7853.9816, 15707.963, 31415.927]
+
+# coefficients of a trapezoidal split level (n = 1 ... 6), also used by its TPT allpass
+struct TptCoefs {
+    t: f32
+    r: f32
+    gk_a: f32
+    r_a: f32
+    gk_b: f32
+    r_b: f32
+    ga: f32
+    ra: f32
+}
+
+# coefficients of a direct-form split level (n = 7 ... 9), a1_a/a2_a also used by its DF allpass
+struct DfCoefs {
+    lpb: f32
+    hpb: f32
+    af: f32
+    a1_a: f32
+    a2_a: f32
+    lp_a: f32
+    hp_a: f32
+    a1_b: f32
+    a2_b: f32
+    lp_b: f32
+    hp_b: f32
+}
+
+struct TptSplit {         # tf1s state, two svf states
+    s: f32
+    a1: f32
+    a2: f32
+    b1: f32
+    b2: f32
+}
+
+struct DfSplit {          # tf1 output, two biquad states
+    y1: f32
+    a1: f32
+    a2: f32
+    b1: f32
+    b2: f32
+}
+
+struct TptAp {            # tf2s states
+    s1: f32
+    s0: f32
+}
+
+struct DfAp {             # direct form states
+    w1: f32
+    w2: f32
+}
+
+struct Smoo {             # si.smoo: error, previous input
+    e: f32
+    xq: f32
+}
+
+struct State {
+    xp: array<f32, 10>            # previous input of the direct-form split at level n (7 ... 9)
+    df_hp: array<DfSplit, 10>     # levels 7 ... 9
+    df_lp: array<DfSplit, 10>
+    hp: array<TptSplit, 7>        # levels 1 ... 6
+    lp: array<TptSplit, 7>
+    ap: array<TptAp, 56>          # [band b][level j], b * 7 + j, j = 1 ... 6 (j <= 8 - b)
+    ap_df: array<DfAp, 18>        # [band b][level j], b * 9 + j, b = 0, 1, j = 7, 8 (j <= 8 - b)
+    sm: array<Smoo, 11>           # band slider 1 ... 10
+}
+
+struct Dsp {
+    band: array<f32, 11>          # parameters Band1 ... Band10 (dB)
+    sample_rate: f32              # derived
+    tc: array<TptCoefs, 7>
+    dc: array<DfCoefs, 10>
+    smoo: f32
+    st: State                     # state
+}
+
+# std::min (a, b) and std::max (a, b)
+function min_f(a: f32, b: f32) -> f32 {
+    return if b < a { b } else { a }
+}
+
+function max_f(a: f32, b: f32) -> f32 {
+    return if a < b { b } else { a }
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    for n in 1 to 7 {
+        let c: ptr<TptCoefs> = &s.tc[n]
+        c.t = tanf(max_f(ZERO, min_f(PI_FC[n] / sr, TAN_MAX)))
+        c.r = min_f(FLT_MAX, ONE / (ONE + c.t))
+        c.gk_a = c.t + KA
+        c.r_a = min_f(FLT_MAX, ONE / (ONE + c.t * c.gk_a))
+        c.gk_b = c.t + KB
+        c.r_b = min_f(FLT_MAX, ONE / (ONE + c.t * c.gk_b))
+        c.ga = KA * c.t
+        c.ra = min_f(FLT_MAX, ONE / (ONE + c.ga * (ONE + c.ga * KAP)))
+    }
+    for n in 7 to 10 {
+        let c: ptr<DfCoefs> = &s.dc[n]
+        let t: f32 = tanf(max_f(ZERO, min_f(PI_FC[n] / sr, TAN_MAX)))
+        let k: f32 = ONE / t
+        let ksq: f32 = k * k
+        let d: f32 = ONE + k
+        c.lpb = ONE / d
+        c.hpb = k / d
+        c.af = (ONE - k) / d
+        let da: f32 = ONE + KA * k + ksq
+        c.a1_a = TWO * (ONE - ksq) / da
+        c.a2_a = (ONE - KA * k + ksq) / da
+        c.lp_a = ONE / da
+        c.hp_a = ksq / da
+        let db: f32 = ONE + KB * k + ksq
+        c.a1_b = TWO * (ONE - ksq) / db
+        c.a2_b = (ONE - KB * k + ksq) / db
+        c.lp_b = ONE / db
+        c.hp_b = ksq / db
+    }
+    s.smoo = ONE - SMOO_HZ / sr   # si.smoo pole
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.band[0] = 0.0
+    for k in 1 to 11 {
+        s.band[k] = -10.0
+    }
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+# hp of a direct-form split: tf1s_df, then tf2s_df with a1 = 1.618034 and a1 = 0.618034
+function df_hp(s: ptr<DfSplit>, c: ptr<DfCoefs>, x: f32, xp: f32) -> f32 {
+    s.y1 = c.hpb * (x - xp) - c.af * s.y1
+    let aw: f32 = s.y1 - (c.a1_a * s.a1 + c.a2_a * s.a2)
+    let ay: f32 = c.hp_a * (s.a2 + (aw - TWO * s.a1))
+    s.a2 = s.a1
+    s.a1 = aw
+    let bw: f32 = ay - (c.a1_b * s.b1 + c.a2_b * s.b2)
+    let by: f32 = c.hp_b * (s.b2 + (bw - TWO * s.b1))
+    s.b2 = s.b1
+    s.b1 = bw
+    return by
+}
+
+# lp of a direct-form split
+function df_lp(s: ptr<DfSplit>, c: ptr<DfCoefs>, x: f32, xp: f32) -> f32 {
+    s.y1 = c.lpb * (x + xp) - c.af * s.y1
+    let aw: f32 = s.y1 - (c.a1_a * s.a1 + c.a2_a * s.a2)
+    let ay: f32 = c.lp_a * (s.a2 + aw + TWO * s.a1)
+    s.a2 = s.a1
+    s.a1 = aw
+    let bw: f32 = ay - (c.a1_b * s.b1 + c.a2_b * s.b2)
+    let by: f32 = c.lp_b * (s.b2 + bw + TWO * s.b1)
+    s.b2 = s.b1
+    s.b1 = bw
+    return by
+}
+
+# hp of a trapezoidal split: tf1s, then svf.hp with k = 1.618034 and k = 0.618034
+function tpt_hp(s: ptr<TptSplit>, c: ptr<TptCoefs>, x: f32) -> f32 {
+    let t: f32 = c.t
+    let u: f32 = (x - s.s) * c.r
+    let v: f32 = t * u + s.s
+    s.s = v + t * u
+    let ah: f32 = (u - c.gk_a * s.a1 - s.a2) * c.r_a
+    let av1: f32 = t * ah + s.a1
+    let av2: f32 = t * av1 + s.a2
+    s.a1 = av1 + t * ah
+    s.a2 = av2 + t * av1
+    let ay: f32 = u - KA * av1 - av2
+    let bh: f32 = (ay - c.gk_b * s.b1 - s.b2) * c.r_b
+    let bv1: f32 = t * bh + s.b1
+    let bv2: f32 = t * bv1 + s.b2
+    s.b1 = bv1 + t * bh
+    s.b2 = bv2 + t * bv1
+    return ay - KB * bv1 - bv2
+}
+
+# lp of a trapezoidal split: tf1s, then svf.lp with k = 1.618034 and k = 0.618034
+function tpt_lp(s: ptr<TptSplit>, c: ptr<TptCoefs>, x: f32) -> f32 {
+    let t: f32 = c.t
+    let u: f32 = (x - s.s) * c.r
+    let v: f32 = t * u + s.s
+    s.s = v + t * u
+    let ah: f32 = (v - c.gk_a * s.a1 - s.a2) * c.r_a
+    let av1: f32 = t * ah + s.a1
+    let av2: f32 = t * av1 + s.a2
+    s.a1 = av1 + t * ah
+    s.a2 = av2 + t * av1
+    let bh: f32 = (av2 - c.gk_b * s.b1 - s.b2) * c.r_b
+    let bv1: f32 = t * bh + s.b1
+    let bv2: f32 = t * bv1 + s.b2
+    s.b1 = bv1 + t * bh
+    s.b2 = bv2 + t * bv1
+    return bv2
+}
+
+# delay-equalizing allpass (highpass_plus_lowpass, order 5), trapezoidal tf2s
+function tpt_ap(s: ptr<TptAp>, c: ptr<TptCoefs>, x: f32) -> f32 {
+    let u: f32 = (x - s.s1 - KAP * (c.ga * s.s1 + s.s0)) * c.ra
+    let v1: f32 = c.ga * u + s.s1
+    let v0: f32 = c.ga * v1 + s.s0
+    let y: f32 = u - v1 + KAP * v0
+    s.s1 = TWO * v1 - s.s1
+    s.s0 = TWO * v0 - s.s0
+    return y
+}
+
+# the same allpass in direct form
+function df_ap(s: ptr<DfAp>, c: ptr<DfCoefs>, x: f32) -> f32 {
+    let w: f32 = x - (c.a1_a * s.w1 + c.a2_a * s.w2)
+    let y: f32 = s.w2 + (c.a1_a * s.w1 + c.a2_a * w)
+    s.w2 = s.w1
+    s.w1 = w
+    return y
+}
+
+# si.smoo (error form) of a band slider, then ba.db2linear
+function fader(s: ptr<Smoo>, pole: f32, v: f32) -> f32 {
+    s.e = pole * (s.e + min_f(FLT_MAX, s.xq - v))
+    s.xq = v
+    return powf(TEN, DB_SCALE * (v + s.e))
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x0: ptr<f32> = ins[0]
+    let o: ptr<f32> = outs[0]
+    let t: array<TptCoefs, 7> = s.tc
+    let d: array<DfCoefs, 10> = s.dc
+    let b: array<f32, 11> = s.band
+    let pole: f32 = s.smoo
+    let mut st: State = s.st
+    let mut hp_out: array<f32, 10> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut band_out: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut g: array<f32, 11> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
+    for i in 0 to n step 1 {
+        # analyzer: band i is hp(9-i) of the lowpassed signal, the dc band is lp(1)
+        let mut x: f32 = x0[i]
+        for k in 9 to 6 {
+            hp_out[k] = df_hp(&st.df_hp[k], &d[k], x, st.xp[k])
+            let l: f32 = df_lp(&st.df_lp[k], &d[k], x, st.xp[k])
+            st.xp[k] = x
+            x = l
+        }
+        for k in 6 to 0 {
+            hp_out[k] = tpt_hp(&st.hp[k], &t[k], x)
+            x = tpt_lp(&st.lp[k], &t[k], x)
+        }
+
+        # delay equalizer: band bd (from hp(9-bd)) through the allpasses at fc(1) ... fc(8-bd)
+        for bd in 0 to 8 {
+            let mut y: f32 = hp_out[9 - bd]
+            let last: i32 = 8 - bd
+            let top: i32 = if 6 < last { 6 } else { last }
+            let mut j: i32 = 1
+            while j <= top {
+                y = tpt_ap(&st.ap[bd * 7 + j], &t[j], y)
+                j = j + 1
+            }
+            j = 7
+            while j <= last {
+                y = df_ap(&st.ap_df[bd * 9 + j], &d[j], y)
+                j = j + 1
+            }
+            band_out[bd] = y
+        }
+
+        # faders, summed from the highest band down
+        for k in 10 to 0 {
+            g[k] = fader(&st.sm[k], pole, b[k])
+        }
+        o[i] = band_out[0] * g[10] + band_out[1] * g[9] + band_out[2] * g[8] + band_out[3] * g[7]
+             + band_out[4] * g[6] + band_out[5] * g[5] + band_out[6] * g[4] + band_out[7] * g[3]
+             + hp_out[1] * g[2] + x * g[1]
+    }
+    s.st = st
+}

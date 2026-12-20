@@ -1,0 +1,37 @@
+# noise: linear congruential noise (Faust's no.noise) through a one-pole lowpass. Flow port, after the C++
+# port: the LCG runs in u32 (wrapping arithmetic) and is read back as a signed 32-bit int.
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+
+const LCG_MUL: u32 = 1103515245
+const LCG_ADD: u32 = 12345
+const ONE: f32 = 1.0
+const INT_MAX_F: f32 = 2147483647.0
+
+struct Dsp {
+    damp: f32         # parameter
+    lp: f32           # state
+    seed: u32         # state
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.damp = 0.9
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let o: ptr<f32> = outs[0]
+    let mut sd: u32 = s.seed
+    let mut y: f32 = s.lp
+    let d: f32 = s.damp
+    let g: f32 = ONE - s.damp
+    let scale: f32 = ONE / INT_MAX_F
+    for i in 0 to n step 1 {
+        sd = sd * LCG_MUL + LCG_ADD
+        let x: f32 = ((sd as i32) as f32) * scale
+        y = x * g + y * d
+        o[i] = y
+    }
+    s.seed = sd
+    s.lp = y
+}

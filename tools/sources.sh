@@ -2,7 +2,8 @@
 # tools/sources.sh NAME : assembles build/sources/NAME/dsp/, the ports of every language at the git
 # revisions pinned in sources/NAME.env, and writes build/sources/NAME/manifest.txt.
 # Each language owns the files of its extension anywhere under dsp/ (dsp/common/ included):
-#   FAUST_SRC .dsp   ONDA_SRC .onda   CMAJ_SRC .cmajor   YDSP_SRC .ydsp   CXX_SRC .cpp
+#   FAUST_SRC .dsp   ONDA_SRC .onda   CMAJ_SRC .cmajor   YDSP_SRC .ydsp   CXX_SRC .cpp   FLOW_SRC .flow
+# FLOW_SRC is optional: without it the set has no Flow ports and build.sh leaves the flow engines out.
 # A revision must stay reachable: it is on main, or a tag sources/... points to a commit that
 # contains it (tag the head of a pull request before citing it). The working tree is not touched.
 set -euo pipefail
@@ -16,8 +17,9 @@ OUT="$HERE/build/sources/$NAME"
 rm -rf "$OUT"; mkdir -p "$OUT/dsp"
 {
   echo "sources     $NAME (sources/$NAME.env)"
-  for spec in faust:FAUST_SRC:dsp onda:ONDA_SRC:onda cmaj:CMAJ_SRC:cmajor ydsp:YDSP_SRC:ydsp cxx:CXX_SRC:cpp; do
+  for spec in faust:FAUST_SRC:dsp onda:ONDA_SRC:onda cmaj:CMAJ_SRC:cmajor ydsp:YDSP_SRC:ydsp cxx:CXX_SRC:cpp flow:FLOW_SRC:flow; do
     IFS=: read -r lang var ext <<< "$spec"
+    [ $lang = flow ] && [ -z "${FLOW_SRC:-}" ] && continue
     rev=${!var:?sources.sh: $var missing in $ENV}
     c=$(git -C "$HERE" rev-parse --verify --quiet "$rev^{commit}") || { echo "sources.sh: $var=$rev is not a commit" >&2; exit 1; }
     if ! git -C "$HERE" merge-base --is-ancestor "$c" main 2>/dev/null && [ -z "$(git -C "$HERE" tag --list 'sources/*' --contains "$c")" ]; then

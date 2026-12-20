@@ -2,7 +2,8 @@
 
 The Linux runner builds the root [benchmark harness](../../harness.cpp) with Onda AOT
 objects, Faust C++ and LLVM engines, Cmajor generated C++ and LLVM JIT, the YUP YDSP
-JIT, and the hand-written C++ ports. It selects the 38 shared workloads by default.
+JIT, the hand-written C++ ports and, with `--flowc`, the Flow ports. It selects the 38 shared
+workloads by default.
 
 ## Build the toolchains
 
@@ -53,6 +54,18 @@ cmake -S tools/ydsp -B build/linux-ydsp -G Ninja -DCMAKE_BUILD_TYPE=Release \
 cmake --build build/linux-ydsp --parallel 6
 ```
 
+For the Flow engines, build the Flow compiler at the commit measured on macOS; the script
+bootstraps it from the C snapshot of that commit with `cc` (Flow 2.0.0 is not open source: the
+compiler is built from its public repository, not redistributed). Without `--flowc` (or `FLOWC`)
+the runner leaves the Flow engines out. On Linux the runner makes the internal symbols of the C
+file local with `llvm-objcopy --localize-hidden`, where `build.sh` uses `ld -r` on macOS; this
+path has not been measured on Linux yet.
+
+```bash
+git clone https://github.com/flooooooooooow/flow "$deps/flow"
+FLOW_REPO="$deps/flow" REV=33d1e355 DEST="$deps/flowc" tools/build-flow.sh
+```
+
 Use Cmajor 1.0.3209 and its matching headers and CHOC submodule. The release `cmaj`
 binary requires WebKitGTK 4.0 and libsoup 2.4. On systems with WebKitGTK 4.1, you can
 build the CLI from the same tag with `-DWEBKIT2_GTK_VERSION=webkit2gtk-4.1`
@@ -91,6 +104,7 @@ python3 tools/linux/run.py \
   --cmajor "$cmajor/linux/x64/cmaj" \
   --cmajor-include "$cmajor/source/include" \
   --cmajor-library "$cmajor/linux/x64/libCmajPerformer.so" \
+  --flowc "$deps/flowc" \
   --cpu 12 --rounds 21 --round-ms 12 --jobs 6 --flush-denormals --libmvec \
   --ir tanh_drive --ir zita_rev --out build/linux-run
 python3 tools/linux/summarize.py build/linux-run/results.tsv

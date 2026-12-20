@@ -1,0 +1,134 @@
+# tapiir: tapiir(6, 2) (examples/delayEcho/tapiir.dsp): 6 delay lines (de.delay, dsize = 524288) in a 6x6 feedback
+# matrix, 2 inputs, 2 output mixers. Tap i delays 0.05*(i+1) s, every tap gain is 0.1, input gains 1, gains 1.
+# Flow port, after the C++ port: same sums in the same order as the C++ faust generates. The lines hold dsize
+# samples and the delay is clamped to dsize - 1, which the 5 s range never reaches at 48 kHz. The gain matrices
+# are copied into flat local arrays for the block (row-major, as the C++ memcpy of its 2-D arrays).
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 2
+
+const NUM_LINES: i32 = 6
+const MASK: i32 = 524287
+const MAX_DELAY: f32 = 524287.0
+const ZERO: f32 = 0.0
+const DELAY_DEFAULTS: array<f32, 6> = [0.05, 0.1, 0.15, 0.2, 0.25, 0.3]   # seconds
+
+struct Dsp {
+    # parameters: for each delay line, then for each output mixer
+    tap: array<array<f32, 6>, 6>
+    in_gain: array<array<f32, 2>, 6>
+    gain: array<f32, 6>
+    delay: array<f32, 6>                   # seconds
+    out_tap: array<array<f32, 6>, 2>
+    out_in: array<array<f32, 2>, 2>
+    out_gain: array<f32, 2>
+    sample_rate: f32                       # derived
+    k: array<i32, 6>                       # delays in samples
+    buf: array<array<f32, 524288>, 6>      # state
+    y: array<f32, 6>                       # line outputs, one sample late (the ~)
+    w: i32                                 # write position of every line
+}
+
+function update(s: ptr<Dsp>) -> void {
+    for i in 0 to NUM_LINES step 1 {
+        let d: f32 = s.sample_rate * s.delay[i]
+        let dp: f32 = if ZERO < d { d } else { ZERO }                       # std::max(0.0f, ...)
+        s.k[i] = (if dp < MAX_DELAY { dp } else { MAX_DELAY }) as i32      # std::min(524287.0f, ...)
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    for l in 0 to NUM_LINES step 1 {
+        for j in 0 to NUM_LINES step 1 {
+            s.tap[l][j] = 0.1
+        }
+        s.in_gain[l][0] = 1.0
+        s.in_gain[l][1] = 1.0
+        s.gain[l] = 1.0
+        s.delay[l] = DELAY_DEFAULTS[l]
+    }
+    for m in 0 to 2 {
+        for j in 0 to NUM_LINES step 1 {
+            s.out_tap[m][j] = 0.1
+        }
+        s.out_in[m][0] = 1.0
+        s.out_in[m][1] = 1.0
+        s.out_gain[m] = 1.0
+    }
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let in2: ptr<f32> = ins[1]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let mut yv: array<f32, 6> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut kd: array<i32, 6> = [0, 0, 0, 0, 0, 0]
+    for j in 0 to NUM_LINES step 1 {
+        yv[j] = s.y[j]
+        kd[j] = s.k[j]
+    }
+    # the gains in locals: the stores into buf could otherwise alias them
+    let mut tp: array<f32, 36> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                                  0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                                  0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut ig: array<f32, 12> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut g: array<f32, 6> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut ot: array<f32, 12> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut oi: array<f32, 4> = [0.0, 0.0, 0.0, 0.0]
+    let mut og: array<f32, 2> = [0.0, 0.0]
+    for l in 0 to NUM_LINES step 1 {
+        for j in 0 to NUM_LINES step 1 {
+            tp[6 * l + j] = s.tap[l][j]
+        }
+        ig[2 * l] = s.in_gain[l][0]
+        ig[2 * l + 1] = s.in_gain[l][1]
+        g[l] = s.gain[l]
+    }
+    for m in 0 to 2 {
+        for j in 0 to NUM_LINES step 1 {
+            ot[6 * m + j] = s.out_tap[m][j]
+        }
+        oi[2 * m] = s.out_in[m][0]
+        oi[2 * m + 1] = s.out_in[m][1]
+        og[m] = s.out_gain[m]
+    }
+    let mut nv: array<f32, 6> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut o: array<f32, 2> = [0.0, 0.0]
+    let mut wi: i32 = s.w
+    for i in 0 to n step 1 {
+        let x0: f32 = in1[i]
+        let x1: f32 = in2[i]
+        for l in 0 to NUM_LINES step 1 {
+            let mut acc: f32 = ig[2 * l] * x0 + ig[2 * l + 1] * x1
+            for j in 0 to NUM_LINES step 1 {
+                acc = acc + tp[6 * l + j] * yv[j]
+            }
+            s.buf[l][wi] = g[l] * acc
+            nv[l] = s.buf[l][(wi - kd[l]) & MASK]
+        }
+        # written out: flowc turns a copy loop into a call of its memcpy hook
+        yv[0] = nv[0]
+        yv[1] = nv[1]
+        yv[2] = nv[2]
+        yv[3] = nv[3]
+        yv[4] = nv[4]
+        yv[5] = nv[5]
+        for m in 0 to 2 {
+            let mut acc: f32 = oi[2 * m] * x0 + oi[2 * m + 1] * x1
+            for j in 0 to NUM_LINES step 1 {
+                acc = acc + ot[6 * m + j] * yv[j]
+            }
+            o[m] = og[m] * acc
+        }
+        out1[i] = o[0]
+        out2[i] = o[1]
+        wi = (wi + 1) & MASK
+    }
+    for j in 0 to NUM_LINES step 1 {
+        s.y[j] = yv[j]
+    }
+    s.w = wi
+}

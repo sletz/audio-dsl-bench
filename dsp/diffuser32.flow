@@ -1,0 +1,48 @@
+# diffuser32: 32 Schroeder allpass combs in series (as fi.allpass_comb), alternating +-0.6. Flow port, after the
+# C++ port: the stages are in series and have no parameters, so each one runs over the whole block in place in
+# the output buffer (the input is first copied there by a loop: the C++ memcpy).
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const NUM_STAGES: i32 = 32
+const LENGTHS: array<i32, 32> = [113, 127, 137, 149, 157, 173, 191, 211, 223, 239, 263,
+                                 283, 307, 337, 367, 397, 431, 467, 509, 557, 599, 653,
+                                 709, 769, 839, 911, 991, 1087, 1171, 1277, 1381, 1499]
+const COEF: f32 = 0.6
+const NEG_COEF: f32 = -0.6
+
+struct Dsp {
+    buf: array<f32, 17524>    # the 32 delay lines one after the other (sum of the lengths)
+    idx: array<i32, 32>       # read/write index of each line
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x: ptr<f32> = ins[0]
+    let y: ptr<f32> = outs[0]
+    for i in 0 to n step 1 {
+        y[i] = x[i]
+    }
+    let mut base: i32 = 0
+    for k in 0 to NUM_STAGES step 1 {
+        let line: ptr<f32> = &s.buf[base]
+        let size: i32 = LENGTHS[k]
+        let a: f32 = if (k & 1) != 0 { NEG_COEF } else { COEF }
+        let mut j: i32 = s.idx[k]
+        for i in 0 to n step 1 {
+            let r: f32 = line[j]
+            let u: f32 = y[i] - a * r
+            line[j] = u
+            j = j + 1
+            if j == size {
+                j = 0
+            }
+            y[i] = r + a * u
+        }
+        s.idx[k] = j
+        base = base + size
+    }
+}

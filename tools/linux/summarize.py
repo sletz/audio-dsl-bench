@@ -19,6 +19,7 @@ ENGINE_FAMILIES = (
     ("Cmajor", (("cmaj-cpp", "cmaj-jit"), ("cmaj-cpp-fm", "cmaj-jit-fm"))),
     ("YDSP", (("ydsp",), ("ydsp-fm",))),
     ("Hand-written C++", (("cxx",), ("cxx-fm",))),
+    ("Flow", (("flow",), ("flow-fm",))),
 )
 
 

@@ -1,0 +1,104 @@
+# peq10: 10-band parametric EQ (RBJ peaking, octave bands from 31.25 Hz, Q = 1.41), direct form I. Flow port,
+# after the C++ port: the coefficients and the state are copied into local arrays for the block, the state is
+# stored back at its end.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const MINUS_TWO: f32 = -2.0
+const TEN: f32 = 10.0
+const FORTY: f32 = 40.0
+const F_LOW: f32 = 31.25
+const Q: f32 = 1.41
+const TWO_PI: f32 = 6.2831853071795862
+const GAIN_DEFAULTS: array<f32, 10> = [3.0, -2.0, 4.0, -3.0, 2.0, -4.0, 3.0, -2.0, 1.0, -1.0]
+
+struct Dsp {
+    gains: array<f32, 10>   # parameters (dB)
+    sample_rate: f32        # derived
+    b0: array<f32, 10>
+    b1: array<f32, 10>
+    b2: array<f32, 10>
+    a1: array<f32, 10>
+    a2: array<f32, 10>
+    x1: array<f32, 10>      # state
+    x2: array<f32, 10>
+    y1: array<f32, 10>
+    y2: array<f32, 10>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    for k in 0 to 10 {
+        let A: f32 = powf(TEN, s.gains[k] / FORTY)
+        let w0: f32 = TWO_PI * (F_LOW * powf(TWO, k as f32)) / s.sample_rate
+        let al: f32 = sinf(w0) / (TWO * Q)
+        let cw: f32 = cosf(w0)
+        let a0: f32 = ONE + al / A
+        s.b0[k] = (ONE + al * A) / a0
+        s.b1[k] = MINUS_TWO * cw / a0
+        s.b2[k] = (ONE - al * A) / a0
+        s.a1[k] = MINUS_TWO * cw / a0
+        s.a2[k] = (ONE - al / A) / a0
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    for k in 0 to 10 {
+        s.gains[k] = GAIN_DEFAULTS[k]
+    }
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x0: ptr<f32> = ins[0]
+    let o: ptr<f32> = outs[0]
+    let mut c0: array<f32, 10> = [0.0; 10]
+    let mut c1: array<f32, 10> = [0.0; 10]
+    let mut c2: array<f32, 10> = [0.0; 10]
+    let mut d1: array<f32, 10> = [0.0; 10]
+    let mut d2: array<f32, 10> = [0.0; 10]
+    let mut sx1: array<f32, 10> = [0.0; 10]
+    let mut sx2: array<f32, 10> = [0.0; 10]
+    let mut sy1: array<f32, 10> = [0.0; 10]
+    let mut sy2: array<f32, 10> = [0.0; 10]
+    for k in 0 to 10 {
+        c0[k] = s.b0[k]
+        c1[k] = s.b1[k]
+        c2[k] = s.b2[k]
+        d1[k] = s.a1[k]
+        d2[k] = s.a2[k]
+    }
+    for k in 0 to 10 {
+        sx1[k] = s.x1[k]
+        sx2[k] = s.x2[k]
+        sy1[k] = s.y1[k]
+        sy2[k] = s.y2[k]
+    }
+    for i in 0 to n step 1 {
+        let mut x: f32 = x0[i]
+        for k in 0 to 10 {
+            let y: f32 = c0[k] * x + c1[k] * sx1[k] + c2[k] * sx2[k] + (-d1[k] * sy1[k] - d2[k] * sy2[k])
+            sx2[k] = sx1[k]
+            sx1[k] = x
+            sy2[k] = sy1[k]
+            sy1[k] = y
+            x = y
+        }
+        o[i] = x
+    }
+    for k in 0 to 10 {
+        s.x1[k] = sx1[k]
+        s.x2[k] = sx2[k]
+        s.y1[k] = sy1[k]
+        s.y2[k] = sy2[k]
+    }
+}

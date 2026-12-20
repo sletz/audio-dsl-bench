@@ -1,0 +1,73 @@
+# biquad8: 8 identical RBJ lowpass biquads in series, direct form II. Flow port, after the C++ port: the state
+# is an array of pairs loaded into local arrays for the block; the coefficients are read from the struct.
+
+extern {
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const MINUS_TWO: f32 = -2.0
+const TWO_PI: f32 = 6.2831853071795862
+
+struct Dsp {
+    cutoff: f32             # parameters
+    q: f32
+    sample_rate: f32        # derived
+    b0: f32
+    b1: f32
+    b2: f32
+    a1: f32
+    a2: f32
+    w1: array<f32, 8>       # state
+    w2: array<f32, 8>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let w0: f32 = TWO_PI * s.cutoff / s.sample_rate
+    let alpha: f32 = sinf(w0) / (TWO * s.q)
+    let cw: f32 = cosf(w0)
+    let a0: f32 = ONE + alpha
+    s.b0 = (ONE - cw) * HALF / a0
+    s.b1 = (ONE - cw) / a0
+    s.b2 = s.b0
+    s.a1 = MINUS_TWO * cw / a0
+    s.a2 = (ONE - alpha) / a0
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.cutoff = 1000.0
+    s.q = 0.707
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x0: ptr<f32> = ins[0]
+    let y0: ptr<f32> = outs[0]
+    let mut s1: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    let mut s2: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    for k in 0 to 8 {
+        s1[k] = s.w1[k]
+        s2[k] = s.w2[k]
+    }
+    for i in 0 to n step 1 {
+        let mut x: f32 = x0[i]
+        for k in 0 to 8 {
+            let w: f32 = x + (-s.a1 * s1[k] - s.a2 * s2[k])
+            x = s.b0 * w + s.b1 * s1[k] + s.b2 * s2[k]
+            s2[k] = s1[k]
+            s1[k] = w
+        }
+        y0[i] = x
+    }
+    for k in 0 to 8 {
+        s.w1[k] = s1[k]
+        s.w2[k] = s2[k]
+    }
+}

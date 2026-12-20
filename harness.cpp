@@ -1,5 +1,6 @@
 // One benchmark binary per DSP: onda AOT objects, Faust C++ classes, the Faust LLVM JIT, Cmajor (generated C++
-// and its LLVM JIT), YUP's YDSP JIT and a hand-written C++ port, measured by the same loop, on the same input, interleaved.
+// and its LLVM JIT), YUP's YDSP JIT, a hand-written C++ port and a Flow port (C from flowc), measured by the same
+// loop, on the same input, interleaved.
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -58,6 +59,8 @@ dsp* make_cmaj_cpp_strict();  // nullptr when the program has no Cmajor port (ds
 dsp* make_cmaj_cpp_fast();
 dsp* make_cxx_strict();  // nullptr when the program has no hand-written C++ port (dsp/NAME.cpp)
 dsp* make_cxx_fast();
+dsp* make_flow_strict();  // nullptr when the program has no Flow port (dsp/NAME.flow)
+dsp* make_flow_fast();
 #endif
 
 #ifdef CMAJ_SRC
@@ -221,6 +224,9 @@ int main(int argc, char** argv) {
     // hand-written C++ (dsp/NAME.cpp), clang strict and -ffast-math
     add_faust("cxx", make_cxx_strict());
     add_faust("cxx-fm", make_cxx_fast());
+    // Flow (dsp/NAME.flow), flowc to C in library mode, clang strict and -ffast-math
+    add_faust("flow", make_flow_strict());
+    add_faust("flow-fm", make_flow_fast());
 #endif
     // YUP's YDSP JIT (asmjit), strict and with its default fastMath
     add_faust("ydsp", make_ydsp(0));

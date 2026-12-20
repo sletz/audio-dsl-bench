@@ -1,0 +1,413 @@
+# greyhole: dm.greyhole_demo, re.greyhole(dt, damp, size, early_diff, feedback, mod_depth, mod_freq) with the
+# demo's defaults. 3 nested diffusers of 4 levels (24 rotations feeding de.fdelay1a allpasses whose lengths are
+# primes chosen by size, smoothed by smooth_init), si.smooth(damp), and a feedback path of de.fdelay4 modulated
+# by a coupled-form oscillator, de.sdelay(65536, 22050, dt*SR) and the feedback gain. Every control goes through
+# linear_interp(x) = (x + x')/2 per sample, as in faust. Constants for 48 kHz like faust's (0.00056689343*SR,
+# PI/SR). Flow port, after the C++ port: same state kept in locals for the block and stored back; the 24
+# allpass lines ap[24][16384 + 16] (each padded by 16 floats, one cache line, so that the lines 64 KB apart do
+# not all fall in the same L1 sets) are one flat array, line k at k * AP_STRIDE; the C++ lambdas apA/apB are
+# written out as calls; the per-sample array rn is declared once before the sample loop.
+
+extern {
+    function floorf(x: f32) -> f32
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 2
+
+const AP_STRIDE: i32 = 16400      # 16384 + 16
+
+const ZERO: f32 = 0.0
+const HALF: f32 = 0.5
+const NEG_HALF: f32 = -0.5
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const SIX: f32 = 6.0
+const SEVEN: f32 = 7.0
+const EIGHT: f32 = 8.0
+const NINE: f32 = 9.0
+const TEN: f32 = 10.0
+const FLT_MAX: f32 = 3.4028234663852886e38
+const C1_SCALE: f32 = 0.00056689343
+const PI: f32 = 3.1415927
+const DT_MAX: f32 = 65533.0
+const SL_SCALE: f32 = 0.0001
+const SMOOTH_POLE: f32 = 0.9999
+const DMO_OFFSET: f32 = -1.49999
+const AP_MAX_DELAY: f32 = 8192.0
+const FD_OFFSET: f32 = 8.500005
+const FD_MAX: f32 = 516.0
+const FD_MIN: f32 = -4.0
+const INV24: f32 = 0.041666668
+const INV6: f32 = 0.16666667
+const QUARTER: f32 = 0.25
+const SD_STEP: f32 = 0.000045351473
+const NEG_SD_STEP: f32 = -0.000045351473
+const SD_MAX: f32 = 65536.0
+
+# ma.primes, cut to its first 400 entries (size <= 3 reads at most index 321)
+const PRIMES: array<f32, 400> = [
+    2.0, 3.0, 5.0, 7.0, 11.0, 13.0, 17.0, 19.0, 23.0, 29.0, 31.0, 37.0,
+    41.0, 43.0, 47.0, 53.0, 59.0, 61.0, 67.0, 71.0, 73.0, 79.0, 83.0, 89.0,
+    97.0, 101.0, 103.0, 107.0, 109.0, 113.0, 127.0, 131.0, 137.0, 139.0, 149.0, 151.0,
+    157.0, 163.0, 167.0, 173.0, 179.0, 181.0, 191.0, 193.0, 197.0, 199.0, 211.0, 223.0,
+    227.0, 229.0, 233.0, 239.0, 241.0, 251.0, 257.0, 263.0, 269.0, 271.0, 277.0, 281.0,
+    283.0, 293.0, 307.0, 311.0, 313.0, 317.0, 331.0, 337.0, 347.0, 349.0, 353.0, 359.0,
+    367.0, 373.0, 379.0, 383.0, 389.0, 397.0, 401.0, 409.0, 419.0, 421.0, 431.0, 433.0,
+    439.0, 443.0, 449.0, 457.0, 461.0, 463.0, 467.0, 479.0, 487.0, 491.0, 499.0, 503.0,
+    509.0, 521.0, 523.0, 541.0, 547.0, 557.0, 563.0, 569.0, 571.0, 577.0, 587.0, 593.0,
+    599.0, 601.0, 607.0, 613.0, 617.0, 619.0, 631.0, 641.0, 643.0, 647.0, 653.0, 659.0,
+    661.0, 673.0, 677.0, 683.0, 691.0, 701.0, 709.0, 719.0, 727.0, 733.0, 739.0, 743.0,
+    751.0, 757.0, 761.0, 769.0, 773.0, 787.0, 797.0, 809.0, 811.0, 821.0, 823.0, 827.0,
+    829.0, 839.0, 853.0, 857.0, 859.0, 863.0, 877.0, 881.0, 883.0, 887.0, 907.0, 911.0,
+    919.0, 929.0, 937.0, 941.0, 947.0, 953.0, 967.0, 971.0, 977.0, 983.0, 991.0, 997.0,
+    1009.0, 1013.0, 1019.0, 1021.0, 1031.0, 1033.0, 1039.0, 1049.0, 1051.0, 1061.0, 1063.0, 1069.0,
+    1087.0, 1091.0, 1093.0, 1097.0, 1103.0, 1109.0, 1117.0, 1123.0, 1129.0, 1151.0, 1153.0, 1163.0,
+    1171.0, 1181.0, 1187.0, 1193.0, 1201.0, 1213.0, 1217.0, 1223.0, 1229.0, 1231.0, 1237.0, 1249.0,
+    1259.0, 1277.0, 1279.0, 1283.0, 1289.0, 1291.0, 1297.0, 1301.0, 1303.0, 1307.0, 1319.0, 1321.0,
+    1327.0, 1361.0, 1367.0, 1373.0, 1381.0, 1399.0, 1409.0, 1423.0, 1427.0, 1429.0, 1433.0, 1439.0,
+    1447.0, 1451.0, 1453.0, 1459.0, 1471.0, 1481.0, 1483.0, 1487.0, 1489.0, 1493.0, 1499.0, 1511.0,
+    1523.0, 1531.0, 1543.0, 1549.0, 1553.0, 1559.0, 1567.0, 1571.0, 1579.0, 1583.0, 1597.0, 1601.0,
+    1607.0, 1609.0, 1613.0, 1619.0, 1621.0, 1627.0, 1637.0, 1657.0, 1663.0, 1667.0, 1669.0, 1693.0,
+    1697.0, 1699.0, 1709.0, 1721.0, 1723.0, 1733.0, 1741.0, 1747.0, 1753.0, 1759.0, 1777.0, 1783.0,
+    1787.0, 1789.0, 1801.0, 1811.0, 1823.0, 1831.0, 1847.0, 1861.0, 1867.0, 1871.0, 1873.0, 1877.0,
+    1879.0, 1889.0, 1901.0, 1907.0, 1913.0, 1931.0, 1933.0, 1949.0, 1951.0, 1973.0, 1979.0, 1987.0,
+    1993.0, 1997.0, 1999.0, 2003.0, 2011.0, 2017.0, 2027.0, 2029.0, 2039.0, 2053.0, 2063.0, 2069.0,
+    2081.0, 2083.0, 2087.0, 2089.0, 2099.0, 2111.0, 2113.0, 2129.0, 2131.0, 2137.0, 2141.0, 2143.0,
+    2153.0, 2161.0, 2179.0, 2203.0, 2207.0, 2213.0, 2221.0, 2237.0, 2239.0, 2243.0, 2251.0, 2267.0,
+    2269.0, 2273.0, 2281.0, 2287.0, 2293.0, 2297.0, 2309.0, 2311.0, 2333.0, 2339.0, 2341.0, 2347.0,
+    2351.0, 2357.0, 2371.0, 2377.0, 2381.0, 2383.0, 2389.0, 2393.0, 2399.0, 2411.0, 2417.0, 2423.0,
+    2437.0, 2441.0, 2447.0, 2459.0, 2467.0, 2473.0, 2477.0, 2503.0, 2521.0, 2531.0, 2539.0, 2543.0,
+    2549.0, 2551.0, 2557.0, 2579.0, 2591.0, 2593.0, 2609.0, 2617.0, 2621.0, 2633.0, 2647.0, 2657.0,
+    2659.0, 2663.0, 2671.0, 2677.0, 2683.0, 2687.0, 2689.0, 2693.0, 2699.0, 2707.0, 2711.0, 2713.0,
+    2719.0, 2729.0, 2731.0, 2741.0
+]
+
+# index factor into the prime table of each allpass (re.greyhole's diffuser constants)
+const PRIME_INDEX: array<i32, 24> = [59, 49, 36, 46, 23, 33, 10, 20, 78, 68, 55, 65,
+                                     42, 52, 29, 39, 97, 87, 74, 84, 61, 71, 48, 58]
+
+struct Dsp {
+    delay_time: f32                 # parameters
+    damping: f32
+    size: f32
+    diffusion: f32
+    feedback: f32
+    mod_depth: f32
+    mod_freq: f32
+    sample_rate: f32                # derived: 0.00056689343*SR, PI/SR, floor(min(65533, SR*dt))
+    c1: f32
+    c2: f32
+    dts: f32
+    prime: array<f32, 24>           # allpass lengths and 0.0001*prime (smooth_init input)
+    sl: array<f32, 24>
+    diff_prev: f32                  # x' of linear_interp
+    freq_prev: f32
+    depth_prev: f32
+    fb_prev: f32
+    damp_prev: f32
+    imp: f32                        # impulse: 1 at the first sample
+    osc_s: f32                      # fi.nlf2 oscillator
+    osc_c: f32
+    sdv: f32                        # de.sdelay control: step, crossfade, delays
+    sdi: f32
+    sd0: f32
+    sd1: f32
+    sm_l: f32                       # si.smooth error and previous input
+    sp_l: f32
+    sm_r: f32
+    sp_r: f32
+    y: array<f32, 24>               # allpass smoothed lengths, previous delayed input, output
+    xp: array<f32, 24>
+    r: array<f32, 24>
+    w: i32                          # write position of every line
+    line_l: array<f32, 1024>        # outputs, read back by de.fdelay4
+    line_r: array<f32, 1024>
+    sd_l: array<f32, 65536>         # de.sdelay lines
+    sd_r: array<f32, 65536>
+    ap: array<f32, 393600>          # allpass lines, padded: 24 * AP_STRIDE
+}
+
+# std::min (a, b) and std::max (a, b)
+function min_f(a: f32, b: f32) -> f32 {
+    return if b < a { b } else { a }
+}
+
+function max_f(a: f32, b: f32) -> f32 {
+    return if a < b { b } else { a }
+}
+
+function min_i(a: i32, b: i32) -> i32 {
+    return if b < a { b } else { a }
+}
+
+function max_i(a: i32, b: i32) -> i32 {
+    return if a < b { b } else { a }
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.c1 = C1_SCALE * s.sample_rate
+    s.c2 = PI / s.sample_rate
+    s.dts = floorf(min_f(DT_MAX, s.sample_rate * s.delay_time))
+    for k in 0 to 24 {
+        s.prime[k] = PRIMES[min_i(399, max_i(0, ((PRIME_INDEX[k] as f32) * s.size) as i32))]
+        s.sl[k] = SL_SCALE * s.prime[k]
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.delay_time = 0.2
+    s.damping = 0.0
+    s.size = 1.0
+    s.diffusion = 0.5
+    s.feedback = 0.9
+    s.mod_depth = 0.1
+    s.mod_freq = 2.0
+    s.imp = 1.0
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+# de.fdelay1a allpass with a smooth_init length; writes its input, returns its next output.
+# Two forms of the output expression, as faust generates them for different allpasses.
+function allpass_a(b: ptr<f32>, w: i32, x: f32, y: ptr<f32>, xp: ptr<f32>, r: f32, sl: f32, p: f32, imp: f32) -> f32 {
+    *y = sl + SMOOTH_POLE * (imp * p + *y)
+    let dmo: f32 = DMO_OFFSET + *y
+    b[w & 16383] = x
+    let xd: f32 = b[(w - (min_f(AP_MAX_DELAY, max_f(ZERO, dmo)) as i32)) & 16383]
+    let fl: f32 = floorf(dmo)
+    let rn: f32 = *xp - (TWO - *y + fl) * (r - xd) / (*y - fl)
+    *xp = xd
+    return rn
+}
+
+function allpass_b(b: ptr<f32>, w: i32, x: f32, y: ptr<f32>, xp: ptr<f32>, r: f32, sl: f32, p: f32, imp: f32) -> f32 {
+    *y = sl + SMOOTH_POLE * (imp * p + *y)
+    let dmo: f32 = DMO_OFFSET + *y
+    b[w & 16383] = x
+    let xd: f32 = b[(w - (min_f(AP_MAX_DELAY, max_f(ZERO, dmo)) as i32)) & 16383]
+    let fl: f32 = floorf(dmo)
+    let ca: f32 = TWO - *y + fl
+    let cb: f32 = *y - fl
+    let rn: f32 = -(r * ca / cb + ca * xd / cb + *xp)
+    *xp = xd
+    return rn
+}
+
+# de.fdelay4 (Lagrange, order 4) read of an output line at the modulated delay 8.500005 + t8
+function fdelay4(line: ptr<f32>, w: i32, t8: f32) -> f32 {
+    let t9: f32 = FD_OFFSET + t8
+    let t10: f32 = floorf(t9)
+    let t11: f32 = SEVEN - t10 + t8
+    let t12: f32 = EIGHT - t10 + t8
+    let i13: i32 = min_f(FD_MAX, max_f(FD_MIN, t9)) as i32
+    let t14: f32 = NINE - t10 + t8
+    let t15: f32 = TEN - t10 + t8
+    let t16: f32 = t15 * t14
+    let t17: f32 = t16 * t12
+    let x0: f32 = line[(w - (1 + min_i(516, max_i(0, i13)))) & 1023]
+    let x1: f32 = line[(w - (1 + min_i(516, max_i(0, i13 + 1)))) & 1023]
+    let x2: f32 = line[(w - (1 + min_i(516, max_i(0, i13 + 2)))) & 1023]
+    let x3: f32 = line[(w - (1 + min_i(516, max_i(0, i13 + 3)))) & 1023]
+    let x4: f32 = line[(w - (1 + min_i(516, max_i(0, i13 + 4)))) & 1023]
+    return (SIX - t10 + t8) * (t11 * (t12 * (INV24 * x0 * t14 - INV6 * t15 * x1) + QUARTER * t16 * x2) - INV6 * t17 * x3) + INV24 * t17 * t11 * x4
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in_l: ptr<f32> = ins[0]
+    let in_r: ptr<f32> = ins[1]
+    let out_l: ptr<f32> = outs[0]
+    let out_r: ptr<f32> = outs[1]
+    let p_diff: f32 = s.diffusion
+    let p_freq: f32 = s.mod_freq
+    let p_depth: f32 = s.mod_depth
+    let p_fb: f32 = s.feedback
+    let p_damp: f32 = s.damping
+    let k1: f32 = s.c1
+    let k2: f32 = s.c2
+    let dtsv: f32 = s.dts
+    let mut p: array<f32, 24> = [0.0; 24]
+    let mut l: array<f32, 24> = [0.0; 24]
+    let mut ys: array<f32, 24> = [0.0; 24]
+    let mut xps: array<f32, 24> = [0.0; 24]
+    let mut rs: array<f32, 24> = [0.0; 24]
+    let mut rn: array<f32, 24> = [0.0; 24]
+    for k in 0 to 24 {
+        p[k] = s.prime[k]
+        l[k] = s.sl[k]
+        ys[k] = s.y[k]
+        xps[k] = s.xp[k]
+        rs[k] = s.r[k]
+    }
+    let mut dfp: f32 = s.diff_prev
+    let mut frp: f32 = s.freq_prev
+    let mut dpp: f32 = s.depth_prev
+    let mut fbp: f32 = s.fb_prev
+    let mut dmp: f32 = s.damp_prev
+    let mut im: f32 = s.imp
+    let mut os: f32 = s.osc_s
+    let mut oc: f32 = s.osc_c
+    let mut sv: f32 = s.sdv
+    let mut si: f32 = s.sdi
+    let mut d0: f32 = s.sd0
+    let mut d1: f32 = s.sd1
+    let mut sml: f32 = s.sm_l
+    let mut spl: f32 = s.sp_l
+    let mut smr: f32 = s.sm_r
+    let mut spr: f32 = s.sp_r
+    let mut wp: i32 = s.w
+    let ap: ptr<f32> = &s.ap[0]
+    for i in 0 to n step 1 {
+        # linear_interp of the controls
+        let sdf: f32 = p_diff + dfp
+        dfp = p_diff
+        let th: f32 = k2 * (p_freq + frp)
+        frp = p_freq
+        let dd: f32 = k1 * (p_depth + dpp)
+        dpp = p_depth
+        let fbs: f32 = p_fb + fbp
+        fbp = p_fb
+        let dms: f32 = p_damp + dmp
+        dmp = p_damp
+        let c: f32 = cosf(HALF * sdf)
+        let sa: f32 = sinf(HALF * sdf)
+        let cn: f32 = cosf(NEG_HALF * sdf)
+        let sn: f32 = sinf(NEG_HALF * sdf)
+        # modulation oscillator (fi.nlf2)
+        let ts: f32 = sinf(th)
+        let tc: f32 = cosf(th)
+        let ns: f32 = oc * ts + os * tc
+        let nc: f32 = im - ts * os + oc * tc
+        os = ns
+        oc = nc
+        # feedback path: de.fdelay4 read of the output lines, then de.sdelay
+        let fd_l: f32 = fdelay4(&s.line_l[0], wp, dd * (ONE + oc))
+        let fd_r: f32 = fdelay4(&s.line_r[0], wp, dd * (ONE + os))
+        s.sd_l[wp & 65535] = fd_l
+        s.sd_r[wp & 65535] = fd_r
+        let mut v: f32 = 0.0
+        if sv != ZERO {
+            if si > ZERO && si < ONE {
+                v = sv
+            }
+        } elif si == ZERO && dtsv != d0 {
+            v = SD_STEP
+        } elif si == ONE && dtsv != d1 {
+            v = NEG_SD_STEP
+        }
+        let ni: f32 = max_f(ZERO, min_f(ONE, si + v))
+        let mut n0: f32 = d0
+        if si >= ONE && d1 != dtsv {
+            n0 = dtsv
+        }
+        let mut n1: f32 = d1
+        if si <= ZERO && d0 != dtsv {
+            n1 = dtsv
+        }
+        sv = v
+        si = ni
+        d0 = n0
+        d1 = n1
+        let j0: i32 = min_f(SD_MAX, max_f(ZERO, d0)) as i32
+        let j1: i32 = min_f(SD_MAX, max_f(ZERO, d1)) as i32
+        let a_l: f32 = s.sd_l[(wp - j0) & 65535]
+        let x1: f32 = in_l[i] + HALF * (a_l + si * (s.sd_l[(wp - j1) & 65535] - a_l)) * fbs
+        let a_r: f32 = s.sd_r[(wp - j0) & 65535]
+        let x2: f32 = in_r[i] + HALF * fbs * (a_r + si * (s.sd_r[(wp - j1) & 65535] - a_r))
+        # diffuser 1 (angle diff)
+        let a1: f32 = x1 * c - sa * rs[6]
+        let a2: f32 = c * a1 - sa * rs[4]
+        let a3: f32 = c * a2 - sa * rs[2]
+        let b1: f32 = c * x2 - sa * rs[7]
+        let b2: f32 = c * b1 - sa * rs[5]
+        let b3: f32 = c * b2 - sa * rs[3]
+        rn[0] = allpass_a(&ap[0 * AP_STRIDE], wp, c * a3 - rs[1] * sa, &ys[0], &xps[0], rs[0], l[0], p[0], im)
+        rn[1] = allpass_a(&ap[1 * AP_STRIDE], wp, rs[0] * sa - c * b3, &ys[1], &xps[1], rs[1], l[1], p[1], im)
+        rn[2] = allpass_b(&ap[2 * AP_STRIDE], wp, rs[0] * c + sa * b3, &ys[2], &xps[2], rs[2], l[2], p[2], im)
+        rn[3] = allpass_a(&ap[3 * AP_STRIDE], wp, rs[1] * c + sa * a3, &ys[3], &xps[3], rs[3], l[3], p[3], im)
+        rn[4] = allpass_b(&ap[4 * AP_STRIDE], wp, c * rs[3] + sa * b2, &ys[4], &xps[4], rs[4], l[4], p[4], im)
+        rn[5] = allpass_a(&ap[5 * AP_STRIDE], wp, rs[2] * c + sa * a2, &ys[5], &xps[5], rs[5], l[5], p[5], im)
+        rn[6] = allpass_b(&ap[6 * AP_STRIDE], wp, c * rs[5] + sa * b1, &ys[6], &xps[6], rs[6], l[6], p[6], im)
+        rn[7] = allpass_a(&ap[7 * AP_STRIDE], wp, rs[4] * c + sa * a1, &ys[7], &xps[7], rs[7], l[7], p[7], im)
+        let l1: f32 = rs[6] * c + sa * x1
+        let q1: f32 = c * rs[7] + sa * x2
+        # diffuser 2 (angle -diff)
+        let h1: f32 = l1 * cn - sn * rs[14]
+        let h2: f32 = cn * h1 - sn * rs[12]
+        let h3: f32 = cn * h2 - sn * rs[10]
+        let e1: f32 = cn * q1 - sn * rs[15]
+        let e2: f32 = cn * e1 - sn * rs[13]
+        let e3: f32 = cn * e2 - sn * rs[11]
+        rn[8] = allpass_a(&ap[8 * AP_STRIDE], wp, cn * h3 - rs[9] * sn, &ys[8], &xps[8], rs[8], l[8], p[8], im)
+        rn[9] = allpass_a(&ap[9 * AP_STRIDE], wp, rs[8] * sn - cn * e3, &ys[9], &xps[9], rs[9], l[9], p[9], im)
+        rn[10] = allpass_b(&ap[10 * AP_STRIDE], wp, rs[8] * cn + sn * e3, &ys[10], &xps[10], rs[10], l[10], p[10], im)
+        rn[11] = allpass_a(&ap[11 * AP_STRIDE], wp, rs[9] * cn + sn * h3, &ys[11], &xps[11], rs[11], l[11], p[11], im)
+        rn[12] = allpass_b(&ap[12 * AP_STRIDE], wp, cn * rs[11] + sn * e2, &ys[12], &xps[12], rs[12], l[12], p[12], im)
+        rn[13] = allpass_a(&ap[13 * AP_STRIDE], wp, rs[10] * cn + sn * h2, &ys[13], &xps[13], rs[13], l[13], p[13], im)
+        rn[14] = allpass_b(&ap[14 * AP_STRIDE], wp, cn * rs[13] + sn * e1, &ys[14], &xps[14], rs[14], l[14], p[14], im)
+        rn[15] = allpass_a(&ap[15 * AP_STRIDE], wp, rs[12] * cn + sn * h1, &ys[15], &xps[15], rs[15], l[15], p[15], im)
+        let l2: f32 = rs[14] * cn + sn * l1
+        let q2: f32 = cn * rs[15] + sn * q1
+        # diffuser 3 (angle diff)
+        let f1: f32 = c * l2 - sa * rs[22]
+        let f2: f32 = c * f1 - sa * rs[20]
+        let f3: f32 = c * f2 - sa * rs[18]
+        let g1: f32 = c * q2 - sa * rs[23]
+        let g2: f32 = c * g1 - sa * rs[21]
+        let g3: f32 = c * g2 - sa * rs[19]
+        rn[16] = allpass_a(&ap[16 * AP_STRIDE], wp, c * f3 - sa * rs[17], &ys[16], &xps[16], rs[16], l[16], p[16], im)
+        rn[17] = allpass_a(&ap[17 * AP_STRIDE], wp, sa * rs[16] - c * g3, &ys[17], &xps[17], rs[17], l[17], p[17], im)
+        rn[18] = allpass_b(&ap[18 * AP_STRIDE], wp, c * rs[16] + sa * g3, &ys[18], &xps[18], rs[18], l[18], p[18], im)
+        rn[19] = allpass_a(&ap[19 * AP_STRIDE], wp, c * rs[17] + sa * f3, &ys[19], &xps[19], rs[19], l[19], p[19], im)
+        rn[20] = allpass_b(&ap[20 * AP_STRIDE], wp, c * rs[19] + sa * g2, &ys[20], &xps[20], rs[20], l[20], p[20], im)
+        rn[21] = allpass_a(&ap[21 * AP_STRIDE], wp, c * rs[18] + sa * f2, &ys[21], &xps[21], rs[21], l[21], p[21], im)
+        rn[22] = allpass_b(&ap[22 * AP_STRIDE], wp, c * rs[21] + sa * g1, &ys[22], &xps[22], rs[22], l[22], p[22], im)
+        rn[23] = allpass_a(&ap[23 * AP_STRIDE], wp, c * rs[20] + sa * f1, &ys[23], &xps[23], rs[23], l[23], p[23], im)
+        let yl: f32 = c * rs[22] + sa * l2
+        let yr: f32 = c * rs[23] + sa * q2
+        # allpass outputs, one sample late (a while loop: flowc turns the for loop into a call to its memcpy
+        # wrapper, which is not inlined and lets rs and rn escape, so they are no longer kept in registers)
+        let mut k: i32 = 0
+        while k < 24 {
+            rs[k] = rn[k]
+            k = k + 1
+        }
+        # si.smooth(damp), the outputs and the lines read back by de.fdelay4
+        sml = HALF * dms * (sml + min_f(FLT_MAX, spl - yl))
+        spl = yl
+        let o_l: f32 = yl + sml
+        smr = HALF * dms * (smr + min_f(FLT_MAX, spr - yr))
+        spr = yr
+        let o_r: f32 = yr + smr
+        s.line_l[wp & 1023] = o_l
+        s.line_r[wp & 1023] = o_r
+        out_l[i] = o_l
+        out_r[i] = o_r
+        im = 0.0
+        wp = (wp + 1) & 65535
+    }
+    for k in 0 to 24 {
+        s.y[k] = ys[k]
+        s.xp[k] = xps[k]
+        s.r[k] = rs[k]
+    }
+    s.diff_prev = dfp
+    s.freq_prev = frp
+    s.depth_prev = dpp
+    s.fb_prev = fbp
+    s.damp_prev = dmp
+    s.imp = im
+    s.osc_s = os
+    s.osc_c = oc
+    s.sdv = sv
+    s.sdi = si
+    s.sd0 = d0
+    s.sd1 = d1
+    s.sm_l = sml
+    s.sp_l = spl
+    s.sm_r = smr
+    s.sp_r = spr
+    s.w = wp
+}

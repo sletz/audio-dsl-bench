@@ -1,0 +1,168 @@
+# diode_ladder: examples/filtering/diodeLadder.dsp of Faust: the 100 Hz os.sawtooth (saw2ptr, fixed-point phase)
+# into ve.diodeLadder (ef.cubicnl(1, 0) * 1.5, then four zero-delay-feedback one-pole stages). Flow port, after the
+# C++ port: the sample-rate constants are computed in dsp_prepare, the control-rate one in update(), the filter
+# coefficients every sample (the cutoff is smoothed by si.smoo), the state is kept in locals for the block.
+
+extern {
+    function floorf(x: f32) -> f32
+    function tanf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 2
+
+const ONE: f32 = 1.0
+const MINUS_ONE: f32 = -1.0
+const TWO: f32 = 2.0
+const THREE: f32 = 3.0
+const TEN: f32 = 10.0
+const HALF: f32 = 0.5
+const ONE_HALF: f32 = 1.5
+const HUNDRED: f32 = 100.0
+const CENTI: f32 = 0.01
+const TWO_PI: f32 = 6.2831853071795862
+const SMOO_RATE: f32 = 44.1
+const SAW_FREQ: f32 = 100.0
+const PHASE_ONE: f32 = 1073741824.0       # 2^30
+const FRAC_ONE: f32 = 16777216.0          # 2^24
+const PHASE_SCALE: f32 = 9.313226e-10     # 2^-30
+const Q_MIN: f32 = 0.70710677
+const Q_MAX: f32 = 25.0
+const K_BASE: f32 = 17.0
+const K_SCALE: f32 = 9.7
+
+struct Dsp {
+    q: f32              # parameters
+    freq: f32
+    qk: f32             # derived (control rate)
+    c1: f32             # sample-rate constants
+    sp: f32
+    p0: f32
+    cm: f32
+    xi: i32             # saw2ptr increment in counts, whole and fraction
+    xs: i32
+    ph: i32             # phase counts and fraction
+    phs: i32
+    n_e: f32            # si.smoo of normFreq (error, previous input)
+    n_xp: f32
+    s1: f32             # the four stage states
+    s2: f32
+    s3: f32
+    s4: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.qk = (s.q - Q_MIN) / (Q_MAX - Q_MIN)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.q = 1.0
+    s.freq = 0.1
+    s.c1 = TWO_PI / sample_rate
+    s.sp = ONE - SMOO_RATE / sample_rate
+    let t0: f32 = SAW_FREQ / sample_rate
+    s.p0 = CENTI * sample_rate
+    s.cm = MINUS_ONE - t0
+    let xc: f32 = PHASE_ONE * (t0 - floorf(t0))
+    let xfl: f32 = floorf(xc)
+    s.xi = xfl as i32
+    s.xs = (FRAC_ONE * (xc - xfl)) as i32
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let o1: ptr<f32> = outs[0]
+    let o2: ptr<f32> = outs[1]
+    let fv: f32 = s.freq
+    let kq: f32 = s.qk
+    let cc1: f32 = s.c1
+    let sp: f32 = s.sp
+    let pp0: f32 = s.p0
+    let cm: f32 = s.cm
+    let xi: i32 = s.xi
+    let xs: i32 = s.xs
+    let mut lph: i32 = s.ph
+    let mut lphs: i32 = s.phs
+    let mut le: f32 = s.n_e
+    let mut lxp: f32 = s.n_xp
+    let mut l1: f32 = s.s1
+    let mut l2: f32 = s.s2
+    let mut l3: f32 = s.s3
+    let mut l4: f32 = s.s4
+    for i in 0 to n step 1 {
+        # os.sawtooth(100)
+        let t: i32 = lphs + xs
+        lphs = t & 16777215
+        let q: i32 = lph + xi + (t >> 24)
+        lph = q & 1073741823
+        let phi: f32 = (lph as f32) * PHASE_SCALE
+        let mut p: f32 = phi
+        if q > 1073741823 {
+            p = phi * (ONE - pp0) + ONE
+        }
+        # ef.cubicnl(1, 0) * 1.5
+        let cv: f32 = HUNDRED * (cm + TWO * p)
+        let cmin: f32 = if cv < ONE { cv } else { ONE }                  # std::min(1.0f, ...)
+        let c: f32 = if MINUS_ONE < cmin { cmin } else { MINUS_ONE }     # std::max(-1.0f, ...)
+        let x: f32 = (c - c * c * c / THREE) * ONE_HALF
+        # coefficients
+        le = sp * ((lxp - fv) + le)
+        lxp = fv
+        let nf: f32 = fv + le
+        let g: f32 = tanf(cc1 * powf(TEN, ONE + THREE * nf))
+        let k: f32 = (K_BASE - powf(nf, TEN) * K_SCALE) * kq
+        let g4: f32 = HALF * g / (ONE + g)
+        let g3: f32 = HALF * g / (ONE + g - HALF * g * g4)
+        let g2: f32 = HALF * g / (ONE + g - HALF * g * g3)
+        let g1: f32 = g / (ONE + g - g * g2)
+        let gamma: f32 = g1 * g2 * g3 * g4
+        let sg1: f32 = g4 * g3 * g2
+        let sg3: f32 = g4
+        let alpha: f32 = g / (ONE + g)
+        let alpha0: f32 = ONE / (ONE + k * gamma)
+        let gam1: f32 = ONE + g1 * g2
+        let gam2: f32 = ONE + g2 * g3
+        let gam3: f32 = ONE + g3 * g4
+        let b1: f32 = ONE / (ONE + g - g * g2)
+        let b2: f32 = ONE / (ONE + g - HALF * g * g3)
+        let b3: f32 = ONE / (ONE + g - HALF * g * g4)
+        let b4: f32 = ONE / (ONE + g)
+        let d1: f32 = g
+        let d2: f32 = HALF * g
+        let d3: f32 = HALF * g
+        # feedback sums S4 .. S1 of the previous states
+        let ss4: f32 = l4 * b4
+        let ss3: f32 = (ss4 * d3 + l3) * b3
+        let ss2: f32 = (ss3 * d2 + l2) * b2
+        let ss1: f32 = (ss2 * d1 + l1) * b1
+        # (the library uses SG3 for the S2 term, kept as is)
+        let u: f32 = x - ss4 * k - ss3 * sg3 * k - ss2 * sg3 * k - ss1 * sg1 * k
+        let v1: f32 = u * alpha0 * gam1 + ss2 + ss1 * g2
+        let e1: f32 = v1 - l1
+        let lp1: f32 = e1 * alpha + l1
+        let v2: f32 = (lp1 * gam2 + ss3 + ss2 * g3) * HALF
+        let e2: f32 = v2 - l2
+        let lp2: f32 = e2 * alpha + l2
+        let v3: f32 = (lp2 * gam3 + ss4 + ss3 * g4) * HALF
+        let e3: f32 = v3 - l3
+        let lp3: f32 = e3 * alpha + l3
+        let v4: f32 = lp3 * HALF
+        let e4: f32 = v4 - l4
+        let y: f32 = e4 * alpha + l4
+        l1 = e1 * alpha * TWO + l1
+        l2 = e2 * alpha * TWO + l2
+        l3 = e3 * alpha * TWO + l3
+        l4 = e4 * alpha * TWO + l4
+        o1[i] = y
+        o2[i] = y
+    }
+    s.ph = lph
+    s.phs = lphs
+    s.n_e = le
+    s.n_xp = lxp
+    s.s1 = l1
+    s.s2 = l2
+    s.s3 = l3
+    s.s4 = l4
+}

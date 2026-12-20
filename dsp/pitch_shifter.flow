@@ -1,0 +1,90 @@
+# pitch_shifter: ef.transpose(window, xfade, shift) of Faust's misceffects.lib (shift at 5 semitones).
+# A phasor d runs through [0, window) (fmod); two taps of a linearly interpolated delay line, at d and
+# d + window, are crossfaded by min(d / xfade, 1). Flow port, after the C++ port: the derived values are
+# computed in dsp_prepare, the write position and the phasor are loaded into locals for the block.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+    function fmodf(x: f32, y: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const MINUS_ONE: f32 = -1.0
+const SEMITONE: f32 = 0.083333336
+const TAP_MAX: f32 = 65537.0
+const ITAP_MAX: i32 = 65537
+const MASK: i32 = 32767
+
+struct Dsp {
+    window: f32                 # parameters
+    xfade: f32
+    shift: f32
+    step: f32                   # derived
+    ix: f32
+    omw: f32
+    buf: array<f32, 32768>      # de.fdelay line (d + window < 20001)
+    iota: i32
+    d: f32                      # read position, in [0, window)
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.step = s.window + (ONE - powf(TWO, SEMITONE * s.shift))
+    s.ix = ONE / s.xfade
+    s.omw = ONE - s.window
+}
+
+# std::min(65537.0f, std::max(-1.0f, v)) converted to int: the integer part of a tap position
+function tap_int(v: f32) -> i32 {
+    let a: f32 = if MINUS_ONE < v { v } else { MINUS_ONE }
+    let b: f32 = if a < TAP_MAX { a } else { TAP_MAX }
+    return b as i32
+}
+
+# std::min(65537, std::max(0, k))
+function tap_clamp(k: i32) -> i32 {
+    let a: i32 = if 0 < k { k } else { 0 }
+    return if a < ITAP_MAX { a } else { ITAP_MAX }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.window = 1000.0
+    s.xfade = 10.0
+    s.shift = 5.0
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x: ptr<f32> = ins[0]
+    let y: ptr<f32> = outs[0]
+    let mut w: i32 = s.iota
+    let mut dd: f32 = s.d
+    let st: f32 = s.step
+    let ixv: f32 = s.ix
+    let om: f32 = s.omw
+    let win: f32 = s.window
+    for i in 0 to n step 1 {
+        s.buf[w] = x[i]
+        dd = fmodf(st + dd, win)
+        let i1: i32 = tap_int(dd)
+        let f1: f32 = floorf(dd)
+        let xd: f32 = ixv * dd
+        let xf: f32 = if ONE < xd { ONE } else { xd }
+        let d2: f32 = win + dd
+        let i2: i32 = tap_int(d2)
+        let f2: f32 = floorf(d2)
+        let a0: f32 = s.buf[(w - tap_clamp(i1)) & MASK]
+        let a1: f32 = s.buf[(w - tap_clamp(i1 + 1)) & MASK]
+        let b0: f32 = s.buf[(w - tap_clamp(i2)) & MASK]
+        let b1: f32 = s.buf[(w - tap_clamp(i2 + 1)) & MASK]
+        y[i] = (a0 * (ONE - dd + f1) + (dd - f1) * a1) * xf
+             + (b0 * (om - dd + f2) + (win - f2 + dd) * b1) * (ONE - xf)
+        w = (w + 1) & MASK
+    }
+    s.iota = w
+    s.d = dd
+}

@@ -1,0 +1,204 @@
+# karplus: pm.ks_ui_MIDI of Faust's physmodels.lib, gate held at 1 (plucked once at the first sample):
+# a waveguide of two de.fdelay4 Lagrange-interpolated delay lines, rigid termination on one side and the
+# averaging reflection filter scaled by the damping on the other. Flow port, after the C++ port: the derived
+# values are computed in dsp_prepare, the state is loaded into locals for the block and stored back at its end.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 2
+
+const MASK: i32 = 2047
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const FOUR: f32 = 4.0
+const MINUS_ONE: f32 = -1.0
+const MINUS_TWO: f32 = -2.0
+const MINUS_THREE: f32 = -3.0
+const MINUS_FOUR: f32 = -4.0
+const HALF: f32 = 0.5
+const QUARTER: f32 = 0.25
+const SPEED_OF_SOUND: f32 = 340.0
+const SEMITONE: f32 = 0.083333336
+const HALF_L2S: f32 = 0.0014705883          # SR / (2 * pm.speedOfSound): half of pm.l2s
+const LOOP_M: f32 = 2210.0                  # 6.5 samples of loop delay, in meters
+const MAX_L2S: f32 = 0.00882353             # l2s(pm.maxLength)
+const SMOO_HZ: f32 = 44.1
+const HOLD: f32 = 0.999
+const FRAC_OFS: f32 = 1.499995
+const REFL_DRY: f32 = 0.8
+const REFL_DAMP: f32 = 0.2
+const LAG24: f32 = 0.041666668              # 1/24
+const LAG6: f32 = 0.16666667                # 1/6
+
+struct Dsp {
+    freq: f32               # parameters
+    bend: f32
+    gain: f32
+    sustain: f32
+    damping: f32
+    gate: f32
+    len: f32                # derived (control rate)
+    ratio: f32
+    gt: f32
+    damp_c: f32
+    c1: f32                 # sample-rate constants
+    c2: f32
+    c4: f32
+    smoo: f32
+    nmax: i32               # int(c4): the integer taps clamped by c4
+    bend_e: f32             # si.smooth states (error form)
+    bend_xp: f32
+    damp_e: f32
+    damp_xp: f32
+    gate_prev: f32
+    to_end: array<f32, 2048>        # wave going to the reflection filter
+    to_start: array<f32, 2048>      # wave coming back from it
+    w: i32                  # write position of both lines
+    r2: f32                 # toEnd output, one sample late
+    r3a: f32                # excitation + r2, one and two samples late
+    r3b: f32
+    r4a: f32                # toStart output, one and two samples late
+    r4b: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    s.len = SPEED_OF_SOUND / s.freq                 # pm.f2l
+    s.ratio = powf(TWO, SEMITONE * s.bend)
+    let gs: f32 = s.gate + s.sustain
+    s.gt = if gs < ONE { gs } else { ONE }
+    s.damp_c = ONE - s.damping
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 440.0
+    s.bend = 0.0
+    s.gain = 0.800000012
+    s.sustain = 0.0
+    s.damping = 0.00999999978
+    s.gate = 1.0
+    s.c1 = HALF_L2S * sample_rate
+    s.c2 = LOOP_M / sample_rate
+    s.c4 = MAX_L2S * sample_rate + FOUR             # the de.fdelay4 bound: l2s(pm.maxLength) + 4
+    s.smoo = ONE - SMOO_HZ / sample_rate            # si.smoo
+    s.nmax = s.c4 as i32
+    update(s)
+}
+
+# 1 + std::min(nm, std::max(0, k)): the delay of one de.fdelay4 tap
+function tap(nm: i32, k: i32) -> i32 {
+    let a: i32 = if 0 < k { k } else { 0 }
+    return 1 + (if a < nm { a } else { nm })
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let o1: ptr<f32> = outs[0]
+    let o2: ptr<f32> = outs[1]
+    let rt: f32 = s.ratio
+    let g: f32 = s.gt
+    let dc: f32 = s.damp_c
+    let dv: f32 = s.damping
+    let gn: f32 = s.gain
+    let l: f32 = s.len
+    let cc1: f32 = s.c1
+    let cc2: f32 = s.c2
+    let cc4: f32 = s.c4
+    let sm: f32 = s.smoo
+    let nm: i32 = s.nmax
+    let mut be: f32 = s.bend_e
+    let mut bxp: f32 = s.bend_xp
+    let mut de: f32 = s.damp_e
+    let mut dxp: f32 = s.damp_xp
+    let mut gp: f32 = s.gate_prev
+    let mut lr2: f32 = s.r2
+    let mut l3a: f32 = s.r3a
+    let mut l3b: f32 = s.r3b
+    let mut l4a: f32 = s.r4a
+    let mut l4b: f32 = s.r4b
+    let mut lw: i32 = s.w
+    let te: ptr<f32> = &s.to_end[0]
+    let ts: ptr<f32> = &s.to_start[0]
+    for i in 0 to n step 1 {
+        lw = (lw + 1) & MASK
+        # pitch bend (si.polySmooth)
+        let mut hold: f32 = 0.0
+        if g == gp or g == 0.0 {
+            hold = HOLD
+        }
+        be = hold * (be + (bxp - rt))
+        bxp = rt
+        let bend_ratio: f32 = rt + be
+        # delay of each line, de.fdelay4 fractional part and Lagrange products
+        let d: f32 = cc1 * (l / bend_ratio - cc2)
+        let dmo: f32 = d - FRAC_OFS
+        let fl: f32 = floorf(dmo)
+        let t3: f32 = d - fl
+        let t4: f32 = MINUS_ONE - fl + d
+        let t5: f32 = t3 * t4
+        let t6: f32 = MINUS_TWO - fl + d
+        let t7: f32 = t5 * t6
+        let t8: f32 = MINUS_THREE - fl + d
+        let t9: f32 = t7 * t8
+        # excitation: pm.impulseExcitation(gate) * gain
+        let dg: f32 = g - gp
+        gp = g
+        let mut exc: f32 = 0.0
+        if dg > 0.0 {
+            exc = gn * dg
+        }
+        # reflection: pm.ksReflexionFilter * ((1 - damping) * 0.2 + 0.8)
+        de = sm * (de + (dxp - dv))
+        dxp = dv
+        let t12: f32 = HALF * (l4a + l4b) * (REFL_DRY + REFL_DAMP * (dc - de))
+        te[lw] = t12
+        let t13: f32 = MINUS_FOUR - fl + d
+        let dl: f32 = if MINUS_FOUR < dmo { dmo } else { MINUS_FOUR }
+        let id: i32 = (if dl < cc4 { dl } else { cc4 }) as i32
+        let k0: i32 = tap(nm, id)
+        let k1: i32 = tap(nm, id + 1)
+        let k2: i32 = tap(nm, id + 2)
+        let k3: i32 = tap(nm, id + 3)
+        let k4: i32 = tap(nm, id + 4)
+        let x0: f32 = te[(lw - k0) & MASK]
+        let x1: f32 = te[(lw - k1) & MASK]
+        let x2: f32 = te[(lw - k2) & MASK]
+        let x3: f32 = te[(lw - k3) & MASK]
+        let x4: f32 = te[(lw - k4) & MASK]
+        let r2n: f32 = t13 * (t8 * (t6 * (LAG24 * x0 * t4 - LAG6 * t3 * x1) + QUARTER * t5 * x2)
+                              - LAG6 * t7 * x3)
+                       + LAG24 * t9 * x4
+        # rigid termination: the excitation enters both directions
+        let r3n: f32 = exc + lr2
+        ts[lw] = exc + l3b
+        let y0: f32 = ts[(lw - k0) & MASK]
+        let y1: f32 = ts[(lw - k1) & MASK]
+        let y2: f32 = ts[(lw - k2) & MASK]
+        let y3: f32 = ts[(lw - k3) & MASK]
+        let y4: f32 = ts[(lw - k4) & MASK]
+        let t21: f32 = t13 * (t8 * (t6 * (LAG24 * t4 * y0 - LAG6 * t3 * y1) + QUARTER * t5 * y2)
+                              - LAG6 * t7 * y3)
+        let t22: f32 = LAG24 * t9 * y4
+        let o: f32 = t22 + t12 + t21
+        o1[i] = o
+        o2[i] = o
+        lr2 = r2n
+        l3b = l3a
+        l3a = r3n
+        l4b = l4a
+        l4a = t21 + t22
+    }
+    s.bend_e = be
+    s.bend_xp = bxp
+    s.damp_e = de
+    s.damp_xp = dxp
+    s.gate_prev = gp
+    s.r2 = lr2
+    s.r3a = l3a
+    s.r3b = l3b
+    s.r4a = l4a
+    s.r4b = l4b
+    s.w = lw
+}

@@ -1,0 +1,78 @@
+# distortion: dm.cubicnl_demo without the bypass (ef.cubicnl_nodc with si.smoo on drive and offset):
+# pregain 10^(2*drive), offset, clip to [-1, 1], cubic soft clipper x - x^3/3, then fi.dcblocker.
+# Flow port, after the C++ port: sample-rate constants in dsp_prepare, the state loaded into locals for the
+# block and stored back at its end; std::min / std::max written as the same comparisons.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+
+const BIG: f32 = 3.4028235e38       # ma.MAX
+const ONE: f32 = 1.0
+const MINUS_ONE: f32 = -1.0
+const TWO: f32 = 2.0
+const TEN: f32 = 10.0
+const THIRD: f32 = 0.33333334
+
+struct Dsp {
+    drive: f32          # parameters
+    offset: f32
+    p_smoo: f32         # derived (sample-rate constants)
+    p_dc: f32
+    drive_prev: f32     # state
+    drive_err: f32
+    offset_prev: f32
+    offset_err: f32
+    x_prev: f32
+    y: f32
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    let k441: f32 = 44.1
+    let k44100: f32 = 44100.0
+    let p995: f32 = 0.995
+    s.drive = 0.0
+    s.offset = 0.0
+    s.p_smoo = ONE - k441 / sample_rate              # si.smoo pole
+    s.p_dc = powf(p995, k44100 / sample_rate)        # fi.dcblocker pole
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let x0: ptr<f32> = ins[0]
+    let o: ptr<f32> = outs[0]
+    let d: f32 = s.drive
+    let off: f32 = s.offset
+    let ps: f32 = s.p_smoo
+    let pd: f32 = s.p_dc
+    let mut dp: f32 = s.drive_prev
+    let mut de: f32 = s.drive_err
+    let mut op: f32 = s.offset_prev
+    let mut oe: f32 = s.offset_err
+    let mut xp: f32 = s.x_prev
+    let mut yy: f32 = s.y
+    for i in 0 to n step 1 {
+        # si.smooth: y = x + e, e = pole * (e + x[n-1] - x); min(ma.MAX) is Faust's no-op
+        let dd: f32 = dp - d
+        de = ps * ((if dd < BIG { dd } else { BIG }) + de)
+        dp = d
+        let od: f32 = op - off
+        oe = ps * ((if od < BIG { od } else { BIG }) + oe)
+        op = off
+        let v: f32 = off + x0[i] * powf(TEN, TWO * (d + de)) + oe
+        let lo: f32 = if v < ONE { v } else { ONE }
+        let x: f32 = if MINUS_ONE < lo { lo } else { MINUS_ONE }
+        let c: f32 = x * (ONE - THIRD * (x * x))
+        yy = pd * yy + c - xp
+        xp = c
+        o[i] = yy
+    }
+    s.drive_prev = dp
+    s.drive_err = de
+    s.offset_prev = op
+    s.offset_err = oe
+    s.x_prev = xp
+    s.y = yy
+}

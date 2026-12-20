@@ -1,11 +1,13 @@
 build/
 __pycache__/
 .DS_Store
-# generated: tools/build-faust-cert.sh and tools/make-sr48.sh
+# generated: tools/build-faust-cert.sh, tools/make-sr48.sh and tools/build-flow.sh
 tools/faust-cert4
 tools/faust-cert7
 tools/faust-cert7-*
 tools/faust-ref
+tools/flowc
+tools/flowc.version
 sr48/
 results/run_all.log
 results/autotune_new.log

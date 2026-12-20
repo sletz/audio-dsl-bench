@@ -1,0 +1,103 @@
+# compressor: dm.compressor_demo (co.compressor_stereo with makeup gain). Detector |x| + |y| through an
+# attack/release one-pole, in dB, gain computer, knee smoother (si.smooth, pole tau2pole(att/2)), linear.
+# Flow port, after the C++ port: the derived coefficients are computed in dsp_prepare, the state is loaded
+# into locals for the block and stored back at its end.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+    function expf(x: f32) -> f32
+    function logf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 2
+
+const ONE: f32 = 1.0
+const MINUS_ONE: f32 = -1.0
+const HALF: f32 = 0.5
+const TEN: f32 = 10.0
+const TWENTY: f32 = 20.0
+const DB_SCALE: f32 = 0.05
+const MS: f32 = 0.001
+const EPSILON: f32 = 0.0000001192092896     # ma.EPSILON
+const FMIN: f32 = 1.175494351e-38           # ma.MIN
+const FMAX: f32 = 3.4028235e38              # ma.MAX
+const INV_LN10: f32 = 0.4342944819
+
+struct Dsp {
+    ratio: f32              # parameters
+    threshold: f32
+    attack: f32
+    release: f32
+    makeupgain: f32
+    sample_rate: f32        # derived
+    mgain: f32
+    slope: f32
+    pole_att: f32
+    pole_rel: f32
+    pole_knee: f32
+    env: f32                # state
+    gdb_prev: f32
+    err: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let t: f32 = ONE / s.sample_rate
+    s.mgain = powf(TEN, DB_SCALE * s.makeupgain)                                      # ba.db2linear
+    s.slope = ONE / (if EPSILON < s.ratio { s.ratio } else { EPSILON }) + MINUS_ONE    # 1/max(ma.EPSILON, ratio) - 1
+    let ma: f32 = MS * s.attack
+    let att: f32 = if t < ma { ma } else { t }
+    let mr: f32 = MS * s.release
+    let rel: f32 = if t < mr { mr } else { t }
+    s.pole_att = expf(-(t / att))                                                     # ba.tau2pole(att)
+    s.pole_rel = expf(-(t / rel))
+    s.pole_knee = expf(-(t / (HALF * att)))                                           # ba.tau2pole(att/2)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.ratio = 5.0
+    s.threshold = -30.0
+    s.attack = 50.0
+    s.release = 500.0
+    s.makeupgain = 12.0
+    s.sample_rate = sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let xa: ptr<f32> = ins[0]
+    let xb: ptr<f32> = ins[1]
+    let ya: ptr<f32> = outs[0]
+    let yb: ptr<f32> = outs[1]
+    let mut e: f32 = s.env
+    let mut gp: f32 = s.gdb_prev
+    let mut er: f32 = s.err
+    let pa: f32 = s.pole_att
+    let pr: f32 = s.pole_rel
+    let pk: f32 = s.pole_knee
+    let sl: f32 = s.slope
+    let th: f32 = s.threshold
+    let mg: f32 = s.mgain
+    let zero: f32 = 0.0
+    for i in 0 to n step 1 {
+        let x1: f32 = xa[i]
+        let x2: f32 = xb[i]
+        let x: f32 = fabsf(fabsf(x1) + fabsf(x2))
+        let c: f32 = if x > e { pa } else { pr }
+        e = x * (ONE - c) + e * c
+        # ba.linear2db: 20*log10(max(ma.MIN, env)), log10 written log * 1/ln(10)
+        let le: f32 = if FMIN < e { e } else { FMIN }
+        let v: f32 = TWENTY * (logf(le) * INV_LN10) - th
+        let gdb: f32 = sl * (if v < zero { zero } else { v })
+        let dg: f32 = gp - gdb
+        er = pk * (er + (if dg < FMAX { dg } else { FMAX }))
+        gp = gdb
+        let g: f32 = powf(TEN, DB_SCALE * (gdb + er))
+        ya[i] = mg * x1 * g
+        yb[i] = mg * x2 * g
+    }
+    s.env = e
+    s.gdb_prev = gp
+    s.err = er
+}
