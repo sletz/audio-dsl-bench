@@ -1,0 +1,19 @@
+fcautotool: faust = /Users/letz/Developpements/audio-dsl-bench/tools/faust-cert.sh
+fcautotool: c++ = /usr/bin/clang++ (Apple clang version 21.0.0 (clang-2100.5.3.3)) -O3 -ffast-math -fbracket-depth=1024 -mcpu=native
+fcautotool: timed in single precision  (--double to elect for a double build)
+fcautotool: jury = 19/28 candidates supported: ['al', 'cs2', 'cs2b', 'df', 'fu', 'gq', 'gqlz', 'gqsn', 'h2', 'h32', 'lb', 'ls', 'lz', 'lzh', 'rp', 'sn', 't1fu', 't4', 't4fu']
+fcautotool: shortlist by signature: 9/19 of the supported jury (--full races them all): ['df', 'lb', 'fu', 'al', 't4fu', 'h2', 'rp', 'cs2', 'cs2b']
+  al         5.8850 ns  (-lang ocpp -ss 8)
+  rp        10.6940 ns  (-lang ocpp -rp)
+  df        10.8770 ns  (-lang ocpp)
+  h2        10.9300 ns  (-lang ocpp -ss 9 -ls-R 2 -ls-U 4)
+  t4fu      11.0890 ns  (-lang ocpp -temp 4 -ls-fuse -ls-sched model)
+  fu        11.1110 ns  (-lang ocpp -ls-fuse -ls-sched model)
+  cs2b      11.2000 ns  (-lang ocpp -ss 12 -ls-R 32 -ls-U 8)
+  lb        11.4790 ns  (-lang ocpp -lsum)
+  cs2       12.4270 ns  (-lang ocpp -ss 11 -ls-R 32 -ls-U 4)
+  cppmcd0   15.5140 ns  (-lang cpp -mcd 0)
+  cppvec    21.5110 ns  (-lang cpp -vec)
+  cpp       21.9650 ns  (-lang cpp)
+  -- 12 timed of 12 raced (0 build failures, 0 without a timing)
+fcautotool: winner al (5.8850 ns/frame, single precision) -- -lang ocpp -ss 8  [28.9 s]
