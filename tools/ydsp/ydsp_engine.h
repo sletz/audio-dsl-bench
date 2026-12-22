@@ -9,6 +9,9 @@ void ydsp_reset (void* engine);
 // in/out: at least numInputs/numOutputs channel pointers of numSamples floats
 void ydsp_process (void* engine, float* const* in, float* const* out, int numSamples);
 void ydsp_destroy (void* engine);
+// the slot of the float parameter `name` (-1 when there is none), and its value from the next process() on
+int ydsp_param (void* engine, const char* name);
+void ydsp_set (void* engine, int slot, float value);
 #ifdef __cplusplus
 }
 #endif

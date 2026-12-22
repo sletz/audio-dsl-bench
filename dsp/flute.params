@@ -1,0 +1,13 @@
+# The controls moved by the parameter-motion pass (BENCH_MOTION), one per line; the line number is the index
+# of the set entry points of the C++ and Flow ports. key: the Cmajor and YDSP input endpoint; faust: the address
+# of the control (MapUI); onda: the parameter, or an element of an array parameter; cxx and flow: the assignment
+# on the port (p, s); update: 1 when the port's update() must follow (once per block, after every assignment).
+# key	faust	onda	cxx	flow	update
+breathCutoff	/flute/breathCutoff	breathCutoff	p->breathCutoff = v	s.breath_cutoff = v	1
+breathGain	/flute/breathGain	breathGain	p->breathGain = v	s.breath_gain = v	1
+mouthPosition	/flute/mouthPosition	mouthPosition	p->mouthPosition = v	s.mouth_position = v	1
+outGain	/flute/outGain	outGain	p->outGain = v	s.out_gain = v	0
+pressure	/flute/pressure	pressure	p->pressure = v	s.pressure = v	0
+tubeLength	/flute/tubeLength	tubeLength	p->tubeLength = v	s.tube_length = v	0
+vibratoFreq	/flute/vibratoFreq	vibratoFreq	p->vibratoFreq = v	s.vibrato_freq = v	1
+vibratoGain	/flute/vibratoGain	vibratoGain	p->vibratoGain = v	s.vibrato_gain = v	1

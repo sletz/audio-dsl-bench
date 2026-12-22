@@ -1,0 +1,11 @@
+# The controls moved by the parameter-motion pass (BENCH_MOTION), one per line; the line number is the index
+# of the set entry points of the C++ and Flow ports. key: the Cmajor and YDSP input endpoint; faust: the address
+# of the control (MapUI); onda: the parameter, or an element of an array parameter; cxx and flow: the assignment
+# on the port (p, s); update: 1 when the port's update() must follow (once per block, after every assignment).
+# strikePosition, an integer entry (0 to 6, step 1), is left out: 5 % of its range rounds to 0, so that the
+# trajectory never moves it.
+# key	faust	onda	cxx	flow	update
+gain	/frenchbell_x/gain	gain	-	-	-
+gate	/frenchbell_x/gate	gate	-	-	-
+strikeCutOff	/frenchbell_x/strikeCutOff	strikeCutOff	-	-	-
+strikeSharpness	/frenchbell_x/strikeSharpness	strikeSharpness	-	-	-

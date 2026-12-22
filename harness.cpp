@@ -8,6 +8,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
+#include <map>
 #include <memory>
 #include <new>
 #include <string>
@@ -23,6 +25,7 @@
 
 #include <faust/dsp/dsp.h>
 #include <faust/dsp/llvm-dsp.h>
+#include <faust/gui/PathBuilder.h>
 #include <faust/gui/UI.h>
 #include <faust/gui/meta.h>
 
@@ -70,7 +73,11 @@ static dsp* make_cmaj_jit(int opt) {
     if (!*CMAJ_SRC) return nullptr;
     int nin = 0, nout = 0;
     void* e = cmajjit_create(CMAJ_SRC, opt, SR, BS, &nin, &nout);
-    return e ? new c_api_dsp(e, nin, nout, cmajjit_reset, cmajjit_process, cmajjit_destroy) : nullptr;
+    if (!e) return nullptr;
+    auto* d = new c_api_dsp(e, nin, nout, cmajjit_reset, cmajjit_process, cmajjit_destroy);
+    d->fParam = cmajjit_param;
+    d->fSet = cmajjit_set;
+    return d;
 }
 #endif
 
@@ -78,7 +85,11 @@ static dsp* make_ydsp(int fastMath) {
     if (!*YDSP_SRC) return nullptr;
     int nin = 0, nout = 0;
     void* e = ydsp_create(YDSP_SRC, fastMath, SR, BS, &nin, &nout);
-    return e ? new c_api_dsp(e, nin, nout, ydsp_reset, ydsp_process, ydsp_destroy) : nullptr;
+    if (!e) return nullptr;
+    auto* d = new c_api_dsp(e, nin, nout, ydsp_reset, ydsp_process, ydsp_destroy);
+    d->fParam = ydsp_param;
+    d->fSet = ydsp_set;
+    return d;
 }
 
 struct InputPorts {
@@ -92,14 +103,18 @@ struct OutputPorts {
 };
 
 // Parameters in motion (BENCH_MOTION). Without it, the controls keep their default values, as in the two
-// main passes. With it, only the Faust engines run (the other ports have no common parameter interface yet),
-// plus ocpp-nost, and every slider and numerical entry follows the same trajectory in every engine:
+// main passes. With it, every engine runs, plus ocpp-nost, and the controls of dsp/NAME.params (the sliders and
+// numerical entries of the Faust program) follow the same trajectory in every engine:
 //   static  nothing moves (the best case of the settled regime and of the call memo);
 //   steps   each control is moved by 5 % of its range for STEP_T blocks, then back, every 2 STEP_T blocks;
 //   moving  each control follows a raised cosine of the same amplitude and period MOVE_P blocks, updated
 //           before every block: the smoothers never settle.
 // Buttons and check boxes stay at their default value. The trajectory is a function of the number of blocks
-// computed since init(), so that every engine sees the same values at the same block.
+// computed since init(), so that every engine sees the same values at the same block. Before each block, an
+// engine receives the controls whose value changed since the last block, as a host sends them: the Faust
+// engines in their zones, onda in its parameter block, Cmajor as input events, YDSP as parameters, the C++ and
+// Flow ports through assignments generated from the .params file, then one call of their update() when a
+// control needs it. These calls are inside the timed region: they are the control-rate work of each engine.
 enum class Motion { none, fixed, steps, moving };
 static Motion motion = Motion::none;
 static const long STEP_T = 188;  // 188 blocks of 256 samples at 48 kHz: 1.003 s
@@ -113,47 +128,72 @@ static double motion_fraction(long block) {  // 0 at the default value, 1 at the
     }
 }
 
-// The sliders and numerical entries of a dsp, with their default value and range.
-struct ControlsUI : UI {
-    struct Control { FAUSTFLOAT* zone; double init, lo, hi, step; };
-    std::vector<Control> controls;
-    void add(FAUSTFLOAT* z, FAUSTFLOAT init, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT step) {
-        if (hi > lo) controls.push_back({z, init, lo, hi, step});
+// A control of dsp/NAME.params, with the default value and range of the Faust slider at its address.
+struct Control {
+    std::string key, faust, onda;
+    double init = 0, lo = 0, hi = 0, step = 0;
+    // the value at `block`: default + f * delta, delta = 5 % of the range towards the side that has room,
+    // rounded to the step of the control
+    float value(long block) const {
+        double f = motion_fraction(block);
+        double delta = 0.05 * (hi - lo);
+        if (init + delta > hi) delta = -delta;
+        double v = init + f * delta;
+        if (step > 0) v = lo + std::round((v - lo) / step) * step;
+        return float(std::min(hi, std::max(lo, v)));
     }
-    void openTabBox(const char*) override {}
-    void openHorizontalBox(const char*) override {}
-    void openVerticalBox(const char*) override {}
-    void closeBox() override {}
+};
+static std::vector<Control> controls;  // read by main() with BENCH_MOTION
+
+// The sliders and numerical entries of a Faust dsp by address (the address of MapUI and of the JSON UI).
+struct ControlsUI : UI, PathBuilder {
+    struct Slider { FAUSTFLOAT* zone; double init, lo, hi, step; };
+    std::map<std::string, Slider> sliders;
+    void add(const char* label, FAUSTFLOAT* z, FAUSTFLOAT init, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT step) {
+        if (hi > lo) sliders[buildPath(label)] = {z, init, lo, hi, step};
+    }
+    void openTabBox(const char* l) override { pushLabel(l); }
+    void openHorizontalBox(const char* l) override { pushLabel(l); }
+    void openVerticalBox(const char* l) override { pushLabel(l); }
+    void closeBox() override { popLabel(); }
     void addButton(const char*, FAUSTFLOAT*) override {}
     void addCheckButton(const char*, FAUSTFLOAT*) override {}
-    void addVerticalSlider(const char*, FAUSTFLOAT* z, FAUSTFLOAT i, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT st) override { add(z, i, lo, hi, st); }
-    void addHorizontalSlider(const char*, FAUSTFLOAT* z, FAUSTFLOAT i, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT st) override { add(z, i, lo, hi, st); }
-    void addNumEntry(const char*, FAUSTFLOAT* z, FAUSTFLOAT i, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT st) override { add(z, i, lo, hi, st); }
+    void addVerticalSlider(const char* l, FAUSTFLOAT* z, FAUSTFLOAT i, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT st) override { add(l, z, i, lo, hi, st); }
+    void addHorizontalSlider(const char* l, FAUSTFLOAT* z, FAUSTFLOAT i, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT st) override { add(l, z, i, lo, hi, st); }
+    void addNumEntry(const char* l, FAUSTFLOAT* z, FAUSTFLOAT i, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT st) override { add(l, z, i, lo, hi, st); }
     void addHorizontalBargraph(const char*, FAUSTFLOAT*, FAUSTFLOAT, FAUSTFLOAT) override {}
     void addVerticalBargraph(const char*, FAUSTFLOAT*, FAUSTFLOAT, FAUSTFLOAT) override {}
     void addSoundfile(const char*, const char*, Soundfile**) override {}
-    // the value of every control at `block`: default + f * delta, delta = 5 % of the range towards the side
-    // that has room, rounded to the step of the control
-    void move(long block) {
-        double f = motion_fraction(block);
-        for (auto& c : controls) {
-            double delta = 0.05 * (c.hi - c.lo);
-            if (c.init + delta > c.hi) delta = -delta;
-            double v = c.init + f * delta;
-            if (c.step > 0) v = c.lo + std::round((v - c.lo) / c.step) * c.step;
-            *c.zone = FAUSTFLOAT(std::min(c.hi, std::max(c.lo, v)));
-        }
-    }
 };
 
 struct Engine {
     std::string name;
-    long block = 0;  // blocks computed since init(): the time of the parameter trajectory
+    long block = 0;          // blocks computed since init(): the time of the parameter trajectory
+    std::vector<float> sent;  // the value of each control sent since init() (NaN: none)
     virtual ~Engine() {}
     virtual void init() = 0;
     virtual void compute(InputPorts& in, OutputPorts& out) = 0;
-    virtual void move(long) {}
-    virtual size_t controls() const { return 0; }
+    // with BENCH_MOTION: resolves the controls (false when the engine cannot set them), sets control i
+    // (returns whether commit() must follow), and applies the controls set before a block
+    virtual bool bind() { return controls.empty(); }
+    virtual bool set(int, float) { return false; }
+    virtual void commit() {}
+    void restart() {
+        init();
+        block = 0;
+        sent.assign(controls.size(), NAN);
+    }
+    void move(long b) {
+        bool pending = false;
+        for (size_t i = 0; i < controls.size(); i++) {
+            float v = controls[i].value(b);
+            if (v != sent[i]) {
+                sent[i] = v;
+                pending |= set((int)i, v);
+            }
+        }
+        if (pending) commit();
+    }
 };
 
 struct AlignedDelete {
@@ -173,16 +213,18 @@ struct OndaEngine : Engine {
     onda_processor_process_fn process_block;
     AlignedStorage state;
     AlignedStorage params;
+    std::vector<unsigned char> defaults;
+    std::vector<long> offsets;  // of the controls in the parameter block
     OndaEngine(const char* n, onda_processor_init_fn i, onda_processor_process_fn p,
                size_t state_bytes, size_t state_alignment, size_t param_alignment,
                const unsigned char* defaults, size_t param_bytes)
         : init_processor(i), process_block(p), state(allocate_storage(state_bytes, state_alignment)),
           params(allocate_storage(param_bytes, param_alignment)) {
         name = n;
-        if (params) memcpy(params.get(), defaults, param_bytes);
+        this->defaults.assign(defaults, defaults + param_bytes);
     }
     void init() override {
-        block = 0;
+        if (params) memcpy(params.get(), defaults.data(), defaults.size());
         uint32_t status = init_processor(params.get(), state.get(), ONDA_PROCESSOR_INIT_FULL,
                                          nullptr, nullptr, nullptr, nullptr, nullptr);
         if (status != ONDA_PROCESSOR_EXECUTION_OK) {
@@ -191,6 +233,11 @@ struct OndaEngine : Engine {
         }
     }
     void compute(InputPorts& in, OutputPorts& out) override;
+    bool bind() override;  // after onda_param_offsets (onda_meta.h, or engines.inc on Linux)
+    bool set(int i, float v) override {
+        memcpy(static_cast<unsigned char*>(params.get()) + offsets[(size_t)i], &v, sizeof v);
+        return false;
+    }
 };
 
 // Placement of the C++ classes generated by Faust (build.sh: new (bench_place(sizeof(C))) C()). The time of an
@@ -227,22 +274,59 @@ static void release(dsp* p) {  // generated classes derive from dsp alone: the o
     free(b);
 }
 
+// A Faust dsp, or another engine behind the dsp interface (ext_dsp.h), which sets its controls itself.
 struct FaustEngine : Engine {
     std::unique_ptr<dsp, void (*)(dsp*)> d;
+    ext_dsp* ext;
     ControlsUI ui;
-    FaustEngine(const char* n, dsp* p) : d(p, release) {
-        name = n;
-        if (motion != Motion::none) d->buildUserInterface(&ui);
+    std::vector<FAUSTFLOAT*> zones;
+    // the engines of ext_dsp.h are told by their name (libfaust's LLVM dsp has no RTTI: no dynamic_cast)
+    static bool is_ext(const std::string& n) {
+        for (const char* p : {"cmaj-", "cxx", "flow", "ydsp"})
+            if (n.compare(0, strlen(p), p) == 0) return true;
+        return false;
     }
-    void init() override { d->init(SR); block = 0; }
+    FaustEngine(const char* n, dsp* p) : d(p, release), ext(is_ext(n) ? static_cast<ext_dsp*>(p) : nullptr) {
+        name = n;
+        if (!ext) d->buildUserInterface(&ui);
+    }
+    void init() override { d->init(SR); }
     void compute(InputPorts& in, OutputPorts& out) override { d->compute(BS, in.audio, out.audio); }
-    void move(long b) override { ui.move(b); }
-    size_t controls() const override { return ui.controls.size(); }
+    bool bind() override {
+        if (ext) {
+            std::vector<std::string> keys;
+            for (auto& c : controls) keys.push_back(c.key);
+            return ext->bindParams(keys);
+        }
+        zones.clear();
+        for (auto& c : controls) {
+            auto it = ui.sliders.find(c.faust);
+            if (it == ui.sliders.end()) { fprintf(stderr, "%s: no control %s\n", name.c_str(), c.faust.c_str()); return false; }
+            zones.push_back(it->second.zone);
+        }
+        return true;
+    }
+    bool set(int i, float v) override {
+        if (ext) return ext->setParam(i, v);
+        *zones[(size_t)i] = FAUSTFLOAT(v);
+        return false;
+    }
+    void commit() override {
+        if (ext) ext->commitParams();
+    }
 };
 
 #ifdef BENCH_GENERATED_ENGINES
 #include "engines.inc"
 #endif
+
+bool OndaEngine::bind() {
+    if ((size_t)onda_nparams != controls.size()) return false;
+    offsets.assign(onda_param_offsets, onda_param_offsets + onda_nparams);
+    for (size_t i = 0; i < offsets.size(); i++)
+        if (offsets[i] < 0) { fprintf(stderr, "%s: no f32 parameter %s\n", name.c_str(), controls[i].onda.c_str()); return false; }
+    return true;
+}
 
 void OndaEngine::compute(InputPorts& in, OutputPorts& out) {
     uint32_t status = process_block(state.get(), params.get(), input_count ? in.onda : nullptr,
@@ -293,15 +377,8 @@ int main(int argc, char** argv) {
     std::vector<FaustFactory> factories;
     std::vector<std::unique_ptr<Engine>> engines;
     // A compiler that rejected the program yields no dsp.
-    // the engines of the Faust compilers, the only ones that run with BENCH_MOTION
-    auto is_faust = [](const std::string& n) {
-        for (const char* p : {"cpp-", "ocpp", "best", "llvm"})
-            if (n.compare(0, strlen(p), p) == 0) return true;
-        return false;
-    };
     auto add_faust = [&](const char* n, dsp* p) {
         if (!p) return;
-        if (motion != Motion::none && !is_faust(n)) { release(p); return; }
         if (p->getNumInputs() != input_count || p->getNumOutputs() != output_count) {
             fprintf(stderr, "%s: %s has incompatible audio ports\n", tag, n);
             release(p);
@@ -314,12 +391,10 @@ int main(int argc, char** argv) {
 #else
     unsigned char defaults[std::max(1, ONDA_PARAM_SIZE)] = {};
     onda_write_defaults(defaults);
-    if (motion == Motion::none) {
-        engines.emplace_back(new OndaEngine("onda", onda_init_strict, onda_process_strict,
-            ONDA_STATE_SIZE, ONDA_STATE_ALIGN, ONDA_PARAM_ALIGN, defaults, ONDA_PARAM_SIZE));
-        engines.emplace_back(new OndaEngine("onda-fm", onda_init_fast, onda_process_fast,
-            ONDA_STATE_SIZE, ONDA_STATE_ALIGN, ONDA_PARAM_ALIGN, defaults, ONDA_PARAM_SIZE));
-    }
+    engines.emplace_back(new OndaEngine("onda", onda_init_strict, onda_process_strict,
+        ONDA_STATE_SIZE, ONDA_STATE_ALIGN, ONDA_PARAM_ALIGN, defaults, ONDA_PARAM_SIZE));
+    engines.emplace_back(new OndaEngine("onda-fm", onda_init_fast, onda_process_fast,
+        ONDA_STATE_SIZE, ONDA_STATE_ALIGN, ONDA_PARAM_ALIGN, defaults, ONDA_PARAM_SIZE));
     add_faust("cpp-scal", make_faust_scal_strict());
     add_faust("cpp-scal-fm", make_faust_scal_fast());
     add_faust("cpp-vec", make_faust_vec_strict());
@@ -339,10 +414,8 @@ int main(int argc, char** argv) {
     // Cmajor: C++ from `cmaj generate` (clang strict and -ffast-math), and its own LLVM JIT at -O3 and -O4 (fast math)
     add_faust("cmaj-cpp", make_cmaj_cpp_strict());
     add_faust("cmaj-cpp-fm", make_cmaj_cpp_fast());
-    if (motion == Motion::none) {
-        add_faust("cmaj-jit", make_cmaj_jit(3));
-        add_faust("cmaj-jit-fm", make_cmaj_jit(4));
-    }
+    add_faust("cmaj-jit", make_cmaj_jit(3));
+    add_faust("cmaj-jit-fm", make_cmaj_jit(4));
     // hand-written C++ (dsp/NAME.cpp), clang strict and -ffast-math
     add_faust("cxx", make_cxx_strict());
     add_faust("cxx-fm", make_cxx_fast());
@@ -351,10 +424,8 @@ int main(int argc, char** argv) {
     add_faust("flow-fm", make_flow_fast());
 #endif
     // YUP's YDSP JIT (asmjit), strict and with its default fastMath
-    if (motion == Motion::none) {
-        add_faust("ydsp", make_ydsp(0));
-        add_faust("ydsp-fm", make_ydsp(1));
-    }
+    add_faust("ydsp", make_ydsp(0));
+    add_faust("ydsp-fm", make_ydsp(1));
     const char* llvm_variants[][6] = {{"llvm-scal", "-I", FAUSTLIB, "-scal", nullptr, nullptr},
                                       {"llvm-vec", "-I", FAUSTLIB, "-vec", "-vs", "32"},
                                       // SR fixed at 48 kHz: sr48/ holds the libraries with platform.lib's SR = 48000.0
@@ -380,9 +451,37 @@ int main(int argc, char** argv) {
         add_faust(label.c_str(), registered->createDSPInstance());
     }
 
-    if (motion != Motion::none)  // the engines that add_engines (tools/linux) adds itself
-        engines.erase(std::remove_if(engines.begin(), engines.end(), [&](const auto& e) { return !is_faust(e->name); }),
-                      engines.end());
+    // The controls of the motion pass: dsp/NAME.params, their default value and range read from the sliders of
+    // cpp-scal (without the file, every slider); an engine that cannot set them all is left out.
+    if (motion != Motion::none) {
+        auto it = std::find_if(engines.begin(), engines.end(), [](const auto& e) { return e->name == "cpp-scal"; });
+        if (it == engines.end()) { fprintf(stderr, "%s: missing cpp-scal reference\n", tag); return 1; }
+        const auto& sliders = static_cast<FaustEngine&>(**it).ui.sliders;
+        std::string pf(dspfile);
+        pf = pf.substr(0, pf.rfind('.')) + ".params";
+        std::ifstream f(pf);
+        for (std::string line; std::getline(f, line);) {
+            if (line.empty() || line[0] == '#') continue;
+            std::vector<std::string> col;
+            for (size_t a = 0, b; ; a = b + 1) {
+                b = line.find('\t', a);
+                col.push_back(line.substr(a, b == std::string::npos ? b : b - a));
+                if (b == std::string::npos) break;
+            }
+            auto sl = sliders.find(col.size() > 1 ? col[1] : "");
+            if (col.size() != 6 || sl == sliders.end()) { fprintf(stderr, "%s: %s: bad line: %s\n", tag, pf.c_str(), line.c_str()); return 1; }
+            controls.push_back({col[0], col[1], col[2], sl->second.init, sl->second.lo, sl->second.hi, sl->second.step});
+        }
+        if (!f.is_open()) {  // no .params (a set of pinned ports, SOURCES=...): every slider, which only Faust can set
+            for (auto& [address, sl] : sliders) controls.push_back({address, address, "", sl.init, sl.lo, sl.hi, sl.step});
+        } else if (controls.size() != sliders.size())
+            fprintf(stderr, "%s: %zu sliders, %zu controls in %s\n", tag, sliders.size(), controls.size(), pf.c_str());
+        for (auto e = engines.begin(); e != engines.end();) {
+            if ((*e)->bind()) { ++e; continue; }
+            fprintf(stderr, "%s: %s cannot set the controls of %s, left out\n", tag, (*e)->name.c_str(), pf.c_str());
+            e = engines.erase(e);
+        }
+    }
 
     // Input: 64 blocks of deterministic white noise, cycled.
     const int NB = 64;
@@ -417,7 +516,7 @@ int main(int argc, char** argv) {
     auto render = [&](Engine& e) {
         std::vector<float> o;
         o.reserve((size_t)NCMP * BS * NCH);
-        e.init();
+        e.restart();
         for (int b = 0; b < NCMP; b++) {
             run_blocks(e, 1, b);
             for (const auto& channel : obuf) o.insert(o.end(), channel, channel + BS);
@@ -460,7 +559,7 @@ int main(int argc, char** argv) {
     }
 
     // 2. Timing: warm-up, then rounds interleaved across engines (shuffled order each round).
-    for (auto& e : engines) { e->init(); run_blocks(*e, 2000, 0); }
+    for (auto& e : engines) { e->restart(); run_blocks(*e, 2000, 0); }
     // Calibrate blocks per round against the slowest engine.
     double worst = 0;
     for (auto& e : engines) {
@@ -489,7 +588,7 @@ int main(int argc, char** argv) {
         if (!f) { fprintf(stderr, "%s: cannot write %s\n", tag, tf); return 1; }
         const int P = 2 * STEP_T, NP = 16;
         for (auto& e : engines) {
-            e->init();
+            e->restart();
             run_blocks(*e, P, 0);
             std::vector<std::vector<double>> bt(P);
             for (int k = 0; k < NP; k++)
@@ -521,7 +620,7 @@ int main(int argc, char** argv) {
         if (motion != Motion::none) {
             if (witness) printf("\t%.3g\t%.3g", witness_errors[i].max_abs, witness_errors[i].rel_rms);
             else printf("\t-\t-");
-            printf("\t%zu", engines[i]->controls());
+            printf("\t%zu", controls.size());
         }
         printf("\n");
     }

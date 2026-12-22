@@ -109,3 +109,30 @@ extern "C" void ydsp_destroy (void* e)
 {
     delete static_cast<YdspEngine*> (e);
 }
+
+// a graph parameter, else the one node parameter ("node.name") of that name
+extern "C" int ydsp_param (void* e, const char* name)
+{
+    auto& graph = *static_cast<YdspEngine*> (e)->graph;
+    int slot = graph.getParameterSlot (yup::String::fromUTF8 (name));
+    if (slot >= 0)
+        return slot;
+    const auto suffix = "." + yup::String::fromUTF8 (name);
+    for (int i = 0; i < graph.getParameterCount(); ++i)
+        if (graph.getParameterInfo (i).name.endsWith (suffix))
+        {
+            if (slot >= 0)
+            {
+                fprintf (stderr, "ydsp: several parameters %s\n", name);
+                return -1;
+            }
+            slot = i;
+        }
+    return slot;
+}
+
+extern "C" void ydsp_set (void* e, int slot, float value)
+{
+    // queued, applied at the start of the next process()
+    static_cast<YdspEngine*> (e)->graph->setParameterBySlot (slot, value);
+}

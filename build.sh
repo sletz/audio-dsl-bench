@@ -139,6 +139,9 @@ for prm in md["params"]:
         print(f"  {{ {ctype} v = ({ctype})({val}); memcpy(p + {o}, &v, sizeof v); }}")
 print("}")
 EOF
+# the controls of the parameter-motion pass (dsp/NAME.params, none when it is missing) in the Onda parameter block
+PARAMS="$DSP/$N.params"
+python3 "$HERE/tools/params_code.py" "$PARAMS" onda onda_strict.json >> onda_meta.h
 
 for mode in scal vec; do
   opt="-scal"; [ $mode = vec ] && opt="-vec -vs 32"
@@ -221,7 +224,10 @@ done
 # hand-written C++ port (dsp/NAME.cpp), compiled strict (IEEE pass: -ffp-contract=off) and with -ffast-math
 for v in strict fast; do
   if [ -f "$DSP/$N.cpp" ]; then
-    printf '#include <algorithm>\n#include <cmath>\n#include <cstdint>\n#include <cstring>\n#include "ext_dsp.h"\nnamespace cxx_%s {\n#include "%s"\n}\ndsp* make_cxx_%s() { return new cxx_dsp<cxx_%s::Dsp>(); }\n' $v "$DSP/$N.cpp" $v $v > Cxx_$v.cpp
+    { printf '#include <algorithm>\n#include <cmath>\n#include <cstdint>\n#include <cstring>\n#include "ext_dsp.h"\nnamespace cxx_%s {\n#include "%s"\n}\n' $v "$DSP/$N.cpp"
+      python3 "$HERE/tools/params_code.py" "$PARAMS" cxx cxx_$v
+      printf 'dsp* make_cxx_%s() { return new cxx_dsp<cxx_%s::Dsp>(cxx_%s_set, cxx_%s_commit, cxx_%s_nparams); }\n' $v $v $v $v $v
+    } > Cxx_$v.cpp
   else
     printf '#include <faust/dsp/dsp.h>\ndsp* make_cxx_%s() { return nullptr; }\n' $v > Cxx_$v.cpp
   fi
@@ -232,14 +238,14 @@ done
 # Flow port (dsp/NAME.flow, then tools/flow_abi.flow): flowc writes C in library mode (no runtime checks), compiled
 # strict (IEEE pass: -ffp-contract=off) and with -ffast-math. The C keeps the plain names of the Flow functions:
 # ld -r makes every hidden symbol local, then llvm-objcopy renames the five exported entry points per variant.
-FLOW_ENTRIES="dsp_new dsp_process dsp_delete dsp_num_inputs dsp_num_outputs"
+FLOW_ENTRIES="dsp_new dsp_process dsp_delete dsp_num_inputs dsp_num_outputs dsp_set_param dsp_commit dsp_num_params"
 FLOW_OBJS=""
 FLOW_OK=""
 if [ -f "$DSP/$N.flow" ]; then
   if [ ! -x "$FLOWC" ]; then
     echo "build.sh: $FLOWC missing, run tools/build-flow.sh" >&2
   else
-    cat "$DSP/$N.flow" "$HERE/tools/flow_abi.flow" > flow_port.flow
+    { cat "$DSP/$N.flow" "$HERE/tools/flow_abi.flow"; python3 "$HERE/tools/params_code.py" "$PARAMS" flow; } > flow_port.flow
     if env -u FLOWC_BUNDLE FLOWC_TYPECHECK=1 FLOWC_CHECKS=0 FLOWC_LENIENT=0 FLOWC_LIBRARY=1 \
          FLOWC_EXPORT="$(echo $FLOW_ENTRIES | tr ' ' ,)" FLOWC_IN=flow_port.flow FLOWC_OUT=flow_port.c \
          "$FLOWC" > flow_port.log 2>&1; then

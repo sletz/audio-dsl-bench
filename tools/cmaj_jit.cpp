@@ -21,6 +21,7 @@ struct CmajJit
     cmaj::Engine engine;
     cmaj::Performer performer;
     std::vector<cmaj::EndpointHandle> inputs, outputs;
+    std::vector<std::pair<std::string, cmaj::EndpointHandle>> events;  // the input event endpoints
 };
 } // namespace
 
@@ -60,6 +61,7 @@ extern "C" void* cmajjit_create (const char* path, int optLevel, double sampleRa
     }
     for (auto& e : jit->engine.getInputEndpoints())
         if (e.isStream()) jit->inputs.push_back (jit->engine.getEndpointHandle (e.endpointID.toString().c_str()));
+        else if (e.isEvent()) jit->events.emplace_back (e.endpointID.toString(), jit->engine.getEndpointHandle (e.endpointID.toString().c_str()));
     for (auto& e : jit->engine.getOutputEndpoints())
         if (e.isStream()) jit->outputs.push_back (jit->engine.getEndpointHandle (e.endpointID.toString().c_str()));
 
@@ -96,4 +98,18 @@ extern "C" void cmajjit_process (void* e, float* const* in, float* const* out, i
 extern "C" void cmajjit_destroy (void* e)
 {
     delete static_cast<CmajJit*> (e);
+}
+
+extern "C" int cmajjit_param (void* e, const char* name)
+{
+    auto& events = static_cast<CmajJit*> (e)->events;
+    for (size_t i = 0; i < events.size(); ++i)
+        if (events[i].first == name) return (int) i;
+    return -1;
+}
+
+extern "C" void cmajjit_set (void* e, int index, float value)
+{
+    auto* jit = static_cast<CmajJit*> (e);
+    jit->performer.addInputEvent (jit->events[(size_t) index].second, 0, value);
 }

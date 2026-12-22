@@ -1,0 +1,15 @@
+# The controls moved by the parameter-motion pass (BENCH_MOTION), one per line; the line number is the index
+# of the set entry points of the C++ and Flow ports. key: the Cmajor and YDSP input endpoint; faust: the address
+# of the control (MapUI); onda: the parameter, or an element of an array parameter; cxx and flow: the assignment
+# on the port (p, s); update: 1 when the port's update() must follow (once per block, after every assignment).
+# key	faust	onda	cxx	flow	update
+band1	/filter_bank/Band_1	band1	p->band[1] = v	s.band[1] = v	0
+band2	/filter_bank/Band_2	band2	p->band[2] = v	s.band[2] = v	0
+band3	/filter_bank/Band_3	band3	p->band[3] = v	s.band[3] = v	0
+band4	/filter_bank/Band_4	band4	p->band[4] = v	s.band[4] = v	0
+band5	/filter_bank/Band_5	band5	p->band[5] = v	s.band[5] = v	0
+band6	/filter_bank/Band_6	band6	p->band[6] = v	s.band[6] = v	0
+band7	/filter_bank/Band_7	band7	p->band[7] = v	s.band[7] = v	0
+band8	/filter_bank/Band_8	band8	p->band[8] = v	s.band[8] = v	0
+band9	/filter_bank/Band_9	band9	p->band[9] = v	s.band[9] = v	0
+band10	/filter_bank/Band10	band10	p->band[10] = v	s.band[10] = v	0

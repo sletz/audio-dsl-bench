@@ -211,7 +211,7 @@ for cat, progs in CATS:
         src.append(f'''<details{op}><summary><code>{n}</code> — {html.escape(lab)}</summary><div class="pair">
 {figs}</div></details>''')
 
-# parameters in motion (results/results_motion.tsv, run_all.sh pass 3): the Faust engines and ocpp-nost (cert-7
+# parameters in motion (results/results_motion.tsv, run_all.sh pass 3): every engine and ocpp-nost (cert-7
 # -lang ocpp -nost -nomc) under the static, steps and moving scenarios of harness.cpp; strict builds at -ffp-contract=off.
 # Line: scenario tag engine median min mad maxabs relrms finite refrms witness_maxabs witness_relrms controls
 MOTION, MLINE = '', ''
@@ -262,9 +262,32 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
     placed = sorted((n for n in mv if reg['static'][n] < 0.8 and reg['steps'][n] >= 0.95), key=lambda n: reg['static'][n])
     PLACED = (' With fixed controls, ocpp is slower than the witness on ' + ', '.join(f"{n} (×{reg['static'][n]:.2f}, {t('static', n, 'ocpp'):.2f} ns, against {t('steps', n, 'ocpp'):.2f} ns under steps)" for n in placed)
               + ': the same object runs at two speeds depending on its address in memory, which changes from one process to the next (see Limits).') if placed else ''
+    # the other languages: their best engine per mode against the best Faust build of the same mode and scenario
+    MS = ['cpp-scal', 'cpp-vec', 'ocpp', 'ocpp48']               # the strict Faust builds of the pass (IEEE)
+    MLANG = [('Onda', 'onda', ['onda'], ['onda-fm']), ('Cmajor', 'cmaj', ['cmaj-cpp', 'cmaj-jit'], ['cmaj-cpp-fm', 'cmaj-jit-fm']),
+             ('YDSP', 'ydsp', ['ydsp'], ['ydsp-fm']), ('C++', 'cxx', ['cxx'], ['cxx-fm']), ('Flow', 'flow', ['flow'], ['flow-fm'])]
+    has = lambda n, ks: all(any(k in M[sc][n] for k in ks) for sc in SC)
+    lt = lambda sc, n, ks: min(M[sc][n][k]['t'] for k in ks if k in M[sc][n])
+    lrows, LSUM = [], {}
+    for lang, cl, ks, kf in MLANG:
+        cells = ''
+        for keys, fa in ((ks, MS), (kf, MF)):
+            ps = [n for n in mv if has(n, keys)]
+            for sc in SC:
+                sp = [lt(sc, n, fa) / lt(sc, n, keys) for n in ps]
+                cells += rat(g(sp)) if sp else '<td>—</td>'
+                LSUM[lang, keys is kf, sc] = (g(sp), sum(x >= 1.05 for x in sp), len(sp)) if sp else None
+        ps = [n for n in mv if has(n, ks)]
+        # how far the strict engines of the language stay from the witness while the controls move
+        dev = max((M[sc][n][k]['wrel'] for sc in ('steps', 'moving') for n in ps for k in ks
+                   if k in M[sc][n] and M[sc][n][k]['wrel'] is not None), default=None)
+        mvs = g([lt('moving', n, kf) / lt('static', n, kf) for n in mv if has(n, kf)]) if any(has(n, kf) for n in mv) else None
+        lrows.append(f'<tr><th scope="row" class="g-{cl}">{lang}</th>{cells}<td>{len(ps)}</td>'
+                     + (f'<td>×{mvs:.2f}</td>' if mvs else '<td>—</td>') + (f'<td>{dev:.1e}</td>' if dev is not None else '<td>—</td>') + '</tr>')
+    bfs = g([bestf('moving', n) / bestf('static', n) for n in mv])
     MOTION = f'''<section>
   <h2>Parameters in motion</h2>
-  <p class="prose">The tables above keep every control at its default value: after the first block the smoothers have reached their target, and the settled regime and the call memo of cert-7 are in their best case. A third pass runs the Faust engines again under three scenarios, the same trajectory for every engine: <strong>static</strong>, nothing moves; <strong>steps</strong>, every slider and numerical entry moves by 5 % of its range for 1 s, then back, every 2 s; <strong>moving</strong>, it follows a raised cosine of the same amplitude with a 2 s period, updated before every block, so that the smoothers never settle. Buttons and check boxes stay at their default value. A witness, <code>ocpp-nost</code>, is cert-7 <code>-lang ocpp -nost -nomc</code>: the same code without the settled regime and the call memo. {len(mv)} of the {len(progs)} programs have controls to move; the other languages are left out of this pass, their ports have no common parameter interface yet.</p>
+  <p class="prose">The tables above keep every control at its default value: after the first block the smoothers have reached their target, and the settled regime and the call memo of cert-7 are in their best case. A third pass runs the Faust engines again under three scenarios, the same trajectory for every engine: <strong>static</strong>, nothing moves; <strong>steps</strong>, every slider and numerical entry moves by 5 % of its range for 1 s, then back, every 2 s; <strong>moving</strong>, it follows a raised cosine of the same amplitude with a 2 s period, updated before every block, so that the smoothers never settle. Buttons and check boxes stay at their default value. A witness, <code>ocpp-nost</code>, is cert-7 <code>-lang ocpp -nost -nomc</code>: the same code without the settled regime and the call memo. {len(mv)} of the {len(progs)} programs have controls to move. The other languages run the same trajectory: their ports receive, before each block, the controls whose value changed (onda in its parameter block, Cmajor as input events, YDSP as parameters, the C++ and Flow ports through assignments followed by one call of their <code>update()</code>), from the list of <code>dsp/NAME.params</code>; this control-rate work is timed with the block, as Faust's is.</p>
   <div class="kpis">
     <div class="kpi f"><span class="lang">Controls fixed</span><b>×{fx(gm(reg['static']))}</b><span>ocpp IEEE against the witness without the settled regime and the call memo, geometric mean over {len(mv)} programs; ×{fx(gm(reg['steps']))} with steps</span></div>
     <div class="kpi o"><span class="lang">Controls moving</span><b>×{fx(gm(reg['moving']))}</b><span>the same ratio when the smoothers never settle; {worst} ×{fx(reg['moving'][worst])}</span></div>
@@ -284,10 +307,26 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
     </table>
   </div>
   <p class="note">Median time in ns per sample, as many rounds per scenario as in the main passes, measured program by program in the order static, steps, moving; strict builds at <code>-ffp-contract=off</code>. A ratio above 1 means that ocpp is faster than its witness. Best Faust fast-math: the fastest of the fast-math builds of the main tables, LLVM included. Last column: the larger relative RMS difference between ocpp and the witness under steps and moving. Programs without a slider or numerical entry: {', '.join(still) or 'none'}. Measured by <code>run_all.sh</code> (pass 3, <code>results/results_motion.tsv</code>).</p>
+  <h3>The other languages, controls moving</h3>
+  <p class="prose">Each language against the best Faust build, in the same mode and under the same scenario, as in the main tables: above ×1 the language is faster. When the controls move, the best Faust fast-math build takes ×{fx(bfs)} its static time; the ratios below show whether the other languages lose as much.</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr class="groups"><th></th><th colspan="3">strict, against the best Faust IEEE</th><th colspan="3">fast-math, against the best Faust fast-math</th><th colspan="3"></th></tr>
+        <tr><th scope="col" style="text-align:left">Language</th><th scope="col">static</th><th scope="col">steps</th><th scope="col">moving</th><th scope="col">static</th><th scope="col">steps</th><th scope="col">moving</th><th scope="col">programs</th><th scope="col">fast-math moving / static</th><th scope="col">strict / witness, rel. RMS</th></tr>
+      </thead>
+      <tbody>
+{chr(10).join(lrows)}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Geometric mean over the programs with controls that the language ports; best engine of the language in each mode (Cmajor: its generated C++ or its JIT). Best Faust IEEE: <code>-lang cpp</code> scalar and vector, ocpp and ocpp at a fixed rate, built at <code>-ffp-contract=off</code>. Fast-math moving / static: the time of the language's best fast-math engine when the controls never settle, against fixed controls (×{fx(bfs)} for the best Faust build). Last column: the larger relative RMS difference between the language's strict engines and the witness under steps and moving, which shows that its port follows the controls.</p>
 </section>'''
     MLINE = (f"; motion on {len(mv)} programs: ocpp-nost/ocpp static {fx(gm(reg['static']))} steps {fx(gm(reg['steps']))} "
              f"moving {fx(gm(reg['moving']))} (worst {worst} {fx(reg['moving'][worst])}), best Faust moving/static {fx(bms)}, "
-             f"witness max rel {wit[wmax]:.1e} ({wmax}), nonfinite {len(nonfinite)}")
+             f"witness max rel {wit[wmax]:.1e} ({wmax}), nonfinite {len(nonfinite)}; languages moving/static "
+             + ', '.join(f"{lang} {'fm' if fm else 'strict'} {sc} {v[0]:.2f} ({v[1]}/{v[2]})" for (lang, fm, sc), v in LSUM.items()
+                         if v and sc != 'steps'))
 
 fr = lambda x: f'{x:.2f}'
 sub = {'MOTION': MOTION, 'ROWS': '\n'.join(rows), 'HEAD': head, 'SOURCES': '\n'.join(src), 'EROWS': '\n'.join(erows), 'DROWS': '\n'.join(drows),

@@ -11,10 +11,13 @@ import shlex
 import shutil
 import struct
 import subprocess
+import sys
 
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import params_code  # noqa: E402  (tools/params_code.py)
 HEADER = "workload\tengine\tns_per_frame\tmin\tmad\tmax_abs\trel_rms\tfinite\tref_rms\n"
 
 
@@ -69,6 +72,8 @@ def build(args, name, fixed_libs):
 
     dsp_path = args.upstream / "dsp" / f"{name}.dsp"
     onda_path = dsp_path.with_suffix(".onda")
+    # the controls of the parameter-motion pass (none without NAME.params), set through generated code
+    params = params_code.rows(str(dsp_path.with_suffix(".params")))
     cxx = [args.cxx, "-std=c++17", "-march=native", "-I", args.faust_include, "-I", ROOT / "tools"]
     declarations, registration, objects = [], [], []
     ports = None
@@ -105,6 +110,7 @@ def build(args, name, fixed_libs):
             f'{rt["state_size_bytes"]}, {rt["state_align_bytes"]}, {rt["param_align_bytes"]}, '
             f'{symbol}_defaults, {rt["param_size_bytes"]}));'
         )
+    declarations.append(params_code.onda(params, str(build_dir / "onda.json")))
 
     def compile_cpp(engine, source, flags):
         symbol = engine.replace("-", "_")
@@ -195,15 +201,18 @@ def build(args, name, fixed_libs):
             symbol = engine.replace("-", "_")
             compile_cpp(engine, "#include <algorithm>\n#include <cmath>\n#include <cstdint>\n#include <cstring>\n"
                         '#include "ext_dsp.h"\n'
-                        f'namespace {symbol} {{\n#include "{cxx_path}"\n}}\n'
-                        f"dsp* make_{symbol}() {{ return new cxx_dsp<{symbol}::Dsp>(); }}\n", flags)
+                        f'namespace {symbol} {{\n#include "{cxx_path}"\n}}\n' + params_code.cxx(params, symbol) +
+                        f"dsp* make_{symbol}() {{ return new cxx_dsp<{symbol}::Dsp>({symbol}_set, {symbol}_commit, "
+                        f"{symbol}_nparams); }}\n", flags)
     flow_path = dsp_path.with_suffix(".flow")
     if args.flowc and flow_path.is_file():
         # the port and the ABI footer in one module, compiled to C by flowc in library mode (no run-time
         # checks); the five exports keep default visibility, the rest is made local, then the exports are
         # renamed per variant so that the two variants link into one harness
-        entries = ("dsp_new", "dsp_process", "dsp_delete", "dsp_num_inputs", "dsp_num_outputs")
-        (build_dir / "flow_port.flow").write_bytes(flow_path.read_bytes() + (ROOT / "tools" / "flow_abi.flow").read_bytes())
+        entries = ("dsp_new", "dsp_process", "dsp_delete", "dsp_num_inputs", "dsp_num_outputs",
+                   "dsp_set_param", "dsp_commit", "dsp_num_params")
+        (build_dir / "flow_port.flow").write_bytes(flow_path.read_bytes() + (ROOT / "tools" / "flow_abi.flow").read_bytes()
+                                                   + params_code.flow(params).encode())
         env = {k: v for k, v in os.environ.items() if k != "FLOWC_BUNDLE"}
         env.update(FLOWC_TYPECHECK="1", FLOWC_CHECKS="0", FLOWC_LENIENT="0", FLOWC_LIBRARY="1",
                    FLOWC_EXPORT=",".join(entries), FLOWC_IN="flow_port.flow", FLOWC_OUT="flow_port.c")

@@ -2,8 +2,10 @@
 # Builds and runs every program in two passes, then regenerates the report.
 #   pass 1: default clang contract (results/results.tsv)
 #   pass 2: C++ strict variants at -ffp-contract=off (results/results_nocontract.tsv, the "IEEE" columns)
-#   pass 3: parameters in motion (results/results_motion.tsv), the Faust engines and ocpp-nost only, built as
-#           pass 2, under the static, steps and moving scenarios of harness.cpp (BENCH_MOTION); each line is
+#   pass 3: parameters in motion (results/results_motion.tsv), every engine plus ocpp-nost, the controls of
+#           dsp/NAME.params moved (every Faust slider and the Faust engines alone for a set of pinned ports
+#           without it), built as pass 2, under the static, steps and moving scenarios of harness.cpp
+#           (BENCH_MOTION); each line is
 #           the scenario followed by the harness's columns. MOTION=0 skips it; MOTION_ONLY=1 runs it alone (a session runs it only with MOTION=1).
 #   ROUNDS=21 KERNELS="sine zita_rev" ./run_all.sh
 # RUNS="TOOLCHAIN@SOURCES ..." measures pinned runs instead: the compilers of toolchains/TOOLCHAIN.env

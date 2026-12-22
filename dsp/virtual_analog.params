@@ -1,0 +1,17 @@
+# The controls moved by the parameter-motion pass (BENCH_MOTION), one per line; the line number is the index
+# of the set entry points of the C++ and Flow ports. key: the Cmajor and YDSP input endpoint; faust: the address
+# of the control (MapUI); onda: the parameter, or an element of an array parameter; cxx and flow: the assignment
+# on the port (p, s); update: 1 when the port's update() must follow (once per block, after every assignment).
+# key	faust	onda	cxx	flow	update
+detune1	/virtual_analog/Detuning_1	detune1	p->detune1 = v	s.detune1 = v	1
+detune2	/virtual_analog/Detuning_2	detune2	p->detune2 = v	s.detune2 = v	1
+duty	/virtual_analog/Duty_Cycle	duty	p->duty = v	s.duty = v	1
+sei	/virtual_analog/Ext_Input	sei	p->sei = v	s.sei = v	0
+freq	/virtual_analog/Frequency	freq	p->freq = v	s.freq = v	1
+mixdb	/virtual_analog/Mix_Amplitude	mixdb	p->mixdb = v	s.mixdb = v	1
+spn	/virtual_analog/Pink_Noise	spn	p->spn = v	s.spn = v	0
+portamento	/virtual_analog/Portamento	portamento	p->portamento = v	s.portamento = v	1
+spt	/virtual_analog/Pulse_Train	spt	p->spt = v	s.spt = v	1
+ssaw	/virtual_analog/Sawtooth	ssaw	p->ssaw = v	s.ssaw = v	0
+ssq	/virtual_analog/Square	ssq	p->ssq = v	s.ssq = v	0
+stri	/virtual_analog/Triangle	stri	p->stri = v	s.stri = v	1

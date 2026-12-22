@@ -1,0 +1,12 @@
+# The controls moved by the parameter-motion pass (BENCH_MOTION), one per line; the line number is the index
+# of the set entry points of the C++ and Flow ports. key: the Cmajor and YDSP input endpoint; faust: the address
+# of the control (MapUI); onda: the parameter, or an element of an array parameter; cxx and flow: the assignment
+# on the port (p, s); update: 1 when the port's update() must follow (once per block, after every assignment).
+# key	faust	onda	cxx	flow	update
+damping	/greyhole/damping	damping	p->damping = v	s.damping = v	0
+delayTime	/greyhole/delayTime	delayTime	p->delayTime = v	s.delay_time = v	1
+diffusion	/greyhole/diffusion	diffusion	p->diffusion = v	s.diffusion = v	0
+feedback	/greyhole/feedback	feedback	p->feedback = v	s.feedback = v	0
+modDepth	/greyhole/modDepth	modDepth	p->modDepth = v	s.mod_depth = v	0
+modFreq	/greyhole/modFreq	modFreq	p->modFreq = v	s.mod_freq = v	0
+size	/greyhole/size	size	p->size = v	s.size = v	1

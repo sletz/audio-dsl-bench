@@ -71,8 +71,8 @@ programs on x86-64 Linux.
   the strict and fast-math variants comparable.
 - The two passes: `results/results.tsv` uses clang's default contraction, and
   `results/results_nocontract.tsv` builds the strict C++ variants with `-ffp-contract=off` (the
-  "IEEE" columns of the report). A third pass, `results/results_motion.tsv`, runs the Faust
-  engines and the `ocpp-nost` witness with their parameters in motion (`BENCH_MOTION`, scenarios
+  "IEEE" columns of the report). A third pass, `results/results_motion.tsv`, runs every
+  engine and the `ocpp-nost` witness with the controls of `dsp/NAME.params` in motion (`BENCH_MOTION`, scenarios
   `static`, `steps`, `moving`; "Parameters in motion" in the README); `MOTION=0` skips it,
   `MOTION_ONLY=1` runs it alone, and a session runs it only with `MOTION=1`. `ocpp-nost` exists
   only in that pass, so it is in none of the engine lists below.
@@ -82,7 +82,9 @@ programs on x86-64 Linux.
 Adding a program or an engine touches several lists that must agree:
 
 - **Program**: the six sources in `dsp/`, `KERNELS` in `run_all.sh`, `CATS` in
-  `report/gen.py` and `report/readme_chart.py`.
+  `report/gen.py` and `report/readme_chart.py`. With sliders or numerical entries, also
+  `dsp/NAME.params`, which names each control in every port: the motion pass checks that every
+  port follows it (relative RMS against `ocpp-nost`), and leaves out an engine that cannot set one.
 - **Engine**: `harness.cpp` (`add_faust` or an `Engine` subclass), `build.sh`, the engine lists of
   `report/gen.py` (`GROUPS`, `IEEE`, `FAST`, `LABEL`, `ALL_S`, `ALL_F`, `LANG_S`, `LANG_F`),
   `report/readme_chart.py`, `LANGS` and `TOOLS` in `report/compare.py`, `ENGINES` in

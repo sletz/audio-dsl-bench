@@ -1,0 +1,38 @@
+# The controls moved by the parameter-motion pass (BENCH_MOTION), one per line; the line number is the index
+# of the set entry points of the C++ and Flow ports. key: the Cmajor and YDSP input endpoint; faust: the address
+# of the control (MapUI); onda: the parameter, or an element of an array parameter; cxx and flow: the assignment
+# on the port (p, s); update: 1 when the port's update() must follow (once per block, after every assignment).
+# key	faust	onda	cxx	flow	update
+gain0	/mixer16/gain0	gain[0]	-	-	-
+gain1	/mixer16/gain1	gain[1]	-	-	-
+gain10	/mixer16/gain10	gain[10]	-	-	-
+gain11	/mixer16/gain11	gain[11]	-	-	-
+gain12	/mixer16/gain12	gain[12]	-	-	-
+gain13	/mixer16/gain13	gain[13]	-	-	-
+gain14	/mixer16/gain14	gain[14]	-	-	-
+gain15	/mixer16/gain15	gain[15]	-	-	-
+gain2	/mixer16/gain2	gain[2]	-	-	-
+gain3	/mixer16/gain3	gain[3]	-	-	-
+gain4	/mixer16/gain4	gain[4]	-	-	-
+gain5	/mixer16/gain5	gain[5]	-	-	-
+gain6	/mixer16/gain6	gain[6]	-	-	-
+gain7	/mixer16/gain7	gain[7]	-	-	-
+gain8	/mixer16/gain8	gain[8]	-	-	-
+gain9	/mixer16/gain9	gain[9]	-	-	-
+master	/mixer16/master	master	-	-	-
+pan0	/mixer16/pan0	pan[0]	-	-	-
+pan1	/mixer16/pan1	pan[1]	-	-	-
+pan10	/mixer16/pan10	pan[10]	-	-	-
+pan11	/mixer16/pan11	pan[11]	-	-	-
+pan12	/mixer16/pan12	pan[12]	-	-	-
+pan13	/mixer16/pan13	pan[13]	-	-	-
+pan14	/mixer16/pan14	pan[14]	-	-	-
+pan15	/mixer16/pan15	pan[15]	-	-	-
+pan2	/mixer16/pan2	pan[2]	-	-	-
+pan3	/mixer16/pan3	pan[3]	-	-	-
+pan4	/mixer16/pan4	pan[4]	-	-	-
+pan5	/mixer16/pan5	pan[5]	-	-	-
+pan6	/mixer16/pan6	pan[6]	-	-	-
+pan7	/mixer16/pan7	pan[7]	-	-	-
+pan8	/mixer16/pan8	pan[8]	-	-	-
+pan9	/mixer16/pan9	pan[9]	-	-	-

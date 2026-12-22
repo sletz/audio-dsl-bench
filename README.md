@@ -326,15 +326,29 @@ python3 report/gen.py .                # then regenerate the report
 The main passes keep every control at its default value, the best case for the settled regime
 and the call memo of Faust (a smoother that has reached its target, and what depends on it, is
 computed once per block; a costly call is made again only when its argument changed). With
-`BENCH_MOTION=static|steps|moving`, the harness runs only the Faust engines, plus `ocpp-nost`
-(`-lang ocpp -nost -nomc`, the same code without the two), and moves every slider and numerical
-entry before each block, the same values in every engine:
+`BENCH_MOTION=static|steps|moving`, the harness runs every engine, plus `ocpp-nost`
+(`-lang ocpp -nost -nomc`, the same code without the two), and moves the controls of
+`dsp/NAME.params` before each block, the same values in every engine:
 
 | scenario | trajectory |
 | --- | --- |
 | `static` | nothing moves |
 | `steps` | 5 % of the range for 1 s (188 blocks), then back, every 2 s |
 | `moving` | a raised cosine of the same amplitude, period 2 s: the smoothers never settle |
+
+`dsp/NAME.params` lists the sliders and numerical entries of the Faust program, one per line,
+with the name each port gives them: the input endpoint of the Cmajor and YDSP ports, the Onda
+parameter (or an element of an array parameter), and the assignment in the C++ and Flow ports,
+marked when the port's `update()` must follow. `tools/params_code.py` turns the file into the
+code that sets them (C++ and Flow functions, Onda offsets), for `build.sh` and the Linux runner.
+Before each block, an engine receives the controls whose value changed, as a host sends them:
+the Faust engines in their zones, onda in its parameter block, Cmajor as input events, YDSP as
+parameters (applied at the next block), the C++ and Flow ports through the assignments, then one
+call of their `update()` when a control needs it. These calls are timed with the block: they are
+each engine's control-rate work, which Faust does inside `compute`. An integer entry that the
+trajectory cannot move (frenchbell's `strikePosition`: 5 % of 0 to 6 rounds to 0) is left out.
+Without `dsp/NAME.params` (a set of pinned ports, `SOURCES=...`), every slider moves and only the
+Faust engines run.
 
 The output lines gain three columns: the maximum and relative RMS difference against
 `ocpp-nost`, and the number of controls moved. `BENCH_TRACE=FILE` (with `steps`) also writes
@@ -381,10 +395,12 @@ the compilers and of the ports.
 | File | Role |
 | --- | --- |
 | `dsp/NAME.dsp`, `.onda`, `.cmajor`, `.ydsp`, `.cpp`, `.flow` | The programs in the four languages, in C++ and in Flow |
+| `dsp/NAME.params` | The controls of the parameter-motion pass and their name in each port |
 | `harness.cpp` | Links the 25 engines, compares their outputs over 4 s, then times interleaved, shuffled rounds; `BENCH_MOTION` moves the parameters |
 | `build.sh` | One program: onda objects, Faust, Cmajor and hand-written C++ classes, Flow objects, harness |
 | `run_all.sh` | The 42 programs in two passes and the parameter-motion pass, then the report and the chart |
-| `tools/ext_dsp.h` | Cmajor, YDSP, hand-written C++ and Flow engines behind the Faust `dsp` interface |
+| `tools/ext_dsp.h` | Cmajor, YDSP, hand-written C++ and Flow engines behind the Faust `dsp` interface, with their controls |
+| `tools/params_code.py` | From `dsp/NAME.params`, the code that sets the controls of the C++, Flow and Onda ports |
 | `tools/build-flow.sh` | Builds `tools/flowc`, the Flow compiler at the pinned commit (not versioned) |
 | `tools/flow_abi.flow` | Appended to every Flow port: allocates, prepares and frees its state, gives its channel counts |
 | `tools/flow_check.sh`, `tools/flow_check.cpp` | Compares a Flow port with the C++ port it follows (relative RMS, rough timing), for writing a port |
@@ -416,9 +432,9 @@ the compilers and of the ports.
 - clang contracts into FMA by default; the strict columns use the `-ffp-contract=off` pass.
   Strict onda and strict YDSP do not contract; the Cmajor JIT at `-O3` reproduces strict onda's
   output on most programs.
-- Parameters stay at their defaults in the main tables; only the Faust engines are measured with
-  parameters in motion (the other ports have no common parameter interface yet). A single block
-  size and a single machine (ARM64, 128-bit NEON).
+- Parameters stay at their defaults in the main tables; the motion pass moves them, by 5 % of
+  their range, on one trajectory per scenario. A single block size and a single machine (ARM64,
+  128-bit NEON).
 - The time of a compiled object can depend on its address. The `ocpp` object of frenchbell
   (2304 bytes) takes 11.4 to 11.9 ns per sample at most addresses, but 17.8 to 30 ns when its
   address modulo 16 KB falls between 14144 and 15103 (in a test program; 14336 to 14848 in

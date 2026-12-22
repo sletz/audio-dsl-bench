@@ -1,0 +1,38 @@
+# The controls moved by the parameter-motion pass (BENCH_MOTION), one per line; the line number is the index
+# of the set entry points of the C++ and Flow ports. key: the Cmajor and YDSP input endpoint; faust: the address
+# of the control (MapUI); onda: the parameter, or an element of an array parameter; cxx and flow: the assignment
+# on the port (p, s); update: 1 when the port's update() must follow (once per block, after every assignment).
+# key	faust	onda	cxx	flow	update
+gain0	/mixer16_x/gain0	gain[0]	p->gain[0] = v	s.gain[0] = v	1
+gain1	/mixer16_x/gain1	gain[1]	p->gain[1] = v	s.gain[1] = v	1
+gain10	/mixer16_x/gain10	gain[10]	p->gain[10] = v	s.gain[10] = v	1
+gain11	/mixer16_x/gain11	gain[11]	p->gain[11] = v	s.gain[11] = v	1
+gain12	/mixer16_x/gain12	gain[12]	p->gain[12] = v	s.gain[12] = v	1
+gain13	/mixer16_x/gain13	gain[13]	p->gain[13] = v	s.gain[13] = v	1
+gain14	/mixer16_x/gain14	gain[14]	p->gain[14] = v	s.gain[14] = v	1
+gain15	/mixer16_x/gain15	gain[15]	p->gain[15] = v	s.gain[15] = v	1
+gain2	/mixer16_x/gain2	gain[2]	p->gain[2] = v	s.gain[2] = v	1
+gain3	/mixer16_x/gain3	gain[3]	p->gain[3] = v	s.gain[3] = v	1
+gain4	/mixer16_x/gain4	gain[4]	p->gain[4] = v	s.gain[4] = v	1
+gain5	/mixer16_x/gain5	gain[5]	p->gain[5] = v	s.gain[5] = v	1
+gain6	/mixer16_x/gain6	gain[6]	p->gain[6] = v	s.gain[6] = v	1
+gain7	/mixer16_x/gain7	gain[7]	p->gain[7] = v	s.gain[7] = v	1
+gain8	/mixer16_x/gain8	gain[8]	p->gain[8] = v	s.gain[8] = v	1
+gain9	/mixer16_x/gain9	gain[9]	p->gain[9] = v	s.gain[9] = v	1
+master	/mixer16_x/master	master	p->master = v	s.master = v	1
+pan0	/mixer16_x/pan0	pan[0]	p->pan[0] = v	s.pan[0] = v	1
+pan1	/mixer16_x/pan1	pan[1]	p->pan[1] = v	s.pan[1] = v	1
+pan10	/mixer16_x/pan10	pan[10]	p->pan[10] = v	s.pan[10] = v	1
+pan11	/mixer16_x/pan11	pan[11]	p->pan[11] = v	s.pan[11] = v	1
+pan12	/mixer16_x/pan12	pan[12]	p->pan[12] = v	s.pan[12] = v	1
+pan13	/mixer16_x/pan13	pan[13]	p->pan[13] = v	s.pan[13] = v	1
+pan14	/mixer16_x/pan14	pan[14]	p->pan[14] = v	s.pan[14] = v	1
+pan15	/mixer16_x/pan15	pan[15]	p->pan[15] = v	s.pan[15] = v	1
+pan2	/mixer16_x/pan2	pan[2]	p->pan[2] = v	s.pan[2] = v	1
+pan3	/mixer16_x/pan3	pan[3]	p->pan[3] = v	s.pan[3] = v	1
+pan4	/mixer16_x/pan4	pan[4]	p->pan[4] = v	s.pan[4] = v	1
+pan5	/mixer16_x/pan5	pan[5]	p->pan[5] = v	s.pan[5] = v	1
+pan6	/mixer16_x/pan6	pan[6]	p->pan[6] = v	s.pan[6] = v	1
+pan7	/mixer16_x/pan7	pan[7]	p->pan[7] = v	s.pan[7] = v	1
+pan8	/mixer16_x/pan8	pan[8]	p->pan[8] = v	s.pan[8] = v	1
+pan9	/mixer16_x/pan9	pan[9]	p->pan[9] = v	s.pan[9] = v	1

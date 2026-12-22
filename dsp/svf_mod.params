@@ -1,0 +1,9 @@
+# The controls moved by the parameter-motion pass (BENCH_MOTION), one per line; the line number is the index
+# of the set entry points of the C++ and Flow ports. key: the Cmajor and YDSP input endpoint; faust: the address
+# of the control (MapUI); onda: the parameter, or an element of an array parameter; cxx and flow: the assignment
+# on the port (p, s); update: 1 when the port's update() must follow (once per block, after every assignment).
+# key	faust	onda	cxx	flow	update
+base	/svf_mod/base	base	p->base = v	s.base = v	0
+depth	/svf_mod/depth	depth	p->depth = v	s.depth = v	0
+q	/svf_mod/q	q	p->q = v	s.q = v	1
+rate	/svf_mod/rate	rate	p->rate = v	s.rate = v	1
