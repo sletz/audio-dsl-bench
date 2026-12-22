@@ -2,6 +2,9 @@
 # Builds and runs every program in two passes, then regenerates the report.
 #   pass 1: default clang contract (results/results.tsv)
 #   pass 2: C++ strict variants at -ffp-contract=off (results/results_nocontract.tsv, the "IEEE" columns)
+#   pass 3: parameters in motion (results/results_motion.tsv), the Faust engines and ocpp-nost only, built as
+#           pass 2, under the static, steps and moving scenarios of harness.cpp (BENCH_MOTION); each line is
+#           the scenario followed by the harness's columns. MOTION=0 skips it; MOTION_ONLY=1 runs it alone (a session runs it only with MOTION=1).
 #   ROUNDS=21 KERNELS="sine zita_rev" ./run_all.sh
 # RUNS="TOOLCHAIN@SOURCES ..." measures pinned runs instead: the compilers of toolchains/TOOLCHAIN.env
 # (built by tools/toolchain.sh) on the ports of sources/SOURCES.env (assembled by tools/sources.sh;
@@ -47,21 +50,31 @@ run_one() {  # $1 = program, $2 = run ("" for none), $3 = output file, $4 = extr
   fi
   # the build log is shown only when the build fails (libfaustwithllvm.a gives hundreds of ld warnings)
   TOOLCHAIN="$tc" SOURCES="$src" STRICT_EXTRA="$4" ./build.sh "$n" > "$log" 2>&1 || { cat "$log" >&2; exit 1; }
-  (cd "$bd/$n" && ./bench "$dsp/$n.dsp" "$n" "$ROUNDS") | tee -a "$3"
+  if [ -n "${5:-}" ]; then  # the scenarios of the motion pass, one after the other on the same build
+    for m in $5; do
+      (cd "$bd/$n" && BENCH_MOTION=$m ./bench "$dsp/$n.dsp" "$n" "$ROUNDS") | sed "s/^/$m	/" | tee -a "$3"
+    done
+  else
+    (cd "$bd/$n" && ./bench "$dsp/$n.dsp" "$n" "$ROUNDS") | tee -a "$3"
+  fi
 }
-run_pass() {  # $1 = output file name, $2 = extra flags for the strict C++ variants
+run_pass() {  # $1 = output file name, $2 = extra flags for the strict C++ variants, $3 = motion scenarios
   if [ -n "$RUNS" ]; then
     for r in $RUNS; do : > "$RD/$r/$1"; done
     for n in $KERNELS; do
-      for r in $RUNS; do run_one "$n" "$r" "$RD/$r/$1" "$2"; done
+      for r in $RUNS; do run_one "$n" "$r" "$RD/$r/$1" "$2" "${3:-}"; done
     done
   else
     : > "$RD/$1"
-    for n in $KERNELS; do run_one "$n" "" "$RD/$1" "$2"; done
+    for n in $KERNELS; do run_one "$n" "" "$RD/$1" "$2" "${3:-}"; done
   fi
 }
-run_pass results.tsv ""
-run_pass results_nocontract.tsv "-ffp-contract=off"
+if [ "${MOTION_ONLY:-0}" != 1 ]; then
+  run_pass results.tsv ""
+  run_pass results_nocontract.tsv "-ffp-contract=off"
+fi
+# sessions (RUNS) compare the main passes: their motion pass only with MOTION=1
+[ "${MOTION:-$([ -n "$RUNS" ] && echo 0 || echo 1)}" = 0 ] || run_pass results_motion.tsv "-ffp-contract=off" "static steps moving"
 if [ -n "$RUNS" ]; then
   set -- $RUNS
   [ $# -ge 2 ] && python3 report/compare.py "$HERE" "$1" "${@: -1}" --results "$RD" --out "report/versions/$SESSION"

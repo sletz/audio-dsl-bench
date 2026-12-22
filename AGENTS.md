@@ -16,7 +16,7 @@ programs on x86-64 Linux.
 - **Commit and push only when asked.** Keep the history linear: rebase or squash, no merge
   commits. Commit messages follow the existing style: one short imperative English line, a body
   only when it explains something.
-- **Generated files are never edited by hand.** `results/*.tsv`, `results/results.json`,
+- **Generated files are never edited by hand.** `results/*.tsv` (`results_motion.tsv` included), `results/results.json`,
   `results/sessions/`, `results/elections/`, `report/versions/`,
   `results/bound.json`, `results/autotool/`, `report/audio-dsl-bench.html` and
   `report/languages-*.svg` come from `run_all.sh`, `report/gen.py`, `report/readme_chart.py`,
@@ -71,7 +71,11 @@ programs on x86-64 Linux.
   the strict and fast-math variants comparable.
 - The two passes: `results/results.tsv` uses clang's default contraction, and
   `results/results_nocontract.tsv` builds the strict C++ variants with `-ffp-contract=off` (the
-  "IEEE" columns of the report).
+  "IEEE" columns of the report). A third pass, `results/results_motion.tsv`, runs the Faust
+  engines and the `ocpp-nost` witness with their parameters in motion (`BENCH_MOTION`, scenarios
+  `static`, `steps`, `moving`; "Parameters in motion" in the README); `MOTION=0` skips it,
+  `MOTION_ONLY=1` runs it alone, and a session runs it only with `MOTION=1`. `ocpp-nost` exists
+  only in that pass, so it is in none of the engine lists below.
 
 ## Where things are listed
 
@@ -85,7 +89,8 @@ Adding a program or an engine touches several lists that must agree:
   `tools/loop_bound.py`, and `tools/linux/run.py` and `tools/linux/summarize.py`. A new language
   also goes in `tools/sources.sh` (its extension) and `tools/toolchain.sh` (its compiler).
 - **Harness output columns**: read by `report/gen.py` and `tools/linux/summarize.py`; change
-  both with the `printf` in `harness.cpp`.
+  both with the `printf` in `harness.cpp`. Under `BENCH_MOTION` three columns follow (witness
+  difference and number of moved controls), read only by the motion part of `report/gen.py`.
 
 ## Paths
 

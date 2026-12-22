@@ -211,8 +211,86 @@ for cat, progs in CATS:
         src.append(f'''<details{op}><summary><code>{n}</code> — {html.escape(lab)}</summary><div class="pair">
 {figs}</div></details>''')
 
+# parameters in motion (results/results_motion.tsv, run_all.sh pass 3): the Faust engines and ocpp-nost (cert-7
+# -lang ocpp -nost -nomc) under the static, steps and moving scenarios of harness.cpp; strict builds at -ffp-contract=off.
+# Line: scenario tag engine median min mad maxabs relrms finite refrms witness_maxabs witness_relrms controls
+MOTION, MLINE = '', ''
+if os.path.exists(f"{B}/results/results_motion.tsv"):
+    M = collections.defaultdict(lambda: collections.defaultdict(dict))
+    for l in open(f"{B}/results/results_motion.tsv"):
+        f = l.rstrip('\n').split('\t')
+        if len(f) >= 13:
+            M[f[0]][f[1]][f[2]] = {'t': float(f[3]), 'rel': float(f[7]), 'finite': f[8] == 'finite', 'refrms': float(f[9]),
+                                   'wrel': float(f[11]) if f[11] != '-' else None, 'controls': int(f[12])}
+    SC = ('static', 'steps', 'moving')
+    t = lambda sc, n, e: M[sc][n][e]['t']
+    MF = [e for e in FAST if not e.endswith('-ieee')]        # the fast-math Faust builds of the main tables
+    bestf = lambda sc, n: min(M[sc][n][e]['t'] for e in MF if e in M[sc][n])
+    progs = [n for _, p in CATS for n, _ in p if n not in VARIANTS and all('ocpp-nost' in M[sc][n] for sc in SC)]
+    # a program moves when the trajectory has a control to move
+    moves = lambda n: M['steps'][n]['cpp-scal']['controls'] > 0
+    mv = [n for n in progs if moves(n)]
+    still = [n for n in progs if not moves(n)]
+    reg = {sc: {n: t(sc, n, 'ocpp-nost') / t(sc, n, 'ocpp') for n in mv} for sc in SC}
+    wit = {n: max(M[sc][n]['ocpp']['wrel'] for sc in ('steps', 'moving')) for n in mv}
+    nonfinite = sorted({(sc, n, e) for sc in SC for n in progs for e, v in M[sc][n].items() if not v['finite']})
+    mrows = []
+    for cat, ps in CATS:
+        ps = [(n, lab) for n, lab in ps if n in mv]
+        if not ps:
+            continue
+        mrows.append(f'<tr class="cat"><th colspan="12" scope="rowgroup">{html.escape(cat)}</th></tr>')
+        for n, lab in ps:
+            mrows.append(f'<tr><th scope="row"><code>{n}</code></th>'
+                         + ''.join(f'<td>{num(t(sc, n, "ocpp"))}</td>' for sc in SC)
+                         + ''.join(f'<td>{num(t(sc, n, "ocpp-nost"))}</td>' for sc in ('static', 'moving'))
+                         + ''.join(rat(reg[sc][n]) for sc in SC)
+                         + ''.join(f'<td>{num(bestf(sc, n))}</td>' for sc in ('static', 'moving'))
+                         + f'<td>{wit[n]:.1e}</td></tr>')
+    worst = min(mv, key=lambda n: reg['moving'][n])
+    wmax = max(mv, key=lambda n: wit[n])
+    slow = sorted((n for n in mv if reg['moving'][n] < 0.95), key=lambda n: reg['moving'][n])
+    gm = lambda d: g(list(d.values()))
+    bms = g([bestf('moving', n) / bestf('static', n) for n in mv])
+    cms = g([t('moving', n, 'cpp-scal') / t('static', n, 'cpp-scal') for n in mv])
+    oms = g([t('moving', n, 'ocpp') / t('static', n, 'ocpp') for n in mv])
+    big = sorted((n for n in mv if reg['static'][n] >= 1.5), key=lambda n: -reg['static'][n])
+    fx = lambda x: f'{x:.2f}'
+    lst = lambda ns, d: ', '.join(f'{n} ×{d[n]:.2f}' for n in ns)
+    HOA = (f'''On hoa_octo (×{fx(reg['moving']['hoa_octo'])}), the cost is the call memo: memoized one by one, the <code>cosf</code> and <code>sinf</code> of the same smoothed angle can no longer be fused by clang into one <code>__sincosf_stret</code>, so that while the angles move each sample makes 12 calls to <code>cosf</code> and 12 to <code>sinf</code> where the witness makes 12 to <code>__sincosf_stret</code>; built with <code>-nomc</code> alone, ocpp takes the witness's time again. Faust 2.98.1 emits the same calls; the memo of autopan splits its sine and cosine the same way.''' if 'hoa_octo' in mv else '')
+    # ocpp slower than the witness with nothing moving, but at its time under steps: the same code at two speeds
+    placed = sorted((n for n in mv if reg['static'][n] < 0.8 and reg['steps'][n] >= 0.95), key=lambda n: reg['static'][n])
+    PLACED = (' With fixed controls, ocpp is slower than the witness on ' + ', '.join(f"{n} (×{reg['static'][n]:.2f}, {t('static', n, 'ocpp'):.2f} ns, against {t('steps', n, 'ocpp'):.2f} ns under steps)" for n in placed)
+              + ': the same object runs at two speeds depending on its address in memory, which changes from one process to the next (see Limits).') if placed else ''
+    MOTION = f'''<section>
+  <h2>Parameters in motion</h2>
+  <p class="prose">The tables above keep every control at its default value: after the first block the smoothers have reached their target, and the settled regime and the call memo of cert-7 are in their best case. A third pass runs the Faust engines again under three scenarios, the same trajectory for every engine: <strong>static</strong>, nothing moves; <strong>steps</strong>, every slider and numerical entry moves by 5 % of its range for 1 s, then back, every 2 s; <strong>moving</strong>, it follows a raised cosine of the same amplitude with a 2 s period, updated before every block, so that the smoothers never settle. Buttons and check boxes stay at their default value. A witness, <code>ocpp-nost</code>, is cert-7 <code>-lang ocpp -nost -nomc</code>: the same code without the settled regime and the call memo. {len(mv)} of the {len(progs)} programs have controls to move; the other languages are left out of this pass, their ports have no common parameter interface yet.</p>
+  <div class="kpis">
+    <div class="kpi f"><span class="lang">Controls fixed</span><b>×{fx(gm(reg['static']))}</b><span>ocpp IEEE against the witness without the settled regime and the call memo, geometric mean over {len(mv)} programs; ×{fx(gm(reg['steps']))} with steps</span></div>
+    <div class="kpi o"><span class="lang">Controls moving</span><b>×{fx(gm(reg['moving']))}</b><span>the same ratio when the smoothers never settle; {worst} ×{fx(reg['moving'][worst])}</span></div>
+    <div class="kpi x"><span class="lang">Moving / static</span><b>×{fx(bms)}</b><span>time of the best Faust fast-math build; ocpp IEEE ×{fx(oms)}, Faust 2.95.3 <code>-lang cpp</code> ×{fx(cms)}</span></div>
+  </div>
+  <p class="prose">With fixed controls the settled regime and the call memo make ocpp faster than the witness on {sum(1 for n in mv if reg['static'][n] >= 1.05)} programs, most on {lst(big, reg['static'])}. Moving controls take that gain back: ocpp is then at ×{fx(gm(reg['moving']))} of the witness on average, slower on {len(slow)} programs{(': ' + lst(slow, reg['moving'])) if slow else ''}. {HOA}{PLACED}</p>
+  <p class="prose">Under the steps and moving trajectories, ocpp stays within {wit[wmax]:.1e} relative RMS of the witness ({wmax}), in IEEE: the settled regime and the memo do not change the output beyond float rounding while controls move, leave and regain their target.{(' Non-finite output: ' + ', '.join(f'{e} on {n} ({sc})' for sc, n, e in nonfinite) + '.') if nonfinite else ' Every output is finite.'}</p>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr class="groups"><th></th><th colspan="3">ocpp IEEE (ns)</th><th colspan="2">ocpp-nost IEEE (ns)</th><th colspan="3">ocpp-nost / ocpp</th><th colspan="2">best Faust fast-math (ns)</th><th></th></tr>
+        <tr><th scope="col" style="text-align:left">Program</th><th scope="col">static</th><th scope="col">steps</th><th scope="col">moving</th><th scope="col">static</th><th scope="col">moving</th><th scope="col">static</th><th scope="col">steps</th><th scope="col">moving</th><th scope="col">static</th><th scope="col">moving</th><th scope="col">ocpp / witness, rel. RMS</th></tr>
+      </thead>
+      <tbody>
+{chr(10).join(mrows)}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Median time in ns per sample, as many rounds per scenario as in the main passes, measured program by program in the order static, steps, moving; strict builds at <code>-ffp-contract=off</code>. A ratio above 1 means that ocpp is faster than its witness. Best Faust fast-math: the fastest of the fast-math builds of the main tables, LLVM included. Last column: the larger relative RMS difference between ocpp and the witness under steps and moving. Programs without a slider or numerical entry: {', '.join(still) or 'none'}. Measured by <code>run_all.sh</code> (pass 3, <code>results/results_motion.tsv</code>).</p>
+</section>'''
+    MLINE = (f"; motion on {len(mv)} programs: ocpp-nost/ocpp static {fx(gm(reg['static']))} steps {fx(gm(reg['steps']))} "
+             f"moving {fx(gm(reg['moving']))} (worst {worst} {fx(reg['moving'][worst])}), best Faust moving/static {fx(bms)}, "
+             f"witness max rel {wit[wmax]:.1e} ({wmax}), nonfinite {len(nonfinite)}")
+
 fr = lambda x: f'{x:.2f}'
-sub = {'ROWS': '\n'.join(rows), 'HEAD': head, 'SOURCES': '\n'.join(src), 'EROWS': '\n'.join(erows), 'DROWS': '\n'.join(drows),
+sub = {'MOTION': MOTION, 'ROWS': '\n'.join(rows), 'HEAD': head, 'SOURCES': '\n'.join(src), 'EROWS': '\n'.join(erows), 'DROWS': '\n'.join(drows),
        'NPROG': str(len(st)), 'GS': fr(G('os')), 'GF': fr(G('of')), 'GSO': fr(G('oso')), 'CS': fr(G('cs')), 'CF': fr(G('cf')),
        'YS': fr(G('ys')), 'YF': fr(G('yf')), 'LS': fr(G('ls')), 'LF': fr(G('lf')), 'XS': fr(G('xs')), 'XF': fr(G('xf')), 'ONEW': fr(G('os', lambda x: x['n'] in NEW)), 'JITCPP': fr(G('jit')),
        'OCPPGAIN': fr(ocpp_gain), 'BESTGAIN': fr(best_gain),
@@ -233,4 +311,4 @@ print(f"{sub['NPROG']} programs; best Faust / onda {sub['GS']} {sub['GF']}, Cmaj
       f"fast {sub['FFWINS']}/{sub['OFWINS']}/{sub['CFWINS']}/{sub['YFWINS']}/{sub['XFWINS']}/{sub['LFWINS']}; "
       f"best engine per program / best Faust {sub['VBS']} {sub['VBF']} (Faust not fastest on {sub['NVS']} {sub['NVF']}); "
       f"floors on {sub['NBOUND']} programs, fastest/floor median {sub['MEDS']} ({sub['NEARS']}/{sub['NFS']} within 0.9-1.15) "
-      f"{sub['MEDF']} ({sub['NEARF']}/{sub['NFF']})")
+      f"{sub['MEDF']} ({sub['NEARF']}/{sub['NFF']})" + MLINE)

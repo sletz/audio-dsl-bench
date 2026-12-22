@@ -303,12 +303,14 @@ reference. A Cmajor, YDSP or Flow port that does not compile only drops its engi
 or Flow port, or a missing `tools/flowc`.
 
 ```bash
-./run_all.sh                         # the 42 programs in two passes, ~25 min
+./run_all.sh                         # the 42 programs in two passes (~25 min), then the motion pass (~25 min)
 ```
 
 `run_all.sh` regenerates `results/`, `report/audio-dsl-bench.html` and the README chart. The
 second pass compiles the strict C++ variants (Faust, Cmajor, the C++ ports and the C from Flow) with `-ffp-contract=off`, the
-"IEEE" columns. `tools/autotune_all.sh` redoes the `fcautotool` election (~6 min). Measure on an
+"IEEE" columns. A third pass runs the Faust engines with their parameters in motion
+(`results/results_motion.tsv`, below); `MOTION=0` skips it, `MOTION_ONLY=1` runs it alone.
+`tools/autotune_all.sh` redoes the `fcautotool` election (~6 min). Measure on an
 idle machine, on AC power.
 
 ```bash
@@ -318,6 +320,40 @@ python3 report/gen.py .                # then regenerate the report
 
 `loop_bound.py` reads the objects left in `build/` by the last pass (the strict ones are the
 `-ffp-contract=off` pass) and needs `llvm-objdump` (`OBJDUMP`, MacPorts LLVM 21 by default).
+
+### Parameters in motion
+
+The main passes keep every control at its default value, the best case for the settled regime
+and the call memo of Faust (a smoother that has reached its target, and what depends on it, is
+computed once per block; a costly call is made again only when its argument changed). With
+`BENCH_MOTION=static|steps|moving`, the harness runs only the Faust engines, plus `ocpp-nost`
+(`-lang ocpp -nost -nomc`, the same code without the two), and moves every slider and numerical
+entry before each block, the same values in every engine:
+
+| scenario | trajectory |
+| --- | --- |
+| `static` | nothing moves |
+| `steps` | 5 % of the range for 1 s (188 blocks), then back, every 2 s |
+| `moving` | a raised cosine of the same amplitude, period 2 s: the smoothers never settle |
+
+The output lines gain three columns: the maximum and relative RMS difference against
+`ocpp-nost`, and the number of controls moved. `BENCH_TRACE=FILE` (with `steps`) also writes
+the time of each block over a period, to see how many blocks the settled regime takes to come back.
+`NOST_OPTS="-nost"` or `"-nomc"` builds the witness without only one of the two.
+
+```bash
+MOTION_ONLY=1 ./run_all.sh           # pass 3 alone
+cd build/hoa_octo && BENCH_MOTION=steps BENCH_TRACE=trace.tsv ./bench ../../dsp/hoa_octo.dsp hoa_octo
+```
+
+The trace of three programs shows when `ocpp` returns to the settled regime after a step: the
+first block whose time, and every later one's, stays within 15 % of the settled time. That takes
+64 to 95 blocks (0.34 to 0.51 s) on hoa_octo, 66 blocks (0.35 s) on flute, and 39 to 68 blocks
+(0.21 to 0.36 s) on autopan. During those blocks, `ocpp` costs as much as the witness on flute
+(19.2 against 18.9 ns). It costs more on hoa_octo (64 against 31 ns) and autopan (9.9 against
+7.3 ns), whose memos split the sine and cosine of one angle: the code of autopan makes 5 calls
+to `cosf` and 5 to `sinf`, where the witness makes 2 to `__sincosf_stret`. Neither the witness
+nor the LLVM engines change speed at a step.
 
 ### Comparing compiler versions
 
@@ -345,9 +381,9 @@ the compilers and of the ports.
 | File | Role |
 | --- | --- |
 | `dsp/NAME.dsp`, `.onda`, `.cmajor`, `.ydsp`, `.cpp`, `.flow` | The programs in the four languages, in C++ and in Flow |
-| `harness.cpp` | Links the 25 engines, compares their outputs over 4 s, then times interleaved, shuffled rounds |
+| `harness.cpp` | Links the 25 engines, compares their outputs over 4 s, then times interleaved, shuffled rounds; `BENCH_MOTION` moves the parameters |
 | `build.sh` | One program: onda objects, Faust, Cmajor and hand-written C++ classes, Flow objects, harness |
-| `run_all.sh` | The 42 programs in two passes, then the report and the chart |
+| `run_all.sh` | The 42 programs in two passes and the parameter-motion pass, then the report and the chart |
 | `tools/ext_dsp.h` | Cmajor, YDSP, hand-written C++ and Flow engines behind the Faust `dsp` interface |
 | `tools/build-flow.sh` | Builds `tools/flowc`, the Flow compiler at the pinned commit (not versioned) |
 | `tools/flow_abi.flow` | Appended to every Flow port: allocates, prepares and frees its state, gives its channel counts |
@@ -380,8 +416,9 @@ the compilers and of the ports.
 - clang contracts into FMA by default; the strict columns use the `-ffp-contract=off` pass.
   Strict onda and strict YDSP do not contract; the Cmajor JIT at `-O3` reproduces strict onda's
   output on most programs.
-- Parameters stay at their defaults (no automation); a single block size and a single machine
-  (ARM64, 128-bit NEON).
+- Parameters stay at their defaults in the main tables; only the Faust engines are measured with
+  parameters in motion (the other ports have no common parameter interface yet). A single block
+  size and a single machine (ARM64, 128-bit NEON).
 - The time of a compiled object can depend on its address. The `ocpp` object of frenchbell
   (2304 bytes) takes 11.4 to 11.9 ns per sample at most addresses, but 17.8 to 30 ns when its
   address modulo 16 KB falls between 14144 and 15103 (in a test program; 14336 to 14848 in
@@ -392,6 +429,7 @@ the compilers and of the ports.
   16 KB, at the offset `BENCH_PLACE` (default 0; `BENCH_PLACE=malloc` restores the old
   behaviour): the time is then the same in every run, at one arbitrary position, which may be
   a slow one for another program. The other engines keep their own allocation. Results
-  measured before this change used malloc's address.
+  measured before this change (among them the 20.5 ns of frenchbell's `static` scenario in
+  the motion pass) used malloc's address.
 - `zita_rev` ports `re.zita_rev1_stereo(60, f1, f2, t60dc, t60m, 48000)` with delay lengths
   computed for 48 kHz; the onda, Cmajor, YDSP, C++ and Flow versions are not valid at another rate.

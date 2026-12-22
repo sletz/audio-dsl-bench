@@ -185,6 +185,10 @@ gen_cert() {  # $1 = class, $2 = make function, $3 = c++ flags, rest = faust opt
 }
 gen_cert Faust_ocpp_strict make_faust_ocpp_strict "-O3 ${STRICT_EXTRA:-}" -lang ocpp
 gen_cert Faust_ocpp_fast make_faust_ocpp_fast "-O3 -ffast-math" -lang ocpp
+# ocpp without the settled regime and the call memo: the witness of the parameter-motion passes (BENCH_MOTION);
+# NOST_OPTS="-nost" or "-nomc" switches off only one of them
+gen_cert Faust_ocpp_nost_strict make_faust_ocpp_nost_strict "-O3 ${STRICT_EXTRA:-}" -lang ocpp ${NOST_OPTS:--nost -nomc}
+gen_cert Faust_ocpp_nost_fast make_faust_ocpp_nost_fast "-O3 -ffast-math" -lang ocpp ${NOST_OPTS:--nost -nomc}
 gen_cert Faust_best_fast make_faust_best_fast "-O3 -ffast-math -fbracket-depth=1024" $BEST
 FC="$HERE/tools/faust-cert-sr48.sh" gen_cert Faust_ocpp48_strict make_faust_ocpp48_strict "-O3 ${STRICT_EXTRA:-}" -lang ocpp
 FC="$HERE/tools/faust-cert-sr48.sh" gen_cert Faust_best48_fast make_faust_best48_fast "-O3 -ffast-math -fbracket-depth=1024" $BEST

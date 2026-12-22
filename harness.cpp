@@ -55,6 +55,8 @@ dsp* make_faust_ocpp_fast();
 dsp* make_faust_best_fast();
 dsp* make_faust_ocpp48_strict();
 dsp* make_faust_best48_fast();
+dsp* make_faust_ocpp_nost_strict();  // ocpp with -nost -nomc: the witness of the parameter-motion passes
+dsp* make_faust_ocpp_nost_fast();
 dsp* make_cmaj_cpp_strict();  // nullptr when the program has no Cmajor port (dsp/NAME.cmajor)
 dsp* make_cmaj_cpp_fast();
 dsp* make_cxx_strict();  // nullptr when the program has no hand-written C++ port (dsp/NAME.cpp)
@@ -89,11 +91,69 @@ struct OutputPorts {
     void* onda[NCH];
 };
 
+// Parameters in motion (BENCH_MOTION). Without it, the controls keep their default values, as in the two
+// main passes. With it, only the Faust engines run (the other ports have no common parameter interface yet),
+// plus ocpp-nost, and every slider and numerical entry follows the same trajectory in every engine:
+//   static  nothing moves (the best case of the settled regime and of the call memo);
+//   steps   each control is moved by 5 % of its range for STEP_T blocks, then back, every 2 STEP_T blocks;
+//   moving  each control follows a raised cosine of the same amplitude and period MOVE_P blocks, updated
+//           before every block: the smoothers never settle.
+// Buttons and check boxes stay at their default value. The trajectory is a function of the number of blocks
+// computed since init(), so that every engine sees the same values at the same block.
+enum class Motion { none, fixed, steps, moving };
+static Motion motion = Motion::none;
+static const long STEP_T = 188;  // 188 blocks of 256 samples at 48 kHz: 1.003 s
+static const long MOVE_P = 375;  // 2.0 s
+
+static double motion_fraction(long block) {  // 0 at the default value, 1 at the default value + delta
+    switch (motion) {
+        case Motion::steps: return (block / STEP_T) % 2 ? 1.0 : 0.0;
+        case Motion::moving: return 0.5 - 0.5 * cos(2 * M_PI * double(block % MOVE_P) / MOVE_P);
+        default: return 0.0;
+    }
+}
+
+// The sliders and numerical entries of a dsp, with their default value and range.
+struct ControlsUI : UI {
+    struct Control { FAUSTFLOAT* zone; double init, lo, hi, step; };
+    std::vector<Control> controls;
+    void add(FAUSTFLOAT* z, FAUSTFLOAT init, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT step) {
+        if (hi > lo) controls.push_back({z, init, lo, hi, step});
+    }
+    void openTabBox(const char*) override {}
+    void openHorizontalBox(const char*) override {}
+    void openVerticalBox(const char*) override {}
+    void closeBox() override {}
+    void addButton(const char*, FAUSTFLOAT*) override {}
+    void addCheckButton(const char*, FAUSTFLOAT*) override {}
+    void addVerticalSlider(const char*, FAUSTFLOAT* z, FAUSTFLOAT i, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT st) override { add(z, i, lo, hi, st); }
+    void addHorizontalSlider(const char*, FAUSTFLOAT* z, FAUSTFLOAT i, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT st) override { add(z, i, lo, hi, st); }
+    void addNumEntry(const char*, FAUSTFLOAT* z, FAUSTFLOAT i, FAUSTFLOAT lo, FAUSTFLOAT hi, FAUSTFLOAT st) override { add(z, i, lo, hi, st); }
+    void addHorizontalBargraph(const char*, FAUSTFLOAT*, FAUSTFLOAT, FAUSTFLOAT) override {}
+    void addVerticalBargraph(const char*, FAUSTFLOAT*, FAUSTFLOAT, FAUSTFLOAT) override {}
+    void addSoundfile(const char*, const char*, Soundfile**) override {}
+    // the value of every control at `block`: default + f * delta, delta = 5 % of the range towards the side
+    // that has room, rounded to the step of the control
+    void move(long block) {
+        double f = motion_fraction(block);
+        for (auto& c : controls) {
+            double delta = 0.05 * (c.hi - c.lo);
+            if (c.init + delta > c.hi) delta = -delta;
+            double v = c.init + f * delta;
+            if (c.step > 0) v = c.lo + std::round((v - c.lo) / c.step) * c.step;
+            *c.zone = FAUSTFLOAT(std::min(c.hi, std::max(c.lo, v)));
+        }
+    }
+};
+
 struct Engine {
     std::string name;
+    long block = 0;  // blocks computed since init(): the time of the parameter trajectory
     virtual ~Engine() {}
     virtual void init() = 0;
     virtual void compute(InputPorts& in, OutputPorts& out) = 0;
+    virtual void move(long) {}
+    virtual size_t controls() const { return 0; }
 };
 
 struct AlignedDelete {
@@ -122,6 +182,7 @@ struct OndaEngine : Engine {
         if (params) memcpy(params.get(), defaults, param_bytes);
     }
     void init() override {
+        block = 0;
         uint32_t status = init_processor(params.get(), state.get(), ONDA_PROCESSOR_INIT_FULL,
                                          nullptr, nullptr, nullptr, nullptr, nullptr);
         if (status != ONDA_PROCESSOR_EXECUTION_OK) {
@@ -168,9 +229,15 @@ static void release(dsp* p) {  // generated classes derive from dsp alone: the o
 
 struct FaustEngine : Engine {
     std::unique_ptr<dsp, void (*)(dsp*)> d;
-    FaustEngine(const char* n, dsp* p) : d(p, release) { name = n; }
-    void init() override { d->init(SR); }
+    ControlsUI ui;
+    FaustEngine(const char* n, dsp* p) : d(p, release) {
+        name = n;
+        if (motion != Motion::none) d->buildUserInterface(&ui);
+    }
+    void init() override { d->init(SR); block = 0; }
     void compute(InputPorts& in, OutputPorts& out) override { d->compute(BS, in.audio, out.audio); }
+    void move(long b) override { ui.move(b); }
+    size_t controls() const override { return ui.controls.size(); }
 };
 
 #ifdef BENCH_GENERATED_ENGINES
@@ -201,6 +268,12 @@ int main(int argc, char** argv) {
     const char* flush = std::getenv("BENCH_FLUSH_DENORMALS");
     _mm_setcsr((_mm_getcsr() & ~ftz_daz) | (flush && *flush == '1' ? ftz_daz : 0));
 #endif
+    if (const char* m = std::getenv("BENCH_MOTION"); m && *m) {
+        if (!strcmp(m, "static")) motion = Motion::fixed;
+        else if (!strcmp(m, "steps")) motion = Motion::steps;
+        else if (!strcmp(m, "moving")) motion = Motion::moving;
+        else { fprintf(stderr, "BENCH_MOTION: static, steps or moving\n"); return 1; }
+    }
     if (argc < 3 || argc > 6) {
         fprintf(stderr, "usage: %s file.dsp name [rounds] [round-ms] [ir-dir]\n", argv[0]);
         return 1;
@@ -220,8 +293,15 @@ int main(int argc, char** argv) {
     std::vector<FaustFactory> factories;
     std::vector<std::unique_ptr<Engine>> engines;
     // A compiler that rejected the program yields no dsp.
+    // the engines of the Faust compilers, the only ones that run with BENCH_MOTION
+    auto is_faust = [](const std::string& n) {
+        for (const char* p : {"cpp-", "ocpp", "best", "llvm"})
+            if (n.compare(0, strlen(p), p) == 0) return true;
+        return false;
+    };
     auto add_faust = [&](const char* n, dsp* p) {
         if (!p) return;
+        if (motion != Motion::none && !is_faust(n)) { release(p); return; }
         if (p->getNumInputs() != input_count || p->getNumOutputs() != output_count) {
             fprintf(stderr, "%s: %s has incompatible audio ports\n", tag, n);
             release(p);
@@ -234,10 +314,12 @@ int main(int argc, char** argv) {
 #else
     unsigned char defaults[std::max(1, ONDA_PARAM_SIZE)] = {};
     onda_write_defaults(defaults);
-    engines.emplace_back(new OndaEngine("onda", onda_init_strict, onda_process_strict,
-        ONDA_STATE_SIZE, ONDA_STATE_ALIGN, ONDA_PARAM_ALIGN, defaults, ONDA_PARAM_SIZE));
-    engines.emplace_back(new OndaEngine("onda-fm", onda_init_fast, onda_process_fast,
-        ONDA_STATE_SIZE, ONDA_STATE_ALIGN, ONDA_PARAM_ALIGN, defaults, ONDA_PARAM_SIZE));
+    if (motion == Motion::none) {
+        engines.emplace_back(new OndaEngine("onda", onda_init_strict, onda_process_strict,
+            ONDA_STATE_SIZE, ONDA_STATE_ALIGN, ONDA_PARAM_ALIGN, defaults, ONDA_PARAM_SIZE));
+        engines.emplace_back(new OndaEngine("onda-fm", onda_init_fast, onda_process_fast,
+            ONDA_STATE_SIZE, ONDA_STATE_ALIGN, ONDA_PARAM_ALIGN, defaults, ONDA_PARAM_SIZE));
+    }
     add_faust("cpp-scal", make_faust_scal_strict());
     add_faust("cpp-scal-fm", make_faust_scal_fast());
     add_faust("cpp-vec", make_faust_vec_strict());
@@ -250,11 +332,17 @@ int main(int argc, char** argv) {
     // the same two with SR fixed at 48 kHz at compile time (sr48/platform.lib), as onda does
     add_faust("ocpp48", make_faust_ocpp48_strict());
     add_faust("best48-fm", make_faust_best48_fast());
+    if (motion != Motion::none) {
+        add_faust("ocpp-nost", make_faust_ocpp_nost_strict());
+        add_faust("ocpp-nost-fm", make_faust_ocpp_nost_fast());
+    }
     // Cmajor: C++ from `cmaj generate` (clang strict and -ffast-math), and its own LLVM JIT at -O3 and -O4 (fast math)
     add_faust("cmaj-cpp", make_cmaj_cpp_strict());
     add_faust("cmaj-cpp-fm", make_cmaj_cpp_fast());
-    add_faust("cmaj-jit", make_cmaj_jit(3));
-    add_faust("cmaj-jit-fm", make_cmaj_jit(4));
+    if (motion == Motion::none) {
+        add_faust("cmaj-jit", make_cmaj_jit(3));
+        add_faust("cmaj-jit-fm", make_cmaj_jit(4));
+    }
     // hand-written C++ (dsp/NAME.cpp), clang strict and -ffast-math
     add_faust("cxx", make_cxx_strict());
     add_faust("cxx-fm", make_cxx_fast());
@@ -263,8 +351,10 @@ int main(int argc, char** argv) {
     add_faust("flow-fm", make_flow_fast());
 #endif
     // YUP's YDSP JIT (asmjit), strict and with its default fastMath
-    add_faust("ydsp", make_ydsp(0));
-    add_faust("ydsp-fm", make_ydsp(1));
+    if (motion == Motion::none) {
+        add_faust("ydsp", make_ydsp(0));
+        add_faust("ydsp-fm", make_ydsp(1));
+    }
     const char* llvm_variants[][6] = {{"llvm-scal", "-I", FAUSTLIB, "-scal", nullptr, nullptr},
                                       {"llvm-vec", "-I", FAUSTLIB, "-vec", "-vs", "32"},
                                       // SR fixed at 48 kHz: sr48/ holds the libraries with platform.lib's SR = 48000.0
@@ -290,6 +380,10 @@ int main(int argc, char** argv) {
         add_faust(label.c_str(), registered->createDSPInstance());
     }
 
+    if (motion != Motion::none)  // the engines that add_engines (tools/linux) adds itself
+        engines.erase(std::remove_if(engines.begin(), engines.end(), [&](const auto& e) { return !is_faust(e->name); }),
+                      engines.end());
+
     // Input: 64 blocks of deterministic white noise, cycled.
     const int NB = 64;
     std::vector<float> noise((size_t)NB * BS * NCH);
@@ -307,48 +401,62 @@ int main(int argc, char** argv) {
         }
     }
 
+    // the controls are moved before each block only in the steps and moving scenarios
+    const bool moving = motion == Motion::steps || motion == Motion::moving;
     auto run_blocks = [&](Engine& e, int nblocks, int start) {
         for (int b = 0; b < nblocks; b++) {
+            if (moving) e.move(e.block);
             e.compute(inputs[(start + b) % NB], out);
+            e.block++;
         }
     };
 
-    // 1. Output equivalence: 4 s rendered from a fresh instance, against cpp-scal (strict).
+    // 1. Output equivalence: 4 s rendered from a fresh instance, against cpp-scal (strict). With BENCH_MOTION,
+    //    also against ocpp-nost (strict): the settled regime and the call memo must not change the output.
     const int NCMP = 4 * SR / BS;
-    auto reference = std::find_if(engines.begin(), engines.end(), [](const auto& e) { return e->name == "cpp-scal"; });
-    if (reference == engines.end()) { fprintf(stderr, "%s: missing cpp-scal reference\n", tag); return 1; }
-    std::vector<float> ref;
-    ref.reserve((size_t)NCMP * BS * NCH);
-    (*reference)->init();
-    for (int b = 0; b < NCMP; b++) {
-        run_blocks(**reference, 1, b);
-        for (const auto& channel : obuf)
-            ref.insert(ref.end(), channel, channel + BS);
-    }
+    auto render = [&](Engine& e) {
+        std::vector<float> o;
+        o.reserve((size_t)NCMP * BS * NCH);
+        e.init();
+        for (int b = 0; b < NCMP; b++) {
+            run_blocks(e, 1, b);
+            for (const auto& channel : obuf) o.insert(o.end(), channel, channel + BS);
+        }
+        return o;
+    };
+    auto find_engine = [&](const char* n) {
+        auto it = std::find_if(engines.begin(), engines.end(), [&](const auto& e) { return e->name == n; });
+        return it == engines.end() ? nullptr : it->get();
+    };
+    Engine* reference = find_engine("cpp-scal");
+    if (!reference) { fprintf(stderr, "%s: missing cpp-scal reference\n", tag); return 1; }
+    std::vector<float> ref = render(*reference);
     double energy = 0;
     for (float sample : ref) energy += double(sample) * sample;
     double refrms = sqrt(energy / ref.size());
+    Engine* witness = motion != Motion::none ? find_engine("ocpp-nost") : nullptr;
+    std::vector<float> wit;
+    if (witness) wit = render(*witness);
 
     struct Error { double max_abs = 0, rel_rms = 0; bool finite = true; };
-    std::vector<Error> errors(engines.size());
-    for (size_t i = 0; i < engines.size(); i++) {
-        Engine& e = *engines[i];
-        e.init();
-        auto& err = errors[i];
-        double squared = 0;
-        size_t j = 0;
-        for (int b = 0; b < NCMP; b++) {
-            run_blocks(e, 1, b);
-            for (const auto& channel : obuf) {
-                for (float sample : channel) {
-                    double d = fabs(double(sample) - ref[j++]);
-                    if (!std::isfinite(sample)) err.finite = false;
-                    err.max_abs = std::max(err.max_abs, d);
-                    squared += d * d;
-                }
-            }
+    auto compare = [&](const std::vector<float>& o, const std::vector<float>& r) {
+        Error err;
+        double squared = 0, renergy = 0;
+        for (size_t j = 0; j < o.size(); j++) {
+            double d = fabs(double(o[j]) - r[j]);
+            if (!std::isfinite(o[j])) err.finite = false;
+            err.max_abs = std::max(err.max_abs, d);
+            squared += d * d;
+            renergy += double(r[j]) * r[j];
         }
-        err.rel_rms = refrms > 0 ? sqrt(squared / ref.size()) / refrms : 0;
+        err.rel_rms = renergy > 0 ? sqrt(squared / renergy) : 0;
+        return err;
+    };
+    std::vector<Error> errors(engines.size()), witness_errors(engines.size());
+    for (size_t i = 0; i < engines.size(); i++) {
+        std::vector<float> o = render(*engines[i]);
+        errors[i] = compare(o, ref);
+        if (witness) witness_errors[i] = compare(o, wit);
     }
 
     // 2. Timing: warm-up, then rounds interleaved across engines (shuffled order each round).
@@ -373,7 +481,31 @@ int main(int argc, char** argv) {
             times[idx].push_back((now_ns() - t0) / ((double)K * BS));
         }
     }
-    // Print: tag engine median_ns_per_sample min mad maxabsdiff relrms
+    // 3. Per-block trace (BENCH_TRACE=FILE, steps scenario only): the time of each block of the period of
+    //    2 STEP_T blocks (a step out at offset STEP_T, back at 0), median over 16 periods after one period of
+    //    warm-up, engine after engine. Lines: tag engine offset ns_per_sample (the clock read is included).
+    if (const char* tf = std::getenv("BENCH_TRACE"); tf && *tf && motion == Motion::steps) {
+        FILE* f = fopen(tf, "w");
+        if (!f) { fprintf(stderr, "%s: cannot write %s\n", tag, tf); return 1; }
+        const int P = 2 * STEP_T, NP = 16;
+        for (auto& e : engines) {
+            e->init();
+            run_blocks(*e, P, 0);
+            std::vector<std::vector<double>> bt(P);
+            for (int k = 0; k < NP; k++)
+                for (int o = 0; o < P; o++) {
+                    double t0 = now_ns();
+                    run_blocks(*e, 1, o);
+                    bt[o].push_back(now_ns() - t0);
+                }
+            for (int o = 0; o < P; o++) {
+                std::sort(bt[o].begin(), bt[o].end());
+                fprintf(f, "%s\t%s\t%d\t%.4f\n", tag, e->name.c_str(), o, bt[o][NP / 2] / BS);
+            }
+        }
+        fclose(f);
+    }
+    // Print: tag engine median_ns_per_sample min mad maxabsdiff relrms finite refrms
     for (size_t i = 0; i < engines.size(); i++) {
         auto t = times[i];
         std::sort(t.begin(), t.end());
@@ -382,8 +514,16 @@ int main(int argc, char** argv) {
         for (double x : t) dev.push_back(fabs(x - med));
         std::sort(dev.begin(), dev.end());
         const auto& err = errors[i];
-        printf("%s\t%s\t%.4f\t%.4f\t%.4f\t%.3g\t%.3g\t%s\t%.4g\n", tag, engines[i]->name.c_str(), med, t[0],
+        printf("%s\t%s\t%.4f\t%.4f\t%.4f\t%.3g\t%.3g\t%s\t%.4g", tag, engines[i]->name.c_str(), med, t[0],
                dev[dev.size() / 2], err.max_abs, err.rel_rms, err.finite ? "finite" : "NONFINITE", refrms);
+        // with BENCH_MOTION, three more columns: maxabsdiff and relrms against ocpp-nost ("-" without it), and the
+        // number of controls the trajectory moves
+        if (motion != Motion::none) {
+            if (witness) printf("\t%.3g\t%.3g", witness_errors[i].max_abs, witness_errors[i].rel_rms);
+            else printf("\t-\t-");
+            printf("\t%zu", engines[i]->controls());
+        }
+        printf("\n");
     }
     return 0;
 }
