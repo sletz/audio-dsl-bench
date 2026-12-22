@@ -76,8 +76,7 @@ def build(args, name, fixed_libs):
         engine = "onda-fm" if fast else "onda"
         symbol = engine.replace("-", "_")
         options = [args.onda, "compile", onda_path, "--target-cpu", "host", "-b", "256", "--sr", "48000"]
-        if fast:
-            options.append("--fast-math")
+        options += ["--fast-math"] if fast else args.onda_strict
         run(*options, "--emit", "obj", "-o", "raw.o", "--meta-out", f"{engine}.json")
         if name in args.ir:
             run(*options, "--emit", "llvm-ir", "-o", f"{engine}.ll")
@@ -303,6 +302,10 @@ def main():
         version = command(args.cmajor or "cmaj", "--version", stdout=subprocess.PIPE).stdout.strip()
         print(version, flush=True)
     command(args.onda, "--version")
+    # since Onda 0.9.3 the default math mode relaxes reassociation, contraction and signed zeros: the strict
+    # variant asks for --strict-math when the compiler has it (0.9.2 is strict by default), as build.sh does
+    onda_help = subprocess.run([args.onda, "--help"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True).stdout
+    args.onda_strict = ["--strict-math"] if "--strict-math" in onda_help else []
     args.out.mkdir(parents=True, exist_ok=False)
     if args.cmajor_library:
         command(args.cxx, "-std=c++17", "-O2", "-I", args.cmajor_include,

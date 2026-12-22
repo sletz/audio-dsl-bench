@@ -31,9 +31,10 @@ programs on x86-64 Linux.
   C++17 written for speed: no intrinsics, pragmas or libraries. The Flow ports follow the C++
   port, operation for operation (`tools/flow_check.sh NAME` compares them); a float literal
   inside an f32 expression is a C `double` in flowc's output, so they use typed `const`s.
-- **Pinned versions.** Onda 0.9.2 (processor ABI 7), Faust reference `0b21bae83` (2.95.3,
+- **Pinned versions.** Onda 0.9.4 (processor ABI 7, `toolchains/2026-12/bin/onda`), Faust reference `0b21bae83` (2.95.3,
   `tools/faust-ref`), cert-7 `7db73ba19` (`tools/faust-cert7`), faustlibraries `cd7555d`,
-  Cmajor 1.0.3209, Flow `33d1e355` (2.0.0, `tools/flowc`). Changing one means updating `README.md` and `tools/linux/README.md`, and
+  Cmajor 1.0.3209 (its `cmaj` and `libCmajPerformer.dylib`: `CMAJ` and `CMAJ_DYLIB` when the
+  installed one is another version), Flow `33d1e355` (2.0.0, `tools/flowc`). Changing one means updating `README.md` and `tools/linux/README.md`, and
   remeasuring. `results/autotool/` was elected with that cert-7 build.
 - **Unversioned build products.** `tools/faust-cert7`, `tools/faust-ref`, `tools/flowc` and `sr48/`
   are rebuilt by `tools/build-faust-cert.sh`, `tools/build-flow.sh` and `tools/make-sr48.sh`; `toolchains/NAME/` by
@@ -91,8 +92,8 @@ Adding a program or an engine touches several lists that must agree:
 `build.sh` defaults to the maintainer's checkouts (`../onda`, `../faustlibraries`, `../yup`,
 MacPorts LLVM 21 in `/opt/local`, libfaust and Cmajor in `/usr/local`, `tools/flowc`). Override
 them with `ONDA`, `ONDA_INCLUDE`, `FAUST_REF`, `CERT_BIN`, `FAUSTLIB`, `SR48DIR`, `LIBFAUST`,
-`FAUST_INC`, `FLOWC`, `CMAJ` and `YUP_ROOT` rather than editing the defaults. The checkout of
-faustlibraries and the installed libfaust move with other work: before a measurement of
+`FAUST_INC`, `FLOWC`, `CMAJ`, `CMAJ_DYLIB` and `YUP_ROOT` rather than editing the defaults. The checkout of
+faustlibraries, the installed libfaust and the installed Cmajor move with other work: before a measurement of
 `results/`, check them against the pinned versions, or point `FAUSTLIB`, `SR48DIR`, `LIBFAUST`
 and `FAUST_INC` at the pinned copies of a toolchain (`toolchains/2026-11/faustlibraries`,
 `sr48`, `lib/libfaustwithllvm.a`, `-I.../include`). Their drift shows in the harness: the

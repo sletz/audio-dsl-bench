@@ -238,10 +238,13 @@ language. These measurements, taken while porting, decided the form of the ports
 
 ## Requirements
 
-- **onda**: the results were measured with Onda 0.9.2 (processor ABI 7). The
-  [0.9.2 release](https://github.com/onda-lang/onda/releases/tag/0.9.2) reproduces them; a later
-  release with the same ABI also builds, but may generate different code. Use it with its bundled
-  ABI headers. Put `onda` on the `PATH` or set `ONDA=/path/to/onda`.
+- **onda**: the results were measured with Onda 0.9.4 (processor ABI 7), built from its tag
+  (`dbd9ae834`) by `tools/build-onda.sh` (`toolchains/2026-12/bin/onda`); before December 2026,
+  with 0.9.2. The [0.9.4 release](https://github.com/onda-lang/onda/releases/tag/0.9.4) is the
+  same version from another build; another release with the same ABI also builds, but may
+  generate different code. Since
+  0.9.3, onda relaxes floating-point arithmetic by default: the strict engine passes
+  `--strict-math` when the compiler has it. Use the compiler with its bundled ABI headers. Put `onda` on the `PATH` or set `ONDA=/path/to/onda`.
   Set `ONDA_INCLUDE` if the matching ABI header is installed separately.
   `tools/build-onda.sh` also builds the compiler from an Onda checkout against MacPorts LLVM 21,
   through a "shadow" prefix (`tools/make-llvm-shadow.sh`) limited to AArch64/ARM/X86/WebAssembly,
@@ -264,7 +267,10 @@ whatever `faust` is installed. `tools/faust-cert7`, the faust of the
   `build.sh` calls when it is missing.
 - **Cmajor** 1.0.3209: `cmaj` in the `PATH` (`CMAJ=...` otherwise), the API headers in
   `/usr/local/include/cmajor` and `/usr/local/include/choc`, and
-  `/usr/local/lib/libCmajPerformer.dylib`, loaded at run time by the `cmaj-jit` engines.
+  `/usr/local/lib/libCmajPerformer.dylib` (`CMAJ_DYLIB=...` otherwise), loaded at run time by
+  the `cmaj-jit` engines. Both come from the same build: with a newer installed Cmajor, point
+  `CMAJ` and `CMAJ_DYLIB` at a build of 1.0.3209 (`build/tools/command/cmaj` and
+  `build/tools/CmajDLL/libCmajPerformer.dylib` of its checkout).
 - **YDSP**: a YUP checkout (`git clone https://github.com/kunitoki/yup ../yup`, or
   `YUP_ROOT=...`), CMake ≥ 3.31 and Ninja. `build.sh` builds `build/_ydsp/libydsp_engine.a` once
   with YUP's own CMake (a few minutes the first time); YUP fetches the missing upstream sources
@@ -275,11 +281,14 @@ whatever `faust` is installed. `tools/faust-cert7`, the faust of the
   script exports that commit with `git archive` and bootstraps the self-hosted compiler from its
   checked-in C with `cc`, in about a minute. Since 2.0.0, Flow is not open source ("all rights
   reserved"): the compiler is built from its public repository and not redistributed here.
-- **Pinned copies**: the December 2026 measurement took the libraries, their `sr48` copy,
+- **Pinned copies**: the measurement of 22 December 2026 took the libraries, their `sr48` copy,
   libfaust and the Faust headers from the November toolchain (`tools/toolchain.sh 2026-11`),
-  because the faustlibraries checkout and the installed libfaust had moved on:
-  `T=$PWD/toolchains/2026-11 FAUSTLIB=$T/faustlibraries SR48DIR=$T/sr48
-  LIBFAUST=$T/lib/libfaustwithllvm.a FAUST_INC=-I$T/include ./run_all.sh`.
+  onda from the December one, and Cmajor from a build of 1.0.3209, because the faustlibraries
+  checkout, the installed libfaust and the installed Cmajor (1.0.3415) had moved on:
+  `T=$PWD/toolchains/2026-11 T12=$PWD/toolchains/2026-12 C=$PWD/../SoundStacks/cmajor/build/tools
+  ONDA=$T12/bin/onda ONDA_INCLUDE=$T12/include FAUSTLIB=$T/faustlibraries SR48DIR=$T/sr48
+  LIBFAUST=$T/lib/libfaustwithllvm.a FAUST_INC=-I$T/include
+  CMAJ=$C/command/cmaj CMAJ_DYLIB=$C/CmajDLL/libCmajPerformer.dylib ./run_all.sh`.
 
 ## Usage
 

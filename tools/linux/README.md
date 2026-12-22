@@ -10,11 +10,14 @@ workloads by default.
 Use Python 3.8 or newer, Clang C++, `llvm-objcopy`, `taskset`, CMake 3.31 or newer, Ninja, Make,
 and the development dependencies for LLVM, Faust, and zlib. Unpack the x86-64 Linux
 package of [Onda 0.9.2](https://github.com/onda-lang/onda/releases/tag/0.9.2), the version
-measured on macOS (the commands below), and add its `bin/` directory to `PATH`. A later
-release with processor ABI 7 also builds, but its timings are not those of 0.9.2. The runner
+of the Linux results (the commands below; the macOS results have used 0.9.4 since
+December 2026), and add its `bin/` directory to `PATH`. A later release with processor ABI 7
+also builds, but its timings are not those of 0.9.2; from 0.9.3 on, whose default arithmetic
+is relaxed, the runner passes `--strict-math` to the strict variant. The runner
 finds the bundled ABI header and prints the compiler version. Use `ONDA` or `--onda` to select a different compiler,
 and `ONDA_INCLUDE` or `--onda-include` if its matching ABI header lives elsewhere.
-The strict build uses the release's default arithmetic. The fast build passes `--fast-math`.
+The strict build uses strict arithmetic (0.9.2's default, `--strict-math` later). The fast
+build passes `--fast-math`.
 
 From the benchmark checkout, put the dependencies in `build/toolchains/` or substitute
 existing checkouts. The Faust and faustlibraries revisions match the upstream report and

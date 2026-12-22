@@ -67,7 +67,10 @@ fi
 # read by tools/faust-cert.sh and tools/faust-cert-sr48.sh
 export FAUST_CERT_BIN FAUSTLIB SR48DIR
 OBJCOPY=/opt/local/libexec/llvm-21/bin/llvm-objcopy
+# Cmajor: the installed cmaj and its JIT library unless CMAJ and CMAJ_DYLIB name others, such as a build
+# of the pinned version (build/tools/command/cmaj and build/tools/CmajDLL/libCmajPerformer.dylib)
 CMAJ="${CMAJ:-cmaj}"
+CMAJ_DYLIB="${CMAJ_DYLIB:-/usr/local/lib/libCmajPerformer.dylib}"
 N=$1
 # program-independent engines, built once: the YDSP JIT library (YUP, CMake) and the Cmajor JIT wrapper
 # (SKIP_COMMON=1 when several builds run at once and these are already built)
@@ -79,8 +82,12 @@ fi
 cmake --build "$HERE/build/_ydsp" > /dev/null
 fi
 mkdir -p "$HERE/build/_common"
-if [ ! -f "$HERE/build/_common/cmaj_jit.o" ] || [ "$HERE/tools/cmaj_jit.cpp" -nt "$HERE/build/_common/cmaj_jit.o" ]; then
-  clang++ -std=c++17 -O2 -mcpu=native -I/usr/local/include -c "$HERE/tools/cmaj_jit.cpp" -o "$HERE/build/_common/cmaj_jit.o"
+# the library is compiled into the wrapper: it is rebuilt when CMAJ_DYLIB changes
+if [ ! -f "$HERE/build/_common/cmaj_jit.o" ] || [ "$HERE/tools/cmaj_jit.cpp" -nt "$HERE/build/_common/cmaj_jit.o" ] ||
+   [ "$(cat "$HERE/build/_common/cmaj_jit.dylib" 2>/dev/null)" != "$CMAJ_DYLIB" ]; then
+  clang++ -std=c++17 -O2 -mcpu=native -I/usr/local/include -DCMAJ_DYLIB="\"$CMAJ_DYLIB\"" \
+    -c "$HERE/tools/cmaj_jit.cpp" -o "$HERE/build/_common/cmaj_jit.o"
+  printf '%s\n' "$CMAJ_DYLIB" > "$HERE/build/_common/cmaj_jit.dylib"
 fi
 fi
 D="$BUILD/$N"
