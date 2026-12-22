@@ -76,6 +76,22 @@ tr.variant th, tr.variant td { color: var(--muted); font-style: italic; }
 tr.variant td.best { background: transparent; }
 .findgroup { display: grid; gap: 12px; }
 .findgroup > h3 { margin: 18px 0 0; font-size: 1.12rem; }
+/* Program by program: one row of segmented controls above a chart drawn by the script at the end of the page */
+.pbp-controls { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; margin: 14px 0 10px; }
+.seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; background: var(--surface); }
+.seg button { font: 500 .8rem var(--f-mono); color: var(--muted); background: transparent; border: 0; border-right: 1px solid var(--rule); padding: 6px 11px; cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { color: var(--fg); background: var(--bg); box-shadow: inset 0 -2px 0 var(--fg); }
+.seg button:focus-visible { outline: 2px solid var(--onda); outline-offset: -2px; }
+.seg-label { font: 500 .72rem var(--f-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); margin-right: 8px; }
+.pbp-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; color: var(--muted); margin: 0 0 8px; }
+.pbp-legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.pbp-summary { font-size: .92rem; margin: 0 0 10px; }
+#pbp-chart { position: relative; padding: 8px 12px 4px; }
+#pbp-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+#pbp-chart .row:hover .hit { fill: var(--bg); }
+.pbp-tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 10px; font-size: .84rem; line-height: 1.45; box-shadow: 0 4px 14px rgb(0 0 0 / .12); white-space: nowrap; display: none; z-index: 2; }
+.pbp-tip b { font-family: var(--f-mono); font-weight: 500; }
 @media (max-width: 560px) { dl.method { grid-template-columns: 1fr; } dl.method dt { padding-top: 8px; } }
 </style>
 
@@ -98,10 +114,10 @@ tr.variant td.best { background: transparent; }
 
 <section class="chart">
   <h2>Speed relative to the best Faust build</h2>
-  <p class="prose">For each program, five columns: <span class="group-onda">onda</span>, <span style="color:var(--cmaj)">Cmajor</span>, <span style="color:var(--ydsp)">YDSP</span>, <span style="color:var(--cxx-ink)">C++</span> and <span style="color:var(--flow-ink)">Flow</span>, against the best Faust build of the same contract (the ×1 line); up, faster than Faust, down, slower; log scale. Strict IEEE above, fast-math below, each on two rows of categories.</p>
+  <p class="prose">One panel per language: <span class="group-onda">onda</span>, <span style="color:var(--cmaj)">Cmajor</span>, <span style="color:var(--ydsp)">YDSP</span>, <span style="color:var(--cxx-ink)">C++</span> and <span style="color:var(--flow-ink)">Flow</span>, one row per program; each bar goes from ×1 to the language's speed relative to the best Faust build of the same contract, green when the language is faster, red when Faust is, on a log scale. Strict IEEE above, fast-math below; the last row of each panel is the geometric mean.</p>
   <div class="scroll" style="padding:8px"><picture>
     <source media="(prefers-color-scheme: dark)" srcset="languages-dark.svg">
-    <img src="languages-light.svg" alt="Speed of onda, Cmajor, YDSP, hand-written C++ and Flow relative to the best Faust build, per program, strict IEEE and fast-math, log scale.">
+    <img src="languages-light.svg" alt="Speed of onda, Cmajor, YDSP, hand-written C++ and Flow relative to the best Faust build: one panel per language, one bar per program from ×1, strict IEEE and fast-math, log scale.">
   </picture></div>
   <div class="findings" style="margin-top:16px">
     <div class="finding"><span class="tag f">Faust</span><h3>Fastest on filters, delays and reverbs</h3><p>Mostly through the certification-7 branch, which reorders operations, reads delay lines one sample ahead and lets <code>fcautotool</code> pick the options: dattorro takes 2.7 ns with the elected options, 5.2 in hand-written C++ and in Flow, 10 to 17 in onda, Cmajor, YDSP and Faust 2.95.3. Its settled regime computes the smoothed parameters, and what depends on them, once per block while they hold still.</p></div>
@@ -111,6 +127,23 @@ tr.variant td.best { background: transparent; }
     <div class="finding"><span class="tag x">C++</span><h3>Ordinary code, level with onda</h3><p>The hand-written port is %%CXXCPP%%× faster than Faust 2.95.3's generated C++ and %%CXXCMAJ%%× faster than Cmajor's, level with onda in strict mode and behind cert-7 ocpp; fastest of all on %%XWINS%% programs (zita_rev, greyhole, the violin, compressor...). It loses where Faust rewrites the computation: hoa_octo and the flute, whose smoothed parameters cert-7 settles, pitch_shifter, peq10, freeverb, frenchbell, and with fast-math the delay lines read ahead.</p></div>
     <div class="finding"><span class="tag l">Flow</span><h3>The C++ port, through flowc</h3><p>The Flow ports follow the C++ ones operation for operation and give the same output, bit for bit, in the strict build: C++ takes ×%%FLOWCXX%% of Flow's time strict, ×%%FLOWCXXF%% with fast-math; Flow is the fastest of all on %%LWINS%% programs (noise, mixer16, karplus, exciter). The calls flowc adds after every local array cost it most on zita_rev, peq10 and frenchbell in strict mode.</p></div>
   </div>
+</section>
+
+<section id="pbp">
+  <h2>Program by program</h2>
+  <p class="prose">One language at a time against the best Faust build of the same contract, program by program. Each bar goes from ×1 to the language's speed relative to that build, on a log scale: to the right of ×1 the language is faster, to the left Faust is. The right-hand columns give the ratio and the Faust engine it is compared with (the fastest of the Faust builds for that program and contract; strict: at <code>-ffp-contract=off</code>). With <em>controls moving</em>, the same comparison on the motion pass, for the programs that have controls.</p>
+  <div class="pbp-controls">
+    <span><span class="seg-label">Language</span><span class="seg" data-key="lang" role="group" aria-label="Language">
+      <button type="button" data-v="onda">Onda</button><button type="button" data-v="cmaj">Cmajor</button><button type="button" data-v="ydsp">YDSP</button><button type="button" data-v="cxx">C++</button><button type="button" data-v="flow">Flow</button></span></span>
+    <span><span class="seg-label">Contract</span><span class="seg" data-key="c" role="group" aria-label="Contract">
+      <button type="button" data-v="s">strict</button><button type="button" data-v="f">fast-math</button></span></span>
+    <span><span class="seg-label">Controls</span><span class="seg" data-key="sc" role="group" aria-label="Controls">
+      <button type="button" data-v="fixed">fixed</button><button type="button" data-v="static">motion pass, static</button><button type="button" data-v="moving">moving</button></span></span>
+  </div>
+  <p class="pbp-legend"><span><i style="background:var(--win)"></i><span id="pbp-lw">the language is faster</span> by more than 5 %</span><span><i style="background:var(--tie)"></i>within 5 %</span><span><i style="background:var(--loss)"></i>Faust is faster by more than 5 %</span></p>
+  <p class="pbp-summary" id="pbp-summary"></p>
+  <div class="scroll"><div id="pbp-chart"></div></div>
+  <p class="note">The same times as the tables (median of 21 rounds, ns per sample). Cmajor: the faster of its generated C++ and its JIT. The table "Results by program" below gives the times themselves.</p>
 </section>
 
 <section>
@@ -280,3 +313,82 @@ tr.variant td.best { background: transparent; }
 %%SOURCES%%
 </section>
 </main>
+<script>
+// "Program by program": PBP[scenario][language + contract] = [[program, Faust ns, Faust engine, ns, engine], ...]
+(() => {
+  const PBP = %%PBP%%;
+  const NAMES = {onda: 'Onda', cmaj: 'Cmajor', ydsp: 'YDSP', cxx: 'C++', flow: 'Flow'};
+  const state = {lang: 'flow', c: 's', sc: 'fixed'};
+  const box = document.getElementById('pbp-chart'), sum = document.getElementById('pbp-summary');
+  const tip = document.createElement('div'); tip.className = 'pbp-tip'; box.appendChild(tip);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; };
+  const cls = v => v >= 1.05 ? 'win' : (v <= 0.95 ? 'loss' : 'tie');
+  const fmt = v => '×' + (v >= 10 ? v.toFixed(1) : v.toFixed(2));
+  const ns = t => (t >= 100 ? t.toFixed(0) : t >= 10 ? t.toFixed(1) : t.toFixed(2)) + ' ns';
+  for (const seg of document.querySelectorAll('#pbp .seg')) {
+    seg.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      state[seg.dataset.key] = b.dataset.v; draw();
+    });
+  }
+  function draw() {
+    if (!PBP[state.sc]) state.sc = 'fixed';
+    for (const seg of document.querySelectorAll('#pbp .seg'))
+      for (const b of seg.querySelectorAll('button')) {
+        b.setAttribute('aria-pressed', String(b.dataset.v === state[seg.dataset.key]));
+        if (seg.dataset.key === 'sc') b.hidden = !PBP[b.dataset.v];
+      }
+    const name = NAMES[state.lang];
+    document.getElementById('pbp-lw').textContent = name + ' is faster';
+    const rows = (PBP[state.sc][state.lang + state.c] || []).map(([n, ft, fe, lt, le]) => ({n, ft, fe, lt, le, v: ft / lt}))
+      .sort((a, b) => b.v - a.v);
+    box.querySelectorAll('svg').forEach(s => s.remove());
+    if (!rows.length) { sum.textContent = 'No program.'; return; }
+    const gm = Math.exp(rows.reduce((s, r) => s + Math.log(r.v), 0) / rows.length);
+    const k = {win: 0, tie: 0, loss: 0}; rows.forEach(r => k[cls(r.v)]++);
+    sum.innerHTML = `<strong>${name}</strong>, ${state.c === 's' ? 'strict' : 'fast-math'}, ${state.sc === 'fixed' ? 'controls fixed' : state.sc === 'static' ? 'motion pass, nothing moving' : 'controls moving'}: `
+      + `geometric mean <strong>${fmt(gm)}</strong> over ${rows.length} programs; faster on ${k.win}, within 5 % on ${k.tie}, slower on ${k.loss}.`;
+    // layout: names | bars around x1 | ratio | Faust engine
+    const W = Math.max(560, box.clientWidth - 24), RH = 22, top = 6, NW = 128, RW = 64, EW = 96;
+    const x0 = NW + 8, x1 = W - RW - EW - 12, H = top + rows.length * RH + 30;
+    // log axis over the range of the data, x1 included, with a margin on each side
+    const lo = Math.min(Math.log(0.8), ...rows.map(r => Math.log(r.v))) - 0.08, hi = Math.max(Math.log(1.25), ...rows.map(r => Math.log(r.v))) + 0.08;
+    const X = v => x0 + (x1 - x0) * (Math.log(v) - lo) / (hi - lo);
+    const svg = el('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img',
+      'aria-label': `${name} against the best Faust build, per program, log scale: geometric mean ${fmt(gm)}`});
+    // grid: x1 and the round ratios inside the range
+    const ticks = [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50].filter(t => Math.log(t) >= lo && Math.log(t) <= hi);
+    for (const t of ticks) {
+      const x = X(t);
+      svg.appendChild(el('line', {x1: x, x2: x, y1: top - 2, y2: top + rows.length * RH, stroke: t === 1 ? 'var(--fg)' : 'var(--rule)', 'stroke-width': t === 1 ? 1.2 : 1}));
+      svg.appendChild(el('text', {x, y: H - 8, 'text-anchor': 'middle', fill: 'var(--muted)', 'font-size': 11, 'font-family': 'var(--f-mono)'}, t === 1 ? '×1' : '×' + t));
+    }
+    svg.appendChild(el('text', {x: x1, y: H - 8, 'text-anchor': 'end', fill: 'var(--muted)', 'font-size': 11, dx: 0, dy: -12}, name + ' faster →'));
+    svg.appendChild(el('text', {x: x0, y: H - 8, 'text-anchor': 'start', fill: 'var(--muted)', 'font-size': 11, dy: -12}, '← Faust faster'));
+    rows.forEach((r, i) => {
+      const y = top + i * RH, g = el('g', {class: 'row'});
+      g.appendChild(el('rect', {class: 'hit', x: 0, y, width: W, height: RH, fill: 'transparent'}));
+      g.appendChild(el('text', {x: NW, y: y + RH / 2 + 4, 'text-anchor': 'end', fill: 'var(--fg)', 'font-size': 12.5, 'font-family': 'var(--f-mono)'}, r.n));
+      const a = X(1), b = X(r.v), w = Math.max(3, Math.abs(b - a)), bx = r.v >= 1 ? a : a - w;
+      g.appendChild(el('rect', {x: r.v >= 1 ? bx : bx, y: y + 5, width: w, height: RH - 10, rx: 3, fill: `var(--${cls(r.v)})`}));
+      g.appendChild(el('text', {x: x1 + 8 + RW - 6, y: y + RH / 2 + 4, 'text-anchor': 'end', fill: 'var(--fg)', 'font-size': 12.5, 'font-family': 'var(--f-mono)'}, fmt(r.v)));
+      g.appendChild(el('text', {x: x1 + 8 + RW + 4, y: y + RH / 2 + 4, fill: 'var(--muted)', 'font-size': 12, 'font-family': 'var(--f-mono)'}, r.fe));
+      g.addEventListener('mousemove', e => {
+        const who = r.v >= 1 ? `${name} ${fmt(r.v)} faster` : `Faust ${fmt(1 / r.v)} faster`;
+        tip.innerHTML = `<b>${r.n}</b><br>${name} (${r.le}) ${ns(r.lt)}<br>best Faust (${r.fe}) ${ns(r.ft)}<br>${who}`;
+        tip.style.display = 'block';
+        const bb = box.getBoundingClientRect();
+        let tx = e.clientX - bb.left + 14; if (tx + tip.offsetWidth > box.clientWidth) tx = e.clientX - bb.left - tip.offsetWidth - 14;
+        tip.style.left = tx + 'px'; tip.style.top = (e.clientY - bb.top + 12) + 'px';
+      });
+      g.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+      svg.appendChild(g);
+    });
+    box.appendChild(svg);
+  }
+  draw();
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(draw, 120); });
+})();
+</script>
+

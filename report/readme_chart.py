@@ -1,7 +1,8 @@
 """Draws report/languages-light.svg and report/languages-dark.svg, the README chart, from
 results/results.json (written by report/gen.py). For each program, five columns give the speed of
 onda, of the best Cmajor engine, of YDSP, of the hand-written C++ port and of the Flow port relative
-to the best Faust build (the x1 baseline): up, faster than Faust; down, slower. Strict IEEE above, fast-math below."""
+to the best Faust build: one panel per language, one row per program, a bar from x1 coloured by who is faster.
+Strict IEEE above, fast-math below."""
 import json, math, sys
 
 B = sys.argv[1]
@@ -41,92 +42,78 @@ def lang_ratios(n):
 
 LD = {n: lang_ratios(n) for n in progs}
 LGEO = {c: {k: math.exp(sum(math.log(LD[n][c][k]) for n in progs) / len(progs)) for k, _ in LANGS} for c in ('s', 'f')}
-L_LO, L_HI = math.log(0.1), math.log(4.5)
-L_TICKS = [(0.125, '×⅛'), (0.25, '×¼'), (0.5, '×½'), (1, '×1'), (2, '×2'), (4, '×4')]
-CAT_SHORT = {'Oscillators and sources': 'SOURCES', 'Nonlinearities and dynamics': 'DYNAMICS', 'Filters': 'FILTERS',
-             'Modulation and pitch': 'MODULATION', 'Spatialization and mixing': 'SPATIAL', 'Delays and reverbs': 'REVERBS',
-             'Physical models': 'PHYSICAL MODELS'}
-L_W, L_PLOTL, L_PLOTR = 1100, 64, 1076      # plot area, left axis labels before it
-L_PH, L_LABH, L_TOP = 190, 96, 128       # panel height, room for the rotated program names, first panel top
-BAR, BGAP, CATGAP = 7, 1, 14              # column width, gap between the columns of a group, gap between categories
-ROWS = [[0, 1, 2], [3, 4, 5, 6]]          # categories on each panel row of a contract; the mean ends the last row
-
-
-def layout(cats, with_geo, slot, gw):
-    """x positions of the groups of one panel row: categories, then the geometric mean if asked."""
-    groups, x = [], L_PLOTL + 10
-    for cat, ns in cats:
-        x0 = x
-        for n in ns:
-            groups.append((n, x + (slot - gw) / 2)); x += slot
-        groups.append(('|cat', (x0, x, cat))); x += CATGAP
-    if with_geo:
-        groups.append(('|geo', x + (slot - gw) / 2))
-    return groups
+L_LO, L_HI = math.log(0.1), math.log(4.5)   # shared log axis of every panel; bars past it are cut and labelled
+L_TICKS = [(0.125, '⅛'), (0.25, '¼'), (0.5, '½'), (1, '×1'), (2, '2'), (4, '4')]
+# small multiples: one panel per language, one row per program (categories in the order of the tables), strict IEEE
+# then fast-math; a bar goes from x1 to the language's speed, coloured by direction (the panel says which language)
+DIR = {'light': dict(win='#0f7a6c', tie='#8c959f', loss='#b23a2a'), 'dark': dict(win='#4cc3b0', tie='#7d8590', loss='#f07a68')}
+L_W, NAMEW, PGAP = 1100, 128, 18          # width, program-name column, gap between panels
+RH, CATH, BLKGAP = 16, 22, 34             # row height, category header height, gap between the two contracts
+HEAD = 104                                # title, subtitle and legend
 
 
 def svg_languages(theme):
-    t = L_THEMES[theme]
-    gw = len(LANGS) * BAR + (len(LANGS) - 1) * BGAP
-    rows_cats = [[CATS[i] for i in r] for r in ROWS]
-    last = len(rows_cats) - 1
-    # one column width for every row, set by the fullest row (its programs, categories and the mean)
-    slot = min((L_PLOTR - L_PLOTL - 20 - CATGAP * len(c) - gw * (i == last)) / (sum(len(ns) for _, ns in c) + (i == last))
-               for i, c in enumerate(rows_cats))
-    panels = [(key, title, i) for key, title in (('s', 'Strict IEEE'), ('f', 'fast-math')) for i in range(len(rows_cats))]
-    H = L_TOP + len(panels) * (L_PH + L_LABH) + 40
+    t = dict(L_THEMES[theme], **DIR[theme])
+    pw = (L_W - 24 - NAMEW - PGAP * (len(LANGS) - 1)) / len(LANGS)
+    px = [24 + NAMEW + i * (pw + PGAP) for i in range(len(LANGS))]
+    X = lambda i, v: px[i] + 6 + (math.log(v) - L_LO) / (L_HI - L_LO) * (pw - 12)
+    blk = 30 + len(CATS) * CATH + (len(progs) + 1) * RH + 22     # contract title, rows, mean row, axis labels
+    H = HEAD + 2 * blk + BLKGAP + 44
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {L_W} {H}" width="{L_W}" height="{H}" font-family="{FONT}">',
            f'<rect width="{L_W}" height="{H}" fill="{t["bg"]}"/>',
            f'<text x="24" y="34" font-size="19" font-weight="600" fill="{t["ink"]}">onda, Cmajor, YDSP, C++ and Flow against the best Faust build</text>',
-           f'<text x="24" y="56" font-size="13" fill="{t["ink2"]}">Speed relative to the fastest Faust build of the same contract (the ×1 line): up, faster than Faust; down, slower. Log scale.</text>']
+           f'<text x="24" y="56" font-size="13" fill="{t["ink2"]}">Speed relative to the fastest Faust build of the same contract, program by program. Each bar starts at ×1; log scale.</text>']
     lx = 24
-    for k, label in LANGS:
+    for k, label in (('win', 'the language is faster by more than 5 %'), ('tie', 'within 5 %'), ('loss', 'Faust is faster by more than 5 %')):
         out.append(f'<rect x="{lx}" y="70" width="12" height="12" rx="2" fill="{t[k]}"/>')
         out.append(f'<text x="{lx + 18}" y="80" font-size="12.5" fill="{t["ink"]}">{label}</text>')
-        lx += 18 + len(label) * 7.5 + 22
-    out.append(f'<line x1="{lx}" x2="{lx + 16}" y1="76" y2="76" stroke="{t["one"]}" stroke-width="1.5"/>')
-    out.append(f'<text x="{lx + 24}" y="80" font-size="12.5" fill="{t["ink"]}">Faust: best of 13 builds (×1)</text>')
-    for p, (key, title, row) in enumerate(panels):
-        top = L_TOP + p * (L_PH + L_LABH)
-        groups = layout(rows_cats[row], row == last, slot, gw)
-        Y = lambda v: top + L_PH - (math.log(min(max(v, 0.1), 4.5)) - L_LO) / (L_HI - L_LO) * L_PH
-        g = LGEO[key]
-        if row > 0:
-            out.append(f'<text x="{L_PLOTL}" y="{top - 10}" font-size="12" fill="{t["ink2"]}">{title}, continued</text>')
-        if row == 0:
-            means = ' · '.join(f'{lname} ×{g[k]:.2f}' for k, lname in LANGS)
-            out.append(f'<text x="{L_PLOTL}" y="{top - 10}" font-size="14" font-weight="600" fill="{t["ink"]}">{title}'
-                       f'<tspan dx="12" font-size="12" font-weight="400" fill="{t["ink2"]}">geometric means: {means}</tspan></text>')
-        for v, lab in L_TICKS:
-            out.append(f'<line x1="{L_PLOTL}" x2="{L_PLOTR}" y1="{Y(v):.1f}" y2="{Y(v):.1f}" stroke="{t["grid"]}" stroke-width="1"/>')
-            out.append(f'<text x="{L_PLOTL - 8}" y="{Y(v) + 4:.1f}" font-size="11.5" text-anchor="end" fill="{t["ink2"]}">{lab}</text>')
-        for name, gx in groups:
-            if name == '|cat':
-                x0, x1, cat = gx
-                out.append(f'<text x="{(x0 + x1) / 2:.1f}" y="{top + 12}" font-size="10" font-weight="600" letter-spacing="0.5" '
-                           f'text-anchor="middle" fill="{t["ink2"]}">{CAT_SHORT[cat]}</text>')
+        lx += 18 + len(label) * 6.6 + 26
+    y = HEAD
+    for key, title in (('s', 'Strict IEEE'), ('f', 'fast-math')):
+        out.append(f'<text x="24" y="{y + 16}" font-size="15" font-weight="600" fill="{t["ink"]}">{title}</text>')
+        hy = y + 16
+        for i, (k, lname) in enumerate(LANGS):     # panel headers: the language, its colour, its geometric mean
+            out.append(f'<rect x="{px[i]:.1f}" y="{hy - 10}" width="10" height="10" rx="2" fill="{t[k]}"/>')
+            out.append(f'<text x="{px[i] + 15:.1f}" y="{hy}" font-size="13" font-weight="600" fill="{t["ink"]}">{lname}'
+                       f'<tspan dx="6" font-weight="400" fill="{t["ink2"]}">mean ×{LGEO[key][k]:.2f}</tspan></text>')
+        top = y + 30
+        rows, ry = [], top
+        for cat, ns in CATS:
+            rows.append(('|cat', cat, ry)); ry += CATH
+            for n in ns:
+                rows.append((n, None, ry)); ry += RH
+        rows.append(('|geo', None, ry)); ry += RH
+        bot = ry
+        for i in range(len(LANGS)):                 # grid and the x1 line of each panel
+            for v, lab in L_TICKS:
+                gx = X(i, v)
+                dash = '' if v == 1 else ' stroke-dasharray="2 3"'
+                out.append(f'<line x1="{gx:.1f}" x2="{gx:.1f}" y1="{top}" y2="{bot}" stroke="{t["grid"] if v != 1 else t["one"]}" '
+                           f'stroke-width="{1.4 if v == 1 else 1}"{dash}/>')
+                out.append(f'<text x="{gx:.1f}" y="{bot + 14}" font-size="10.5" text-anchor="middle" fill="{t["ink2"]}">{lab}</text>')
+        for n, cat, ry in rows:
+            if n == '|cat':
+                out.append(f'<text x="24" y="{ry + 15}" font-size="10" font-weight="600" letter-spacing="0.6" fill="{t["ink2"]}">{cat.upper()}</text>')
                 continue
-            if name == '|geo':
-                vals, label = g, 'mean'
-                out.append(f'<rect x="{gx - 6:.1f}" y="{top}" width="{gw + 12}" height="{L_PH}" rx="4" fill="{t["band"]}"/>')
+            if n == '|geo':
+                out.append(f'<rect x="20" y="{ry}" width="{L_W - 40}" height="{RH}" rx="3" fill="{t["band"]}"/>')
+                vals, label, wt = LGEO[key], 'geometric mean', '600'
             else:
-                vals, label = LD[name][key], NAMES.get(name, name)
+                vals, label, wt = LD[n][key], NAMES.get(n, n), '400'
+            out.append(f'<text x="{24 + NAMEW - 10}" y="{ry + RH - 4}" font-size="12" font-weight="{wt}" text-anchor="end" fill="{t["ink"]}">{label}</text>')
             for i, (k, lname) in enumerate(LANGS):
-                bx = gx + i * (BAR + BGAP)
-                y0, y1 = sorted((Y(1), Y(vals[k])))
-                out.append(f'<rect x="{bx:.1f}" y="{y0:.1f}" width="{BAR}" height="{max(1.5, y1 - y0):.1f}" rx="2" fill="{t[k]}">'
-                           f'<title>{label}, {lname}: ×{vals[k]:.2f}</title></rect>')
-            weight = '600' if name == '|geo' else '400'
-            cx, ly = gx + gw / 2, top + L_PH + 14
-            out.append(f'<text x="{cx:.1f}" y="{ly}" font-size="11.5" font-weight="{weight}" text-anchor="end" '
-                       f'transform="rotate(-40 {cx:.1f} {ly})" fill="{t["ink"]}">{label}</text>')
-        out.append(f'<line x1="{L_PLOTL}" x2="{L_PLOTR}" y1="{Y(1):.1f}" y2="{Y(1):.1f}" stroke="{t["one"]}" stroke-width="1.5"/>')
-        cats = [gx for name, gx in groups if name == '|cat']
-        for x0, x1, cat in cats[:-1]:     # dashed separators between categories
-            sx = x1 + CATGAP / 2
-            out.append(f'<line x1="{sx:.1f}" x2="{sx:.1f}" y1="{top}" y2="{top + L_PH}" stroke="{t["grid"]}" stroke-width="1" stroke-dasharray="3 3"/>')
+                v = vals[k]
+                d = 'win' if v >= 1.05 else ('loss' if v <= 0.95 else 'tie')
+                vc = min(max(v, 0.1), 4.5)
+                a, b = sorted((X(i, 1), X(i, vc)))
+                out.append(f'<rect x="{a:.1f}" y="{ry + 3}" width="{max(2, b - a):.1f}" height="{RH - 6}" rx="2" fill="{t[d]}">'
+                           f'<title>{label}, {lname}: ×{v:.2f}</title></rect>')
+                if v != vc:                         # cut at the axis: say how far it goes
+                    tx, anc = (px[i] + 2, 'start') if v < vc else (px[i] + pw - 2, 'end')
+                    out.append(f'<text x="{tx:.1f}" y="{ry - 1}" font-size="9.5" text-anchor="{anc}" fill="{t["ink2"]}">×{v:.2f}</text>')
+        y = bot + 22 + BLKGAP
     out.append(f'<text x="24" y="{H - 24}" font-size="11.5" fill="{t["ink2"]}">Cmajor: the faster of its generated C++ and its LLVM JIT. YDSP: YUP\'s JIT. C++: hand-written port, clang. Flow: flowc to C, clang. Apple M5,</text>')
-    out.append(f'<text x="24" y="{H - 8}" font-size="11.5" fill="{t["ink2"]}">f32, 48 kHz, 256-frame blocks; means over {len(progs)} programs. Programs grouped by category; columns past ×⅛ are cut at the axis.</text>')
+    out.append(f'<text x="24" y="{H - 8}" font-size="11.5" fill="{t["ink2"]}">f32, 48 kHz, 256-frame blocks; means over {len(progs)} programs. Bars past ×⅛ or ×4 are cut at the axis, with their value above them.</text>')
     out.append('</svg>')
     return '\n'.join(out)
 

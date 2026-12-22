@@ -211,6 +211,28 @@ for cat, progs in CATS:
         src.append(f'''<details{op}><summary><code>{n}</code> — {html.escape(lab)}</summary><div class="pair">
 {figs}</div></details>''')
 
+# program by program: each language against the best Faust build of the same contract, the data of the bar chart
+# drawn in the page (section "Program by program"). Per chart: [program, Faust time, Faust engine, time, engine].
+# 'fixed' is the main tables (strict: the IEEE pass); 'static' and 'moving' the motion pass, added below.
+PBP_LANGS = ['onda', 'cmaj', 'ydsp', 'cxx', 'flow']
+eng = lambda k: k[:-5] if k.endswith('-ieee') else k
+def pick(r, ks):
+    k = min((k for k in ks if k in r), key=lambda k: r[k])
+    return k, r[k]
+PBP = {'fixed': {}}
+for c, LSET in (('s', LANG_S), ('f', LANG_F)):
+    for l in PBP_LANGS:
+        rs = []
+        for _, progs in CATS:
+            for n, _ in progs:
+                r = R[n]
+                if n in VARIANTS or not any(k in r for k in LSET[l]):
+                    continue
+                fk, ft = pick(r, LSET['faust'])
+                lk, lt = pick(r, LSET[l])
+                rs.append([n, round(ft, 4), eng(fk), round(lt, 4), eng(lk)])
+        PBP['fixed'][l + c] = rs
+
 # parameters in motion (results/results_motion.tsv, run_all.sh pass 3): every engine and ocpp-nost (cert-7
 # -lang ocpp -nost -nomc) under the static, steps and moving scenarios of harness.cpp; strict builds at -ffp-contract=off.
 # Line: scenario tag engine median min mad maxabs relrms finite refrms witness_maxabs witness_relrms controls
@@ -285,6 +307,18 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
         lrows.append(f'<tr><th scope="row" class="g-{cl}">{lang}</th>{cells}<td>{len(ps)}</td>'
                      + (f'<td>×{mvs:.2f}</td>' if mvs else '<td>—</td>') + (f'<td>{dev:.1e}</td>' if dev is not None else '<td>—</td>') + '</tr>')
     bfs = g([bestf('moving', n) / bestf('static', n) for n in mv])
+    for sc in ('static', 'moving'):
+        PBP[sc] = {}
+        for (lang, cl, ks, kf), l in zip(MLANG, PBP_LANGS):
+            for c, keys, fa in (('s', ks, MS), ('f', kf, MF)):
+                rs = []
+                for n in mv:
+                    r = {e: v['t'] for e, v in M[sc][n].items()}
+                    if any(k in r for k in keys) and any(k in r for k in fa):
+                        fk, ft = pick(r, fa)
+                        lk, lt = pick(r, keys)
+                        rs.append([n, round(ft, 4), fk, round(lt, 4), lk])
+                PBP[sc][l + c] = rs
     MOTION = f'''<section>
   <h2>Parameters in motion</h2>
   <p class="prose">The tables above keep every control at its default value: after the first block the smoothers have reached their target, and the settled regime and the call memo of cert-7 are in their best case. A third pass runs the Faust engines again under three scenarios, the same trajectory for every engine: <strong>static</strong>, nothing moves; <strong>steps</strong>, every slider and numerical entry moves by 5 % of its range for 1 s, then back, every 2 s; <strong>moving</strong>, it follows a raised cosine of the same amplitude with a 2 s period, updated before every block, so that the smoothers never settle. Buttons and check boxes stay at their default value. A witness, <code>ocpp-nost</code>, is cert-7 <code>-lang ocpp -nost -nomc</code>: the same code without the settled regime and the call memo. {len(mv)} of the {len(progs)} programs have controls to move. The other languages run the same trajectory: their ports receive, before each block, the controls whose value changed (onda in its parameter block, Cmajor as input events, YDSP as parameters, the C++ and Flow ports through assignments followed by one call of their <code>update()</code>), from the list of <code>dsp/NAME.params</code>; this control-rate work is timed with the block, as Faust's is.</p>
@@ -329,7 +363,7 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
                          if v and sc != 'steps'))
 
 fr = lambda x: f'{x:.2f}'
-sub = {'MOTION': MOTION, 'ROWS': '\n'.join(rows), 'HEAD': head, 'SOURCES': '\n'.join(src), 'EROWS': '\n'.join(erows), 'DROWS': '\n'.join(drows),
+sub = {'PBP': json.dumps(PBP, separators=(',', ':')), 'MOTION': MOTION, 'ROWS': '\n'.join(rows), 'HEAD': head, 'SOURCES': '\n'.join(src), 'EROWS': '\n'.join(erows), 'DROWS': '\n'.join(drows),
        'NPROG': str(len(st)), 'GS': fr(G('os')), 'GF': fr(G('of')), 'GSO': fr(G('oso')), 'CS': fr(G('cs')), 'CF': fr(G('cf')),
        'YS': fr(G('ys')), 'YF': fr(G('yf')), 'LS': fr(G('ls')), 'LF': fr(G('lf')), 'XS': fr(G('xs')), 'XF': fr(G('xf')), 'ONEW': fr(G('os', lambda x: x['n'] in NEW)), 'JITCPP': fr(G('jit')),
        'OCPPGAIN': fr(ocpp_gain), 'BESTGAIN': fr(best_gain),

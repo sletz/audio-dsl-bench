@@ -22,7 +22,7 @@ To run the same benchmark on x86-64 Linux, see the [Linux reproduction guide](to
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="report/languages-dark.svg">
-  <img alt="Speed of onda, Cmajor, YDSP, hand-written C++ and Flow relative to the best Faust build, for 38 programs in seven categories, strict IEEE and fast-math, log scale. Geometric means, strict: onda x0.75, Cmajor x0.56, YDSP x0.51, C++ x0.75, Flow x0.74; fast-math: onda x0.57, Cmajor x0.43, YDSP x0.44, C++ x0.61, Flow x0.62. Faust is faster on most programs; the clearest wins over it are onda on additive64, noise_gate and tanh_drive, C++ and Flow on zita_rev and mixer16, Cmajor on tapiir, YDSP on moog_vcf and, with fastMath, tanh_drive." src="report/languages-light.svg">
+  <img alt="Speed of onda, Cmajor, YDSP, hand-written C++ and Flow relative to the best Faust build: one panel per language, one bar per program from x1, for 38 programs in seven categories, strict IEEE and fast-math, log scale. Geometric means, strict: onda x0.75, Cmajor x0.56, YDSP x0.51, C++ x0.75, Flow x0.74; fast-math: onda x0.57, Cmajor x0.44, YDSP x0.44, C++ x0.61, Flow x0.62. Faust is faster on most programs; the clearest wins over it are onda on additive64, noise_gate and tanh_drive, C++ and Flow on zita_rev and mixer16, Cmajor on tapiir, YDSP on moog_vcf and, with fastMath, tanh_drive." src="report/languages-light.svg">
 </picture>
 
 ## Results

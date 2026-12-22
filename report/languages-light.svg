@@ -1,569 +1,650 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1312" width="1100" height="1312" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
-<rect width="1100" height="1312" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1842" width="1100" height="1842" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="1100" height="1842" fill="#ffffff"/>
 <text x="24" y="34" font-size="19" font-weight="600" fill="#1f2328">onda, Cmajor, YDSP, C++ and Flow against the best Faust build</text>
-<text x="24" y="56" font-size="13" fill="#59636e">Speed relative to the fastest Faust build of the same contract (the ×1 line): up, faster than Faust; down, slower. Log scale.</text>
-<rect x="24" y="70" width="12" height="12" rx="2" fill="#2a78d6"/>
-<text x="42" y="80" font-size="12.5" fill="#1f2328">onda</text>
-<rect x="94.0" y="70" width="12" height="12" rx="2" fill="#eb6834"/>
-<text x="112.0" y="80" font-size="12.5" fill="#1f2328">Cmajor</text>
-<rect x="179.0" y="70" width="12" height="12" rx="2" fill="#1baf7a"/>
-<text x="197.0" y="80" font-size="12.5" fill="#1f2328">YDSP</text>
-<rect x="249.0" y="70" width="12" height="12" rx="2" fill="#eda100"/>
-<text x="267.0" y="80" font-size="12.5" fill="#1f2328">C++</text>
-<rect x="311.5" y="70" width="12" height="12" rx="2" fill="#ee7fac"/>
-<text x="329.5" y="80" font-size="12.5" fill="#1f2328">Flow</text>
-<line x1="381.5" x2="397.5" y1="76" y2="76" stroke="#59636e" stroke-width="1.5"/>
-<text x="405.5" y="80" font-size="12.5" fill="#1f2328">Faust: best of 13 builds (×1)</text>
-<text x="64" y="118" font-size="14" font-weight="600" fill="#1f2328">Strict IEEE<tspan dx="12" font-size="12" font-weight="400" fill="#59636e">geometric means: onda ×0.75 · Cmajor ×0.56 · YDSP ×0.51 · C++ ×0.75 · Flow ×0.74</tspan></text>
-<line x1="64" x2="1076" y1="306.9" y2="306.9" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="310.9" font-size="11.5" text-anchor="end" fill="#59636e">×⅛</text>
-<line x1="64" x2="1076" y1="272.3" y2="272.3" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="276.3" font-size="11.5" text-anchor="end" fill="#59636e">×¼</text>
-<line x1="64" x2="1076" y1="237.7" y2="237.7" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="241.7" font-size="11.5" text-anchor="end" fill="#59636e">×½</text>
-<line x1="64" x2="1076" y1="203.1" y2="203.1" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="207.1" font-size="11.5" text-anchor="end" fill="#59636e">×1</text>
-<line x1="64" x2="1076" y1="168.5" y2="168.5" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="172.5" font-size="11.5" text-anchor="end" fill="#59636e">×2</text>
-<line x1="64" x2="1076" y1="133.9" y2="133.9" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="137.9" font-size="11.5" text-anchor="end" fill="#59636e">×4</text>
-<rect x="76.9" y="203.1" width="7" height="1.5" rx="2" fill="#2a78d6"><title>sine, onda: ×0.99</title></rect>
-<rect x="84.9" y="203.1" width="7" height="34.0" rx="2" fill="#eb6834"><title>sine, Cmajor: ×0.51</title></rect>
-<rect x="92.9" y="203.1" width="7" height="15.4" rx="2" fill="#1baf7a"><title>sine, YDSP: ×0.73</title></rect>
-<rect x="100.9" y="202.1" width="7" height="1.5" rx="2" fill="#eda100"><title>sine, C++: ×1.02</title></rect>
-<rect x="108.9" y="202.2" width="7" height="1.5" rx="2" fill="#ee7fac"><title>sine, Flow: ×1.02</title></rect>
-<text x="96.4" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 96.4 332)" fill="#1f2328">sine</text>
-<rect x="121.8" y="200.1" width="7" height="3.0" rx="2" fill="#2a78d6"><title>fm_pad, onda: ×1.06</title></rect>
-<rect x="129.8" y="201.6" width="7" height="1.5" rx="2" fill="#eb6834"><title>fm_pad, Cmajor: ×1.03</title></rect>
-<rect x="137.8" y="203.1" width="7" height="21.7" rx="2" fill="#1baf7a"><title>fm_pad, YDSP: ×0.65</title></rect>
-<rect x="145.8" y="203.1" width="7" height="2.8" rx="2" fill="#eda100"><title>fm_pad, C++: ×0.95</title></rect>
-<rect x="153.8" y="203.1" width="7" height="3.1" rx="2" fill="#ee7fac"><title>fm_pad, Flow: ×0.94</title></rect>
-<text x="141.3" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 141.3 332)" fill="#1f2328">fm_pad</text>
-<rect x="166.6" y="138.6" width="7" height="64.5" rx="2" fill="#2a78d6"><title>additive64, onda: ×3.64</title></rect>
-<rect x="174.6" y="202.8" width="7" height="1.5" rx="2" fill="#eb6834"><title>additive64, Cmajor: ×1.01</title></rect>
-<rect x="182.6" y="203.1" width="7" height="15.0" rx="2" fill="#1baf7a"><title>additive64, YDSP: ×0.74</title></rect>
-<rect x="190.6" y="199.0" width="7" height="4.1" rx="2" fill="#eda100"><title>additive64, C++: ×1.09</title></rect>
-<rect x="198.6" y="200.4" width="7" height="2.7" rx="2" fill="#ee7fac"><title>additive64, Flow: ×1.05</title></rect>
-<text x="186.1" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 186.1 332)" fill="#1f2328">additive64</text>
-<rect x="211.5" y="202.1" width="7" height="1.5" rx="2" fill="#2a78d6"><title>noise, onda: ×1.02</title></rect>
-<rect x="219.5" y="203.1" width="7" height="7.8" rx="2" fill="#eb6834"><title>noise, Cmajor: ×0.85</title></rect>
-<rect x="227.5" y="203.1" width="7" height="9.3" rx="2" fill="#1baf7a"><title>noise, YDSP: ×0.83</title></rect>
-<rect x="235.5" y="200.3" width="7" height="2.8" rx="2" fill="#eda100"><title>noise, C++: ×1.06</title></rect>
-<rect x="243.5" y="200.3" width="7" height="2.8" rx="2" fill="#ee7fac"><title>noise, Flow: ×1.06</title></rect>
-<text x="231.0" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 231.0 332)" fill="#1f2328">noise</text>
-<rect x="256.3" y="203.1" width="7" height="9.5" rx="2" fill="#2a78d6"><title>bubble, onda: ×0.83</title></rect>
-<rect x="264.3" y="203.1" width="7" height="23.4" rx="2" fill="#eb6834"><title>bubble, Cmajor: ×0.63</title></rect>
-<rect x="272.3" y="203.1" width="7" height="21.5" rx="2" fill="#1baf7a"><title>bubble, YDSP: ×0.65</title></rect>
-<rect x="280.3" y="203.1" width="7" height="5.8" rx="2" fill="#eda100"><title>bubble, C++: ×0.89</title></rect>
-<rect x="288.3" y="203.1" width="7" height="6.0" rx="2" fill="#ee7fac"><title>bubble, Flow: ×0.89</title></rect>
-<text x="275.8" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 275.8 332)" fill="#1f2328">bubble</text>
-<rect x="301.2" y="203.1" width="7" height="33.6" rx="2" fill="#2a78d6"><title>virtual_analog, onda: ×0.51</title></rect>
-<rect x="309.2" y="203.1" width="7" height="35.6" rx="2" fill="#eb6834"><title>virtual_analog, Cmajor: ×0.49</title></rect>
-<rect x="317.2" y="203.1" width="7" height="48.1" rx="2" fill="#1baf7a"><title>virtual_analog, YDSP: ×0.38</title></rect>
-<rect x="325.2" y="203.1" width="7" height="34.6" rx="2" fill="#eda100"><title>virtual_analog, C++: ×0.50</title></rect>
-<rect x="333.2" y="203.1" width="7" height="34.6" rx="2" fill="#ee7fac"><title>virtual_analog, Flow: ×0.50</title></rect>
-<text x="320.7" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 320.7 332)" fill="#1f2328">virtual_analog</text>
-<text x="208.6" y="140" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">SOURCES</text>
-<rect x="360.0" y="176.2" width="7" height="26.9" rx="2" fill="#2a78d6"><title>tanh_drive, onda: ×1.71</title></rect>
-<rect x="368.0" y="203.1" width="7" height="20.7" rx="2" fill="#eb6834"><title>tanh_drive, Cmajor: ×0.66</title></rect>
-<rect x="376.0" y="203.1" width="7" height="29.1" rx="2" fill="#1baf7a"><title>tanh_drive, YDSP: ×0.56</title></rect>
-<rect x="384.0" y="203.1" width="7" height="3.2" rx="2" fill="#eda100"><title>tanh_drive, C++: ×0.94</title></rect>
-<rect x="392.0" y="203.1" width="7" height="6.3" rx="2" fill="#ee7fac"><title>tanh_drive, Flow: ×0.88</title></rect>
-<text x="379.5" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 379.5 332)" fill="#1f2328">tanh_drive</text>
-<rect x="404.9" y="203.1" width="7" height="21.9" rx="2" fill="#2a78d6"><title>distortion, onda: ×0.64</title></rect>
-<rect x="412.9" y="203.1" width="7" height="64.5" rx="2" fill="#eb6834"><title>distortion, Cmajor: ×0.27</title></rect>
-<rect x="420.9" y="203.1" width="7" height="64.2" rx="2" fill="#1baf7a"><title>distortion, YDSP: ×0.28</title></rect>
-<rect x="428.9" y="203.1" width="7" height="26.6" rx="2" fill="#eda100"><title>distortion, C++: ×0.59</title></rect>
-<rect x="436.9" y="203.1" width="7" height="26.6" rx="2" fill="#ee7fac"><title>distortion, Flow: ×0.59</title></rect>
-<text x="424.4" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 424.4 332)" fill="#1f2328">distortion</text>
-<rect x="449.7" y="203.1" width="7" height="10.0" rx="2" fill="#2a78d6"><title>compressor, onda: ×0.82</title></rect>
-<rect x="457.7" y="203.1" width="7" height="10.7" rx="2" fill="#eb6834"><title>compressor, Cmajor: ×0.81</title></rect>
-<rect x="465.7" y="203.1" width="7" height="38.4" rx="2" fill="#1baf7a"><title>compressor, YDSP: ×0.46</title></rect>
-<rect x="473.7" y="201.4" width="7" height="1.7" rx="2" fill="#eda100"><title>compressor, C++: ×1.03</title></rect>
-<rect x="481.7" y="201.4" width="7" height="1.6" rx="2" fill="#ee7fac"><title>compressor, Flow: ×1.03</title></rect>
-<text x="469.2" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 469.2 332)" fill="#1f2328">compressor</text>
-<rect x="494.6" y="170.7" width="7" height="32.3" rx="2" fill="#2a78d6"><title>noise_gate, onda: ×1.91</title></rect>
-<rect x="502.6" y="182.2" width="7" height="20.9" rx="2" fill="#eb6834"><title>noise_gate, Cmajor: ×1.52</title></rect>
-<rect x="510.6" y="203.1" width="7" height="4.8" rx="2" fill="#1baf7a"><title>noise_gate, YDSP: ×0.91</title></rect>
-<rect x="518.6" y="202.5" width="7" height="1.5" rx="2" fill="#eda100"><title>noise_gate, C++: ×1.01</title></rect>
-<rect x="526.6" y="202.5" width="7" height="1.5" rx="2" fill="#ee7fac"><title>noise_gate, Flow: ×1.01</title></rect>
-<text x="514.1" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 514.1 332)" fill="#1f2328">noise_gate</text>
-<rect x="539.4" y="203.1" width="7" height="2.1" rx="2" fill="#2a78d6"><title>exciter, onda: ×0.96</title></rect>
-<rect x="547.4" y="203.1" width="7" height="7.6" rx="2" fill="#eb6834"><title>exciter, Cmajor: ×0.86</title></rect>
-<rect x="555.4" y="203.1" width="7" height="24.6" rx="2" fill="#1baf7a"><title>exciter, YDSP: ×0.61</title></rect>
-<rect x="563.4" y="197.2" width="7" height="5.8" rx="2" fill="#eda100"><title>exciter, C++: ×1.12</title></rect>
-<rect x="571.4" y="197.0" width="7" height="6.1" rx="2" fill="#ee7fac"><title>exciter, Flow: ×1.13</title></rect>
-<text x="558.9" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 558.9 332)" fill="#1f2328">exciter</text>
-<text x="469.2" y="140" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">DYNAMICS</text>
-<rect x="598.3" y="203.1" width="7" height="14.1" rx="2" fill="#2a78d6"><title>biquad8, onda: ×0.75</title></rect>
-<rect x="606.3" y="203.1" width="7" height="28.0" rx="2" fill="#eb6834"><title>biquad8, Cmajor: ×0.57</title></rect>
-<rect x="614.3" y="203.1" width="7" height="16.4" rx="2" fill="#1baf7a"><title>biquad8, YDSP: ×0.72</title></rect>
-<rect x="622.3" y="203.1" width="7" height="4.7" rx="2" fill="#eda100"><title>biquad8, C++: ×0.91</title></rect>
-<rect x="630.3" y="203.1" width="7" height="4.1" rx="2" fill="#ee7fac"><title>biquad8, Flow: ×0.92</title></rect>
-<text x="617.8" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 617.8 332)" fill="#1f2328">biquad8</text>
-<rect x="643.1" y="203.1" width="7" height="22.9" rx="2" fill="#2a78d6"><title>peq10, onda: ×0.63</title></rect>
-<rect x="651.1" y="203.1" width="7" height="29.5" rx="2" fill="#eb6834"><title>peq10, Cmajor: ×0.55</title></rect>
-<rect x="659.1" y="203.1" width="7" height="40.8" rx="2" fill="#1baf7a"><title>peq10, YDSP: ×0.44</title></rect>
-<rect x="667.1" y="203.1" width="7" height="43.7" rx="2" fill="#eda100"><title>peq10, C++: ×0.42</title></rect>
-<rect x="675.1" y="203.1" width="7" height="48.9" rx="2" fill="#ee7fac"><title>peq10, Flow: ×0.38</title></rect>
-<text x="662.6" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 662.6 332)" fill="#1f2328">peq10</text>
-<rect x="688.0" y="203.1" width="7" height="1.5" rx="2" fill="#2a78d6"><title>svf_mod, onda: ×0.99</title></rect>
-<rect x="696.0" y="203.1" width="7" height="4.9" rx="2" fill="#eb6834"><title>svf_mod, Cmajor: ×0.91</title></rect>
-<rect x="704.0" y="203.1" width="7" height="30.6" rx="2" fill="#1baf7a"><title>svf_mod, YDSP: ×0.54</title></rect>
-<rect x="712.0" y="203.1" width="7" height="1.5" rx="2" fill="#eda100"><title>svf_mod, C++: ×0.98</title></rect>
-<rect x="720.0" y="203.1" width="7" height="1.5" rx="2" fill="#ee7fac"><title>svf_mod, Flow: ×0.98</title></rect>
-<text x="707.5" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 707.5 332)" fill="#1f2328">svf_mod</text>
-<rect x="732.8" y="203.1" width="7" height="8.8" rx="2" fill="#2a78d6"><title>fir32c, onda: ×0.84</title></rect>
-<rect x="740.8" y="203.1" width="7" height="19.4" rx="2" fill="#eb6834"><title>fir32c, Cmajor: ×0.68</title></rect>
-<rect x="748.8" y="203.1" width="7" height="57.0" rx="2" fill="#1baf7a"><title>fir32c, YDSP: ×0.32</title></rect>
-<rect x="756.8" y="203.1" width="7" height="7.5" rx="2" fill="#eda100"><title>fir32c, C++: ×0.86</title></rect>
-<rect x="764.8" y="203.1" width="7" height="7.6" rx="2" fill="#ee7fac"><title>fir32c, Flow: ×0.86</title></rect>
-<text x="752.3" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 752.3 332)" fill="#1f2328">fir32c</text>
-<rect x="777.7" y="203.1" width="7" height="16.1" rx="2" fill="#2a78d6"><title>crybaby, onda: ×0.72</title></rect>
-<rect x="785.7" y="203.1" width="7" height="66.5" rx="2" fill="#eb6834"><title>crybaby, Cmajor: ×0.26</title></rect>
-<rect x="793.7" y="203.1" width="7" height="21.9" rx="2" fill="#1baf7a"><title>crybaby, YDSP: ×0.64</title></rect>
-<rect x="801.7" y="203.1" width="7" height="15.6" rx="2" fill="#eda100"><title>crybaby, C++: ×0.73</title></rect>
-<rect x="809.7" y="203.1" width="7" height="15.6" rx="2" fill="#ee7fac"><title>crybaby, Flow: ×0.73</title></rect>
-<text x="797.2" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 797.2 332)" fill="#1f2328">crybaby</text>
-<rect x="822.5" y="197.9" width="7" height="5.2" rx="2" fill="#2a78d6"><title>moog_vcf, onda: ×1.11</title></rect>
-<rect x="830.5" y="203.1" width="7" height="12.7" rx="2" fill="#eb6834"><title>moog_vcf, Cmajor: ×0.77</title></rect>
-<rect x="838.5" y="199.8" width="7" height="3.3" rx="2" fill="#1baf7a"><title>moog_vcf, YDSP: ×1.07</title></rect>
-<rect x="846.5" y="197.9" width="7" height="5.2" rx="2" fill="#eda100"><title>moog_vcf, C++: ×1.11</title></rect>
-<rect x="854.5" y="197.9" width="7" height="5.2" rx="2" fill="#ee7fac"><title>moog_vcf, Flow: ×1.11</title></rect>
-<text x="842.0" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 842.0 332)" fill="#1f2328">moog_vcf</text>
-<rect x="867.4" y="197.6" width="7" height="5.5" rx="2" fill="#2a78d6"><title>diode_ladder, onda: ×1.12</title></rect>
-<rect x="875.4" y="197.5" width="7" height="5.6" rx="2" fill="#eb6834"><title>diode_ladder, Cmajor: ×1.12</title></rect>
-<rect x="883.4" y="202.4" width="7" height="1.5" rx="2" fill="#1baf7a"><title>diode_ladder, YDSP: ×1.01</title></rect>
-<rect x="891.4" y="200.8" width="7" height="2.2" rx="2" fill="#eda100"><title>diode_ladder, C++: ×1.05</title></rect>
-<rect x="899.4" y="200.9" width="7" height="2.2" rx="2" fill="#ee7fac"><title>diode_ladder, Flow: ×1.04</title></rect>
-<text x="886.9" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 886.9 332)" fill="#1f2328">diode_ladder</text>
-<rect x="912.2" y="203.1" width="7" height="21.4" rx="2" fill="#2a78d6"><title>filter_bank, onda: ×0.65</title></rect>
-<rect x="920.2" y="203.1" width="7" height="24.3" rx="2" fill="#eb6834"><title>filter_bank, Cmajor: ×0.61</title></rect>
-<rect x="928.2" y="203.1" width="7" height="42.3" rx="2" fill="#1baf7a"><title>filter_bank, YDSP: ×0.43</title></rect>
-<rect x="936.2" y="203.1" width="7" height="19.4" rx="2" fill="#eda100"><title>filter_bank, C++: ×0.68</title></rect>
-<rect x="944.2" y="203.1" width="7" height="19.4" rx="2" fill="#ee7fac"><title>filter_bank, Flow: ×0.68</title></rect>
-<text x="931.7" y="332" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 931.7 332)" fill="#1f2328">filter_bank</text>
-<text x="774.8" y="140" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">FILTERS</text>
-<line x1="64" x2="1076" y1="203.1" y2="203.1" stroke="#59636e" stroke-width="1.5"/>
-<line x1="350.1" x2="350.1" y1="128" y2="318" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<line x1="588.4" x2="588.4" y1="128" y2="318" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="64" y="404" font-size="12" fill="#59636e">Strict IEEE, continued</text>
-<line x1="64" x2="1076" y1="592.9" y2="592.9" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="596.9" font-size="11.5" text-anchor="end" fill="#59636e">×⅛</text>
-<line x1="64" x2="1076" y1="558.3" y2="558.3" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="562.3" font-size="11.5" text-anchor="end" fill="#59636e">×¼</text>
-<line x1="64" x2="1076" y1="523.7" y2="523.7" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="527.7" font-size="11.5" text-anchor="end" fill="#59636e">×½</text>
-<line x1="64" x2="1076" y1="489.1" y2="489.1" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="493.1" font-size="11.5" text-anchor="end" fill="#59636e">×1</text>
-<line x1="64" x2="1076" y1="454.5" y2="454.5" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="458.5" font-size="11.5" text-anchor="end" fill="#59636e">×2</text>
-<line x1="64" x2="1076" y1="419.9" y2="419.9" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="423.9" font-size="11.5" text-anchor="end" fill="#59636e">×4</text>
-<rect x="76.9" y="489.1" width="7" height="3.9" rx="2" fill="#2a78d6"><title>phaser, onda: ×0.93</title></rect>
-<rect x="84.9" y="489.0" width="7" height="1.5" rx="2" fill="#eb6834"><title>phaser, Cmajor: ×1.00</title></rect>
-<rect x="92.9" y="489.1" width="7" height="23.0" rx="2" fill="#1baf7a"><title>phaser, YDSP: ×0.63</title></rect>
-<rect x="100.9" y="489.1" width="7" height="5.6" rx="2" fill="#eda100"><title>phaser, C++: ×0.89</title></rect>
-<rect x="108.9" y="489.1" width="7" height="5.5" rx="2" fill="#ee7fac"><title>phaser, Flow: ×0.90</title></rect>
-<text x="96.4" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 96.4 618)" fill="#1f2328">phaser</text>
-<rect x="121.8" y="489.1" width="7" height="3.7" rx="2" fill="#2a78d6"><title>flanger, onda: ×0.93</title></rect>
-<rect x="129.8" y="489.1" width="7" height="51.7" rx="2" fill="#eb6834"><title>flanger, Cmajor: ×0.35</title></rect>
-<rect x="137.8" y="489.1" width="7" height="13.2" rx="2" fill="#1baf7a"><title>flanger, YDSP: ×0.77</title></rect>
-<rect x="145.8" y="489.1" width="7" height="1.5" rx="2" fill="#eda100"><title>flanger, C++: ×0.98</title></rect>
-<rect x="153.8" y="489.1" width="7" height="1.5" rx="2" fill="#ee7fac"><title>flanger, Flow: ×0.99</title></rect>
-<text x="141.3" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 141.3 618)" fill="#1f2328">flanger</text>
-<rect x="166.6" y="489.1" width="7" height="80.9" rx="2" fill="#2a78d6"><title>pitch_shifter, onda: ×0.20</title></rect>
-<rect x="174.6" y="489.1" width="7" height="52.3" rx="2" fill="#eb6834"><title>pitch_shifter, Cmajor: ×0.35</title></rect>
-<rect x="182.6" y="489.1" width="7" height="89.1" rx="2" fill="#1baf7a"><title>pitch_shifter, YDSP: ×0.17</title></rect>
-<rect x="190.6" y="489.1" width="7" height="78.7" rx="2" fill="#eda100"><title>pitch_shifter, C++: ×0.21</title></rect>
-<rect x="198.6" y="489.1" width="7" height="79.9" rx="2" fill="#ee7fac"><title>pitch_shifter, Flow: ×0.20</title></rect>
-<text x="186.1" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 186.1 618)" fill="#1f2328">pitch_shifter</text>
-<rect x="211.5" y="489.1" width="7" height="19.5" rx="2" fill="#2a78d6"><title>autopan, onda: ×0.68</title></rect>
-<rect x="219.5" y="489.1" width="7" height="27.2" rx="2" fill="#eb6834"><title>autopan, Cmajor: ×0.58</title></rect>
-<rect x="227.5" y="489.1" width="7" height="67.3" rx="2" fill="#1baf7a"><title>autopan, YDSP: ×0.26</title></rect>
-<rect x="235.5" y="489.1" width="7" height="17.9" rx="2" fill="#eda100"><title>autopan, C++: ×0.70</title></rect>
-<rect x="243.5" y="489.1" width="7" height="17.8" rx="2" fill="#ee7fac"><title>autopan, Flow: ×0.70</title></rect>
-<text x="231.0" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 231.0 618)" fill="#1f2328">autopan</text>
-<text x="163.7" y="426" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">MODULATION</text>
-<rect x="270.3" y="489.1" width="7" height="31.3" rx="2" fill="#2a78d6"><title>hoa_decoder, onda: ×0.53</title></rect>
-<rect x="278.3" y="489.1" width="7" height="109.7" rx="2" fill="#eb6834"><title>hoa_decoder, Cmajor: ×0.11</title></rect>
-<rect x="286.3" y="489.1" width="7" height="74.0" rx="2" fill="#1baf7a"><title>hoa_decoder, YDSP: ×0.23</title></rect>
-<rect x="294.3" y="489.1" width="7" height="31.8" rx="2" fill="#eda100"><title>hoa_decoder, C++: ×0.53</title></rect>
-<rect x="302.3" y="489.1" width="7" height="31.8" rx="2" fill="#ee7fac"><title>hoa_decoder, Flow: ×0.53</title></rect>
-<text x="289.8" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 289.8 618)" fill="#1f2328">hoa_decoder</text>
-<rect x="315.2" y="489.1" width="7" height="4.6" rx="2" fill="#2a78d6"><title>mixer16, onda: ×0.91</title></rect>
-<rect x="323.2" y="489.1" width="7" height="69.2" rx="2" fill="#eb6834"><title>mixer16, Cmajor: ×0.25</title></rect>
-<rect x="331.2" y="489.1" width="7" height="36.3" rx="2" fill="#1baf7a"><title>mixer16, YDSP: ×0.48</title></rect>
-<rect x="339.2" y="478.4" width="7" height="10.7" rx="2" fill="#eda100"><title>mixer16, C++: ×1.24</title></rect>
-<rect x="347.2" y="478.4" width="7" height="10.7" rx="2" fill="#ee7fac"><title>mixer16, Flow: ×1.24</title></rect>
-<text x="334.7" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 334.7 618)" fill="#1f2328">mixer16</text>
-<rect x="360.0" y="489.1" width="7" height="114.9" rx="2" fill="#2a78d6"><title>hoa_octo, onda: ×0.08</title></rect>
-<rect x="368.0" y="489.1" width="7" height="114.9" rx="2" fill="#eb6834"><title>hoa_octo, Cmajor: ×0.06</title></rect>
-<rect x="376.0" y="489.1" width="7" height="114.9" rx="2" fill="#1baf7a"><title>hoa_octo, YDSP: ×0.04</title></rect>
-<rect x="384.0" y="489.1" width="7" height="114.9" rx="2" fill="#eda100"><title>hoa_octo, C++: ×0.08</title></rect>
-<rect x="392.0" y="489.1" width="7" height="114.9" rx="2" fill="#ee7fac"><title>hoa_octo, Flow: ×0.08</title></rect>
-<text x="379.5" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 379.5 618)" fill="#1f2328">hoa_octo</text>
-<text x="334.7" y="426" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">SPATIAL</text>
-<rect x="418.9" y="489.1" width="7" height="31.1" rx="2" fill="#2a78d6"><title>freeverb, onda: ×0.54</title></rect>
-<rect x="426.9" y="489.1" width="7" height="46.5" rx="2" fill="#eb6834"><title>freeverb, Cmajor: ×0.39</title></rect>
-<rect x="434.9" y="489.1" width="7" height="11.0" rx="2" fill="#1baf7a"><title>freeverb, YDSP: ×0.80</title></rect>
-<rect x="442.9" y="489.1" width="7" height="24.9" rx="2" fill="#eda100"><title>freeverb, C++: ×0.61</title></rect>
-<rect x="450.9" y="489.1" width="7" height="25.1" rx="2" fill="#ee7fac"><title>freeverb, Flow: ×0.61</title></rect>
-<text x="438.4" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 438.4 618)" fill="#1f2328">freeverb</text>
-<rect x="463.7" y="489.1" width="7" height="22.7" rx="2" fill="#2a78d6"><title>fdn8, onda: ×0.63</title></rect>
-<rect x="471.7" y="489.1" width="7" height="30.8" rx="2" fill="#eb6834"><title>fdn8, Cmajor: ×0.54</title></rect>
-<rect x="479.7" y="489.1" width="7" height="20.3" rx="2" fill="#1baf7a"><title>fdn8, YDSP: ×0.67</title></rect>
-<rect x="487.7" y="489.1" width="7" height="12.2" rx="2" fill="#eda100"><title>fdn8, C++: ×0.78</title></rect>
-<rect x="495.7" y="489.1" width="7" height="11.9" rx="2" fill="#ee7fac"><title>fdn8, Flow: ×0.79</title></rect>
-<text x="483.2" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 483.2 618)" fill="#1f2328">fdn8</text>
-<rect x="508.6" y="489.1" width="7" height="13.4" rx="2" fill="#2a78d6"><title>diffuser32, onda: ×0.76</title></rect>
-<rect x="516.6" y="489.1" width="7" height="33.7" rx="2" fill="#eb6834"><title>diffuser32, Cmajor: ×0.51</title></rect>
-<rect x="524.6" y="489.1" width="7" height="10.4" rx="2" fill="#1baf7a"><title>diffuser32, YDSP: ×0.81</title></rect>
-<rect x="532.6" y="489.1" width="7" height="14.8" rx="2" fill="#eda100"><title>diffuser32, C++: ×0.74</title></rect>
-<rect x="540.6" y="489.1" width="7" height="14.6" rx="2" fill="#ee7fac"><title>diffuser32, Flow: ×0.75</title></rect>
-<text x="528.1" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 528.1 618)" fill="#1f2328">diffuser32</text>
-<rect x="553.4" y="483.4" width="7" height="5.6" rx="2" fill="#2a78d6"><title>zita_rev, onda: ×1.12</title></rect>
-<rect x="561.4" y="489.1" width="7" height="4.0" rx="2" fill="#eb6834"><title>zita_rev, Cmajor: ×0.92</title></rect>
-<rect x="569.4" y="489.1" width="7" height="11.8" rx="2" fill="#1baf7a"><title>zita_rev, YDSP: ×0.79</title></rect>
-<rect x="577.4" y="472.4" width="7" height="16.7" rx="2" fill="#eda100"><title>zita_rev, C++: ×1.40</title></rect>
-<rect x="585.4" y="483.8" width="7" height="5.3" rx="2" fill="#ee7fac"><title>zita_rev, Flow: ×1.11</title></rect>
-<text x="572.9" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 572.9 618)" fill="#1f2328">zita_rev</text>
-<rect x="598.3" y="489.1" width="7" height="47.8" rx="2" fill="#2a78d6"><title>dattorro, onda: ×0.38</title></rect>
-<rect x="606.3" y="489.1" width="7" height="52.5" rx="2" fill="#eb6834"><title>dattorro, Cmajor: ×0.35</title></rect>
-<rect x="614.3" y="489.1" width="7" height="46.1" rx="2" fill="#1baf7a"><title>dattorro, YDSP: ×0.40</title></rect>
-<rect x="622.3" y="489.1" width="7" height="25.2" rx="2" fill="#eda100"><title>dattorro, C++: ×0.60</title></rect>
-<rect x="630.3" y="489.1" width="7" height="25.0" rx="2" fill="#ee7fac"><title>dattorro, Flow: ×0.61</title></rect>
-<text x="617.8" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 617.8 618)" fill="#1f2328">dattorro</text>
-<rect x="643.1" y="487.7" width="7" height="1.5" rx="2" fill="#2a78d6"><title>greyhole, onda: ×1.03</title></rect>
-<rect x="651.1" y="489.1" width="7" height="4.2" rx="2" fill="#eb6834"><title>greyhole, Cmajor: ×0.92</title></rect>
-<rect x="659.1" y="489.1" width="7" height="24.7" rx="2" fill="#1baf7a"><title>greyhole, YDSP: ×0.61</title></rect>
-<rect x="667.1" y="483.6" width="7" height="5.5" rx="2" fill="#eda100"><title>greyhole, C++: ×1.12</title></rect>
-<rect x="675.1" y="485.1" width="7" height="4.0" rx="2" fill="#ee7fac"><title>greyhole, Flow: ×1.08</title></rect>
-<text x="662.6" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 662.6 618)" fill="#1f2328">greyhole</text>
-<rect x="688.0" y="489.1" width="7" height="9.5" rx="2" fill="#2a78d6"><title>tapiir, onda: ×0.83</title></rect>
-<rect x="696.0" y="457.6" width="7" height="31.4" rx="2" fill="#eb6834"><title>tapiir, Cmajor: ×1.88</title></rect>
-<rect x="704.0" y="489.1" width="7" height="18.1" rx="2" fill="#1baf7a"><title>tapiir, YDSP: ×0.70</title></rect>
-<rect x="712.0" y="489.1" width="7" height="8.8" rx="2" fill="#eda100"><title>tapiir, C++: ×0.84</title></rect>
-<rect x="720.0" y="489.1" width="7" height="8.9" rx="2" fill="#ee7fac"><title>tapiir, Flow: ×0.84</title></rect>
-<text x="707.5" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 707.5 618)" fill="#1f2328">tapiir</text>
-<text x="572.9" y="426" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">REVERBS</text>
-<rect x="746.8" y="489.1" width="7" height="20.1" rx="2" fill="#2a78d6"><title>clarinet, onda: ×0.67</title></rect>
-<rect x="754.8" y="489.1" width="7" height="11.7" rx="2" fill="#eb6834"><title>clarinet, Cmajor: ×0.79</title></rect>
-<rect x="762.8" y="489.1" width="7" height="21.9" rx="2" fill="#1baf7a"><title>clarinet, YDSP: ×0.65</title></rect>
-<rect x="770.8" y="489.1" width="7" height="2.3" rx="2" fill="#eda100"><title>clarinet, C++: ×0.95</title></rect>
-<rect x="778.8" y="489.1" width="7" height="2.4" rx="2" fill="#ee7fac"><title>clarinet, Flow: ×0.95</title></rect>
-<text x="766.3" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 766.3 618)" fill="#1f2328">clarinet</text>
-<rect x="791.7" y="489.1" width="7" height="24.5" rx="2" fill="#2a78d6"><title>violin, onda: ×0.61</title></rect>
-<rect x="799.7" y="489.1" width="7" height="3.0" rx="2" fill="#eb6834"><title>violin, Cmajor: ×0.94</title></rect>
-<rect x="807.7" y="489.1" width="7" height="25.1" rx="2" fill="#1baf7a"><title>violin, YDSP: ×0.60</title></rect>
-<rect x="815.7" y="484.3" width="7" height="4.8" rx="2" fill="#eda100"><title>violin, C++: ×1.10</title></rect>
-<rect x="823.7" y="486.4" width="7" height="2.6" rx="2" fill="#ee7fac"><title>violin, Flow: ×1.05</title></rect>
-<text x="811.2" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 811.2 618)" fill="#1f2328">violin</text>
-<rect x="836.5" y="489.1" width="7" height="27.0" rx="2" fill="#2a78d6"><title>frenchbell, onda: ×0.58</title></rect>
-<rect x="844.5" y="489.1" width="7" height="28.0" rx="2" fill="#eb6834"><title>frenchbell, Cmajor: ×0.57</title></rect>
-<rect x="852.5" y="489.1" width="7" height="3.6" rx="2" fill="#1baf7a"><title>frenchbell, YDSP: ×0.93</title></rect>
-<rect x="860.5" y="489.1" width="7" height="23.2" rx="2" fill="#eda100"><title>frenchbell, C++: ×0.63</title></rect>
-<rect x="868.5" y="489.1" width="7" height="26.7" rx="2" fill="#ee7fac"><title>frenchbell, Flow: ×0.59</title></rect>
-<text x="856.0" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 856.0 618)" fill="#1f2328">frenchbell</text>
-<rect x="881.4" y="489.1" width="7" height="4.4" rx="2" fill="#2a78d6"><title>karplus, onda: ×0.92</title></rect>
-<rect x="889.4" y="489.1" width="7" height="34.4" rx="2" fill="#eb6834"><title>karplus, Cmajor: ×0.50</title></rect>
-<rect x="897.4" y="489.1" width="7" height="33.2" rx="2" fill="#1baf7a"><title>karplus, YDSP: ×0.51</title></rect>
-<rect x="905.4" y="487.9" width="7" height="1.5" rx="2" fill="#eda100"><title>karplus, C++: ×1.02</title></rect>
-<rect x="913.4" y="487.7" width="7" height="1.5" rx="2" fill="#ee7fac"><title>karplus, Flow: ×1.03</title></rect>
-<text x="900.9" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 900.9 618)" fill="#1f2328">karplus</text>
-<rect x="926.2" y="489.1" width="7" height="70.0" rx="2" fill="#2a78d6"><title>flute, onda: ×0.25</title></rect>
-<rect x="934.2" y="489.1" width="7" height="66.6" rx="2" fill="#eb6834"><title>flute, Cmajor: ×0.26</title></rect>
-<rect x="942.2" y="489.1" width="7" height="98.9" rx="2" fill="#1baf7a"><title>flute, YDSP: ×0.14</title></rect>
-<rect x="950.2" y="489.1" width="7" height="64.8" rx="2" fill="#eda100"><title>flute, C++: ×0.27</title></rect>
-<rect x="958.2" y="489.1" width="7" height="64.5" rx="2" fill="#ee7fac"><title>flute, Flow: ×0.27</title></rect>
-<text x="945.7" y="618" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 945.7 618)" fill="#1f2328">flute</text>
-<text x="856.0" y="426" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">PHYSICAL MODELS</text>
-<rect x="979.1" y="414" width="51" height="190" rx="4" fill="#f6f8fa"/>
-<rect x="985.1" y="489.1" width="7" height="14.7" rx="2" fill="#2a78d6"><title>mean, onda: ×0.75</title></rect>
-<rect x="993.1" y="489.1" width="7" height="28.8" rx="2" fill="#eb6834"><title>mean, Cmajor: ×0.56</title></rect>
-<rect x="1001.1" y="489.1" width="7" height="33.9" rx="2" fill="#1baf7a"><title>mean, YDSP: ×0.51</title></rect>
-<rect x="1009.1" y="489.1" width="7" height="14.2" rx="2" fill="#eda100"><title>mean, C++: ×0.75</title></rect>
-<rect x="1017.1" y="489.1" width="7" height="14.9" rx="2" fill="#ee7fac"><title>mean, Flow: ×0.74</title></rect>
-<text x="1004.6" y="618" font-size="11.5" font-weight="600" text-anchor="end" transform="rotate(-40 1004.6 618)" fill="#1f2328">mean</text>
-<line x1="64" x2="1076" y1="489.1" y2="489.1" stroke="#59636e" stroke-width="1.5"/>
-<line x1="260.4" x2="260.4" y1="414" y2="604" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<line x1="409.0" x2="409.0" y1="414" y2="604" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<line x1="736.9" x2="736.9" y1="414" y2="604" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="64" y="690" font-size="14" font-weight="600" fill="#1f2328">fast-math<tspan dx="12" font-size="12" font-weight="400" fill="#59636e">geometric means: onda ×0.57 · Cmajor ×0.44 · YDSP ×0.44 · C++ ×0.61 · Flow ×0.62</tspan></text>
-<line x1="64" x2="1076" y1="878.9" y2="878.9" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="882.9" font-size="11.5" text-anchor="end" fill="#59636e">×⅛</text>
-<line x1="64" x2="1076" y1="844.3" y2="844.3" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="848.3" font-size="11.5" text-anchor="end" fill="#59636e">×¼</text>
-<line x1="64" x2="1076" y1="809.7" y2="809.7" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="813.7" font-size="11.5" text-anchor="end" fill="#59636e">×½</text>
-<line x1="64" x2="1076" y1="775.1" y2="775.1" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="779.1" font-size="11.5" text-anchor="end" fill="#59636e">×1</text>
-<line x1="64" x2="1076" y1="740.5" y2="740.5" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="744.5" font-size="11.5" text-anchor="end" fill="#59636e">×2</text>
-<line x1="64" x2="1076" y1="705.9" y2="705.9" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="709.9" font-size="11.5" text-anchor="end" fill="#59636e">×4</text>
-<rect x="76.9" y="774.8" width="7" height="1.5" rx="2" fill="#2a78d6"><title>sine, onda: ×1.01</title></rect>
-<rect x="84.9" y="775.1" width="7" height="33.8" rx="2" fill="#eb6834"><title>sine, Cmajor: ×0.51</title></rect>
-<rect x="92.9" y="775.1" width="7" height="1.5" rx="2" fill="#1baf7a"><title>sine, YDSP: ×0.98</title></rect>
-<rect x="100.9" y="775.1" width="7" height="1.5" rx="2" fill="#eda100"><title>sine, C++: ×1.00</title></rect>
-<rect x="108.9" y="775.0" width="7" height="1.5" rx="2" fill="#ee7fac"><title>sine, Flow: ×1.00</title></rect>
-<text x="96.4" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 96.4 904)" fill="#1f2328">sine</text>
-<rect x="121.8" y="775.1" width="7" height="42.9" rx="2" fill="#2a78d6"><title>fm_pad, onda: ×0.42</title></rect>
-<rect x="129.8" y="775.1" width="7" height="40.8" rx="2" fill="#eb6834"><title>fm_pad, Cmajor: ×0.44</title></rect>
-<rect x="137.8" y="775.1" width="7" height="40.8" rx="2" fill="#1baf7a"><title>fm_pad, YDSP: ×0.44</title></rect>
-<rect x="145.8" y="775.1" width="7" height="47.2" rx="2" fill="#eda100"><title>fm_pad, C++: ×0.39</title></rect>
-<rect x="153.8" y="775.1" width="7" height="46.9" rx="2" fill="#ee7fac"><title>fm_pad, Flow: ×0.39</title></rect>
-<text x="141.3" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 141.3 904)" fill="#1f2328">fm_pad</text>
-<rect x="166.6" y="733.9" width="7" height="41.1" rx="2" fill="#2a78d6"><title>additive64, onda: ×2.28</title></rect>
-<rect x="174.6" y="775.1" width="7" height="38.2" rx="2" fill="#eb6834"><title>additive64, Cmajor: ×0.47</title></rect>
-<rect x="182.6" y="775.1" width="7" height="37.1" rx="2" fill="#1baf7a"><title>additive64, YDSP: ×0.48</title></rect>
-<rect x="190.6" y="775.1" width="7" height="36.4" rx="2" fill="#eda100"><title>additive64, C++: ×0.48</title></rect>
-<rect x="198.6" y="775.1" width="7" height="36.3" rx="2" fill="#ee7fac"><title>additive64, Flow: ×0.48</title></rect>
-<text x="186.1" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 186.1 904)" fill="#1f2328">additive64</text>
-<rect x="211.5" y="772.5" width="7" height="2.6" rx="2" fill="#2a78d6"><title>noise, onda: ×1.05</title></rect>
-<rect x="219.5" y="775.1" width="7" height="21.4" rx="2" fill="#eb6834"><title>noise, Cmajor: ×0.65</title></rect>
-<rect x="227.5" y="775.1" width="7" height="21.8" rx="2" fill="#1baf7a"><title>noise, YDSP: ×0.65</title></rect>
-<rect x="235.5" y="772.6" width="7" height="2.5" rx="2" fill="#eda100"><title>noise, C++: ×1.05</title></rect>
-<rect x="243.5" y="771.8" width="7" height="3.3" rx="2" fill="#ee7fac"><title>noise, Flow: ×1.07</title></rect>
-<text x="231.0" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 231.0 904)" fill="#1f2328">noise</text>
-<rect x="256.3" y="775.1" width="7" height="10.2" rx="2" fill="#2a78d6"><title>bubble, onda: ×0.82</title></rect>
-<rect x="264.3" y="775.1" width="7" height="19.2" rx="2" fill="#eb6834"><title>bubble, Cmajor: ×0.68</title></rect>
-<rect x="272.3" y="775.1" width="7" height="25.2" rx="2" fill="#1baf7a"><title>bubble, YDSP: ×0.60</title></rect>
-<rect x="280.3" y="775.1" width="7" height="4.1" rx="2" fill="#eda100"><title>bubble, C++: ×0.92</title></rect>
-<rect x="288.3" y="775.1" width="7" height="4.6" rx="2" fill="#ee7fac"><title>bubble, Flow: ×0.91</title></rect>
-<text x="275.8" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 275.8 904)" fill="#1f2328">bubble</text>
-<rect x="301.2" y="775.1" width="7" height="46.8" rx="2" fill="#2a78d6"><title>virtual_analog, onda: ×0.39</title></rect>
-<rect x="309.2" y="775.1" width="7" height="46.2" rx="2" fill="#eb6834"><title>virtual_analog, Cmajor: ×0.40</title></rect>
-<rect x="317.2" y="775.1" width="7" height="65.2" rx="2" fill="#1baf7a"><title>virtual_analog, YDSP: ×0.27</title></rect>
-<rect x="325.2" y="775.1" width="7" height="43.4" rx="2" fill="#eda100"><title>virtual_analog, C++: ×0.42</title></rect>
-<rect x="333.2" y="775.1" width="7" height="43.5" rx="2" fill="#ee7fac"><title>virtual_analog, Flow: ×0.42</title></rect>
-<text x="320.7" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 320.7 904)" fill="#1f2328">virtual_analog</text>
-<text x="208.6" y="712" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">SOURCES</text>
-<rect x="360.0" y="758.8" width="7" height="16.3" rx="2" fill="#2a78d6"><title>tanh_drive, onda: ×1.39</title></rect>
-<rect x="368.0" y="775.1" width="7" height="27.4" rx="2" fill="#eb6834"><title>tanh_drive, Cmajor: ×0.58</title></rect>
-<rect x="376.0" y="753.7" width="7" height="21.4" rx="2" fill="#1baf7a"><title>tanh_drive, YDSP: ×1.53</title></rect>
-<rect x="384.0" y="775.1" width="7" height="12.3" rx="2" fill="#eda100"><title>tanh_drive, C++: ×0.78</title></rect>
-<rect x="392.0" y="775.1" width="7" height="11.0" rx="2" fill="#ee7fac"><title>tanh_drive, Flow: ×0.80</title></rect>
-<text x="379.5" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 379.5 904)" fill="#1f2328">tanh_drive</text>
-<rect x="404.9" y="775.1" width="7" height="41.4" rx="2" fill="#2a78d6"><title>distortion, onda: ×0.44</title></rect>
-<rect x="412.9" y="775.1" width="7" height="78.7" rx="2" fill="#eb6834"><title>distortion, Cmajor: ×0.21</title></rect>
-<rect x="420.9" y="775.1" width="7" height="50.5" rx="2" fill="#1baf7a"><title>distortion, YDSP: ×0.36</title></rect>
-<rect x="428.9" y="775.1" width="7" height="30.2" rx="2" fill="#eda100"><title>distortion, C++: ×0.55</title></rect>
-<rect x="436.9" y="775.1" width="7" height="30.1" rx="2" fill="#ee7fac"><title>distortion, Flow: ×0.55</title></rect>
-<text x="424.4" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 424.4 904)" fill="#1f2328">distortion</text>
-<rect x="449.7" y="775.1" width="7" height="7.3" rx="2" fill="#2a78d6"><title>compressor, onda: ×0.86</title></rect>
-<rect x="457.7" y="775.1" width="7" height="15.0" rx="2" fill="#eb6834"><title>compressor, Cmajor: ×0.74</title></rect>
-<rect x="465.7" y="775.1" width="7" height="10.9" rx="2" fill="#1baf7a"><title>compressor, YDSP: ×0.80</title></rect>
-<rect x="473.7" y="773.5" width="7" height="1.6" rx="2" fill="#eda100"><title>compressor, C++: ×1.03</title></rect>
-<rect x="481.7" y="772.5" width="7" height="2.5" rx="2" fill="#ee7fac"><title>compressor, Flow: ×1.05</title></rect>
-<text x="469.2" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 469.2 904)" fill="#1f2328">compressor</text>
-<rect x="494.6" y="764.1" width="7" height="10.9" rx="2" fill="#2a78d6"><title>noise_gate, onda: ×1.24</title></rect>
-<rect x="502.6" y="775.1" width="7" height="1.9" rx="2" fill="#eb6834"><title>noise_gate, Cmajor: ×0.96</title></rect>
-<rect x="510.6" y="775.1" width="7" height="20.5" rx="2" fill="#1baf7a"><title>noise_gate, YDSP: ×0.66</title></rect>
-<rect x="518.6" y="775.1" width="7" height="1.5" rx="2" fill="#eda100"><title>noise_gate, C++: ×0.98</title></rect>
-<rect x="526.6" y="775.1" width="7" height="1.5" rx="2" fill="#ee7fac"><title>noise_gate, Flow: ×0.97</title></rect>
-<text x="514.1" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 514.1 904)" fill="#1f2328">noise_gate</text>
-<rect x="539.4" y="770.9" width="7" height="4.1" rx="2" fill="#2a78d6"><title>exciter, onda: ×1.09</title></rect>
-<rect x="547.4" y="775.1" width="7" height="9.6" rx="2" fill="#eb6834"><title>exciter, Cmajor: ×0.83</title></rect>
-<rect x="555.4" y="775.1" width="7" height="14.8" rx="2" fill="#1baf7a"><title>exciter, YDSP: ×0.74</title></rect>
-<rect x="563.4" y="775.1" width="7" height="17.3" rx="2" fill="#eda100"><title>exciter, C++: ×0.71</title></rect>
-<rect x="571.4" y="775.1" width="7" height="16.4" rx="2" fill="#ee7fac"><title>exciter, Flow: ×0.72</title></rect>
-<text x="558.9" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 558.9 904)" fill="#1f2328">exciter</text>
-<text x="469.2" y="712" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">DYNAMICS</text>
-<rect x="598.3" y="775.1" width="7" height="21.1" rx="2" fill="#2a78d6"><title>biquad8, onda: ×0.65</title></rect>
-<rect x="606.3" y="775.1" width="7" height="46.2" rx="2" fill="#eb6834"><title>biquad8, Cmajor: ×0.40</title></rect>
-<rect x="614.3" y="775.1" width="7" height="33.6" rx="2" fill="#1baf7a"><title>biquad8, YDSP: ×0.51</title></rect>
-<rect x="622.3" y="775.1" width="7" height="10.7" rx="2" fill="#eda100"><title>biquad8, C++: ×0.81</title></rect>
-<rect x="630.3" y="775.1" width="7" height="11.1" rx="2" fill="#ee7fac"><title>biquad8, Flow: ×0.80</title></rect>
-<text x="617.8" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 617.8 904)" fill="#1f2328">biquad8</text>
-<rect x="643.1" y="775.1" width="7" height="40.0" rx="2" fill="#2a78d6"><title>peq10, onda: ×0.45</title></rect>
-<rect x="651.1" y="775.1" width="7" height="46.1" rx="2" fill="#eb6834"><title>peq10, Cmajor: ×0.40</title></rect>
-<rect x="659.1" y="775.1" width="7" height="50.0" rx="2" fill="#1baf7a"><title>peq10, YDSP: ×0.37</title></rect>
-<rect x="667.1" y="775.1" width="7" height="47.5" rx="2" fill="#eda100"><title>peq10, C++: ×0.39</title></rect>
-<rect x="675.1" y="775.1" width="7" height="40.4" rx="2" fill="#ee7fac"><title>peq10, Flow: ×0.45</title></rect>
-<text x="662.6" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 662.6 904)" fill="#1f2328">peq10</text>
-<rect x="688.0" y="773.2" width="7" height="1.9" rx="2" fill="#2a78d6"><title>svf_mod, onda: ×1.04</title></rect>
-<rect x="696.0" y="775.1" width="7" height="3.1" rx="2" fill="#eb6834"><title>svf_mod, Cmajor: ×0.94</title></rect>
-<rect x="704.0" y="775.1" width="7" height="3.3" rx="2" fill="#1baf7a"><title>svf_mod, YDSP: ×0.94</title></rect>
-<rect x="712.0" y="773.0" width="7" height="2.1" rx="2" fill="#eda100"><title>svf_mod, C++: ×1.04</title></rect>
-<rect x="720.0" y="773.1" width="7" height="2.0" rx="2" fill="#ee7fac"><title>svf_mod, Flow: ×1.04</title></rect>
-<text x="707.5" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 707.5 904)" fill="#1f2328">svf_mod</text>
-<rect x="732.8" y="775.1" width="7" height="67.9" rx="2" fill="#2a78d6"><title>fir32c, onda: ×0.26</title></rect>
-<rect x="740.8" y="775.1" width="7" height="81.4" rx="2" fill="#eb6834"><title>fir32c, Cmajor: ×0.20</title></rect>
-<rect x="748.8" y="775.1" width="7" height="114.9" rx="2" fill="#1baf7a"><title>fir32c, YDSP: ×0.09</title></rect>
-<rect x="756.8" y="775.1" width="7" height="32.3" rx="2" fill="#eda100"><title>fir32c, C++: ×0.52</title></rect>
-<rect x="764.8" y="775.1" width="7" height="32.2" rx="2" fill="#ee7fac"><title>fir32c, Flow: ×0.52</title></rect>
-<text x="752.3" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 752.3 904)" fill="#1f2328">fir32c</text>
-<rect x="777.7" y="775.1" width="7" height="15.6" rx="2" fill="#2a78d6"><title>crybaby, onda: ×0.73</title></rect>
-<rect x="785.7" y="775.1" width="7" height="77.4" rx="2" fill="#eb6834"><title>crybaby, Cmajor: ×0.21</title></rect>
-<rect x="793.7" y="775.1" width="7" height="30.7" rx="2" fill="#1baf7a"><title>crybaby, YDSP: ×0.54</title></rect>
-<rect x="801.7" y="775.1" width="7" height="29.9" rx="2" fill="#eda100"><title>crybaby, C++: ×0.55</title></rect>
-<rect x="809.7" y="775.1" width="7" height="29.9" rx="2" fill="#ee7fac"><title>crybaby, Flow: ×0.55</title></rect>
-<text x="797.2" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 797.2 904)" fill="#1f2328">crybaby</text>
-<rect x="822.5" y="775.1" width="7" height="1.5" rx="2" fill="#2a78d6"><title>moog_vcf, onda: ×1.00</title></rect>
-<rect x="830.5" y="775.1" width="7" height="26.0" rx="2" fill="#eb6834"><title>moog_vcf, Cmajor: ×0.59</title></rect>
-<rect x="838.5" y="775.1" width="7" height="10.4" rx="2" fill="#1baf7a"><title>moog_vcf, YDSP: ×0.81</title></rect>
-<rect x="846.5" y="775.1" width="7" height="1.5" rx="2" fill="#eda100"><title>moog_vcf, C++: ×1.00</title></rect>
-<rect x="854.5" y="775.1" width="7" height="1.5" rx="2" fill="#ee7fac"><title>moog_vcf, Flow: ×1.00</title></rect>
-<text x="842.0" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 842.0 904)" fill="#1f2328">moog_vcf</text>
-<rect x="867.4" y="775.1" width="7" height="43.5" rx="2" fill="#2a78d6"><title>diode_ladder, onda: ×0.42</title></rect>
-<rect x="875.4" y="775.1" width="7" height="46.1" rx="2" fill="#eb6834"><title>diode_ladder, Cmajor: ×0.40</title></rect>
-<rect x="883.4" y="775.1" width="7" height="35.0" rx="2" fill="#1baf7a"><title>diode_ladder, YDSP: ×0.50</title></rect>
-<rect x="891.4" y="775.1" width="7" height="47.0" rx="2" fill="#eda100"><title>diode_ladder, C++: ×0.39</title></rect>
-<rect x="899.4" y="775.1" width="7" height="40.6" rx="2" fill="#ee7fac"><title>diode_ladder, Flow: ×0.44</title></rect>
-<text x="886.9" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 886.9 904)" fill="#1f2328">diode_ladder</text>
-<rect x="912.2" y="775.1" width="7" height="10.1" rx="2" fill="#2a78d6"><title>filter_bank, onda: ×0.82</title></rect>
-<rect x="920.2" y="775.1" width="7" height="13.9" rx="2" fill="#eb6834"><title>filter_bank, Cmajor: ×0.76</title></rect>
-<rect x="928.2" y="775.1" width="7" height="30.5" rx="2" fill="#1baf7a"><title>filter_bank, YDSP: ×0.54</title></rect>
-<rect x="936.2" y="775.1" width="7" height="9.8" rx="2" fill="#eda100"><title>filter_bank, C++: ×0.82</title></rect>
-<rect x="944.2" y="775.1" width="7" height="7.4" rx="2" fill="#ee7fac"><title>filter_bank, Flow: ×0.86</title></rect>
-<text x="931.7" y="904" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 931.7 904)" fill="#1f2328">filter_bank</text>
-<text x="774.8" y="712" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">FILTERS</text>
-<line x1="64" x2="1076" y1="775.1" y2="775.1" stroke="#59636e" stroke-width="1.5"/>
-<line x1="350.1" x2="350.1" y1="700" y2="890" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<line x1="588.4" x2="588.4" y1="700" y2="890" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="64" y="976" font-size="12" fill="#59636e">fast-math, continued</text>
-<line x1="64" x2="1076" y1="1164.9" y2="1164.9" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="1168.9" font-size="11.5" text-anchor="end" fill="#59636e">×⅛</text>
-<line x1="64" x2="1076" y1="1130.3" y2="1130.3" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="1134.3" font-size="11.5" text-anchor="end" fill="#59636e">×¼</text>
-<line x1="64" x2="1076" y1="1095.7" y2="1095.7" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="1099.7" font-size="11.5" text-anchor="end" fill="#59636e">×½</text>
-<line x1="64" x2="1076" y1="1061.1" y2="1061.1" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="1065.1" font-size="11.5" text-anchor="end" fill="#59636e">×1</text>
-<line x1="64" x2="1076" y1="1026.5" y2="1026.5" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="1030.5" font-size="11.5" text-anchor="end" fill="#59636e">×2</text>
-<line x1="64" x2="1076" y1="991.9" y2="991.9" stroke="#d1d9e0" stroke-width="1"/>
-<text x="56" y="995.9" font-size="11.5" text-anchor="end" fill="#59636e">×4</text>
-<rect x="76.9" y="1061.1" width="7" height="2.0" rx="2" fill="#2a78d6"><title>phaser, onda: ×0.96</title></rect>
-<rect x="84.9" y="1061.1" width="7" height="1.9" rx="2" fill="#eb6834"><title>phaser, Cmajor: ×0.96</title></rect>
-<rect x="92.9" y="1061.1" width="7" height="9.5" rx="2" fill="#1baf7a"><title>phaser, YDSP: ×0.83</title></rect>
-<rect x="100.9" y="1061.1" width="7" height="13.3" rx="2" fill="#eda100"><title>phaser, C++: ×0.77</title></rect>
-<rect x="108.9" y="1061.1" width="7" height="14.4" rx="2" fill="#ee7fac"><title>phaser, Flow: ×0.75</title></rect>
-<text x="96.4" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 96.4 1190)" fill="#1f2328">phaser</text>
-<rect x="121.8" y="1061.1" width="7" height="12.4" rx="2" fill="#2a78d6"><title>flanger, onda: ×0.78</title></rect>
-<rect x="129.8" y="1061.1" width="7" height="35.9" rx="2" fill="#eb6834"><title>flanger, Cmajor: ×0.49</title></rect>
-<rect x="137.8" y="1061.1" width="7" height="22.6" rx="2" fill="#1baf7a"><title>flanger, YDSP: ×0.64</title></rect>
-<rect x="145.8" y="1061.1" width="7" height="9.7" rx="2" fill="#eda100"><title>flanger, C++: ×0.82</title></rect>
-<rect x="153.8" y="1061.1" width="7" height="1.5" rx="2" fill="#ee7fac"><title>flanger, Flow: ×0.99</title></rect>
-<text x="141.3" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 141.3 1190)" fill="#1f2328">flanger</text>
-<rect x="166.6" y="1061.1" width="7" height="87.8" rx="2" fill="#2a78d6"><title>pitch_shifter, onda: ×0.17</title></rect>
-<rect x="174.6" y="1061.1" width="7" height="59.0" rx="2" fill="#eb6834"><title>pitch_shifter, Cmajor: ×0.31</title></rect>
-<rect x="182.6" y="1061.1" width="7" height="89.1" rx="2" fill="#1baf7a"><title>pitch_shifter, YDSP: ×0.17</title></rect>
-<rect x="190.6" y="1061.1" width="7" height="84.0" rx="2" fill="#eda100"><title>pitch_shifter, C++: ×0.19</title></rect>
-<rect x="198.6" y="1061.1" width="7" height="85.1" rx="2" fill="#ee7fac"><title>pitch_shifter, Flow: ×0.18</title></rect>
-<text x="186.1" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 186.1 1190)" fill="#1f2328">pitch_shifter</text>
-<rect x="211.5" y="1061.1" width="7" height="46.0" rx="2" fill="#2a78d6"><title>autopan, onda: ×0.40</title></rect>
-<rect x="219.5" y="1061.1" width="7" height="32.3" rx="2" fill="#eb6834"><title>autopan, Cmajor: ×0.52</title></rect>
-<rect x="227.5" y="1061.1" width="7" height="55.7" rx="2" fill="#1baf7a"><title>autopan, YDSP: ×0.33</title></rect>
-<rect x="235.5" y="1061.1" width="7" height="20.7" rx="2" fill="#eda100"><title>autopan, C++: ×0.66</title></rect>
-<rect x="243.5" y="1061.1" width="7" height="19.4" rx="2" fill="#ee7fac"><title>autopan, Flow: ×0.68</title></rect>
-<text x="231.0" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 231.0 1190)" fill="#1f2328">autopan</text>
-<text x="163.7" y="998" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">MODULATION</text>
-<rect x="270.3" y="1061.1" width="7" height="6.2" rx="2" fill="#2a78d6"><title>hoa_decoder, onda: ×0.88</title></rect>
-<rect x="278.3" y="1061.1" width="7" height="92.4" rx="2" fill="#eb6834"><title>hoa_decoder, Cmajor: ×0.16</title></rect>
-<rect x="286.3" y="1061.1" width="7" height="61.9" rx="2" fill="#1baf7a"><title>hoa_decoder, YDSP: ×0.29</title></rect>
-<rect x="294.3" y="1061.1" width="7" height="5.8" rx="2" fill="#eda100"><title>hoa_decoder, C++: ×0.89</title></rect>
-<rect x="302.3" y="1061.1" width="7" height="6.4" rx="2" fill="#ee7fac"><title>hoa_decoder, Flow: ×0.88</title></rect>
-<text x="289.8" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 289.8 1190)" fill="#1f2328">hoa_decoder</text>
-<rect x="315.2" y="1048.5" width="7" height="12.6" rx="2" fill="#2a78d6"><title>mixer16, onda: ×1.29</title></rect>
-<rect x="323.2" y="1061.1" width="7" height="67.7" rx="2" fill="#eb6834"><title>mixer16, Cmajor: ×0.26</title></rect>
-<rect x="331.2" y="1061.1" width="7" height="24.8" rx="2" fill="#1baf7a"><title>mixer16, YDSP: ×0.61</title></rect>
-<rect x="339.2" y="1036.1" width="7" height="25.0" rx="2" fill="#eda100"><title>mixer16, C++: ×1.65</title></rect>
-<rect x="347.2" y="1036.4" width="7" height="24.7" rx="2" fill="#ee7fac"><title>mixer16, Flow: ×1.64</title></rect>
-<text x="334.7" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 334.7 1190)" fill="#1f2328">mixer16</text>
-<rect x="360.0" y="1061.1" width="7" height="114.9" rx="2" fill="#2a78d6"><title>hoa_octo, onda: ×0.03</title></rect>
-<rect x="368.0" y="1061.1" width="7" height="114.9" rx="2" fill="#eb6834"><title>hoa_octo, Cmajor: ×0.04</title></rect>
-<rect x="376.0" y="1061.1" width="7" height="114.9" rx="2" fill="#1baf7a"><title>hoa_octo, YDSP: ×0.02</title></rect>
-<rect x="384.0" y="1061.1" width="7" height="114.9" rx="2" fill="#eda100"><title>hoa_octo, C++: ×0.04</title></rect>
-<rect x="392.0" y="1061.1" width="7" height="114.9" rx="2" fill="#ee7fac"><title>hoa_octo, Flow: ×0.04</title></rect>
-<text x="379.5" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 379.5 1190)" fill="#1f2328">hoa_octo</text>
-<text x="334.7" y="998" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">SPATIAL</text>
-<rect x="418.9" y="1061.1" width="7" height="42.7" rx="2" fill="#2a78d6"><title>freeverb, onda: ×0.43</title></rect>
-<rect x="426.9" y="1061.1" width="7" height="54.1" rx="2" fill="#eb6834"><title>freeverb, Cmajor: ×0.34</title></rect>
-<rect x="434.9" y="1061.1" width="7" height="9.4" rx="2" fill="#1baf7a"><title>freeverb, YDSP: ×0.83</title></rect>
-<rect x="442.9" y="1061.1" width="7" height="34.6" rx="2" fill="#eda100"><title>freeverb, C++: ×0.50</title></rect>
-<rect x="450.9" y="1061.1" width="7" height="34.7" rx="2" fill="#ee7fac"><title>freeverb, Flow: ×0.50</title></rect>
-<text x="438.4" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 438.4 1190)" fill="#1f2328">freeverb</text>
-<rect x="463.7" y="1061.1" width="7" height="41.6" rx="2" fill="#2a78d6"><title>fdn8, onda: ×0.43</title></rect>
-<rect x="471.7" y="1061.1" width="7" height="59.1" rx="2" fill="#eb6834"><title>fdn8, Cmajor: ×0.31</title></rect>
-<rect x="479.7" y="1061.1" width="7" height="41.5" rx="2" fill="#1baf7a"><title>fdn8, YDSP: ×0.44</title></rect>
-<rect x="487.7" y="1061.1" width="7" height="27.8" rx="2" fill="#eda100"><title>fdn8, C++: ×0.57</title></rect>
-<rect x="495.7" y="1061.1" width="7" height="27.8" rx="2" fill="#ee7fac"><title>fdn8, Flow: ×0.57</title></rect>
-<text x="483.2" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 483.2 1190)" fill="#1f2328">fdn8</text>
-<rect x="508.6" y="1061.1" width="7" height="43.1" rx="2" fill="#2a78d6"><title>diffuser32, onda: ×0.42</title></rect>
-<rect x="516.6" y="1061.1" width="7" height="41.1" rx="2" fill="#eb6834"><title>diffuser32, Cmajor: ×0.44</title></rect>
-<rect x="524.6" y="1061.1" width="7" height="27.8" rx="2" fill="#1baf7a"><title>diffuser32, YDSP: ×0.57</title></rect>
-<rect x="532.6" y="1061.1" width="7" height="31.0" rx="2" fill="#eda100"><title>diffuser32, C++: ×0.54</title></rect>
-<rect x="540.6" y="1061.1" width="7" height="30.3" rx="2" fill="#ee7fac"><title>diffuser32, Flow: ×0.55</title></rect>
-<text x="528.1" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 528.1 1190)" fill="#1f2328">diffuser32</text>
-<rect x="553.4" y="1061.1" width="7" height="27.7" rx="2" fill="#2a78d6"><title>zita_rev, onda: ×0.57</title></rect>
-<rect x="561.4" y="1061.1" width="7" height="40.5" rx="2" fill="#eb6834"><title>zita_rev, Cmajor: ×0.44</title></rect>
-<rect x="569.4" y="1061.1" width="7" height="41.5" rx="2" fill="#1baf7a"><title>zita_rev, YDSP: ×0.44</title></rect>
-<rect x="577.4" y="1061.1" width="7" height="13.6" rx="2" fill="#eda100"><title>zita_rev, C++: ×0.76</title></rect>
-<rect x="585.4" y="1061.1" width="7" height="17.7" rx="2" fill="#ee7fac"><title>zita_rev, Flow: ×0.70</title></rect>
-<text x="572.9" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 572.9 1190)" fill="#1f2328">zita_rev</text>
-<rect x="598.3" y="1061.1" width="7" height="62.3" rx="2" fill="#2a78d6"><title>dattorro, onda: ×0.29</title></rect>
-<rect x="606.3" y="1061.1" width="7" height="68.3" rx="2" fill="#eb6834"><title>dattorro, Cmajor: ×0.25</title></rect>
-<rect x="614.3" y="1061.1" width="7" height="63.3" rx="2" fill="#1baf7a"><title>dattorro, YDSP: ×0.28</title></rect>
-<rect x="622.3" y="1061.1" width="7" height="31.8" rx="2" fill="#eda100"><title>dattorro, C++: ×0.53</title></rect>
-<rect x="630.3" y="1061.1" width="7" height="31.6" rx="2" fill="#ee7fac"><title>dattorro, Flow: ×0.53</title></rect>
-<text x="617.8" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 617.8 1190)" fill="#1f2328">dattorro</text>
-<rect x="643.1" y="1061.1" width="7" height="15.1" rx="2" fill="#2a78d6"><title>greyhole, onda: ×0.74</title></rect>
-<rect x="651.1" y="1061.1" width="7" height="19.2" rx="2" fill="#eb6834"><title>greyhole, Cmajor: ×0.68</title></rect>
-<rect x="659.1" y="1061.1" width="7" height="47.8" rx="2" fill="#1baf7a"><title>greyhole, YDSP: ×0.38</title></rect>
-<rect x="667.1" y="1061.1" width="7" height="15.2" rx="2" fill="#eda100"><title>greyhole, C++: ×0.74</title></rect>
-<rect x="675.1" y="1061.1" width="7" height="16.9" rx="2" fill="#ee7fac"><title>greyhole, Flow: ×0.71</title></rect>
-<text x="662.6" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 662.6 1190)" fill="#1f2328">greyhole</text>
-<rect x="688.0" y="1061.1" width="7" height="61.3" rx="2" fill="#2a78d6"><title>tapiir, onda: ×0.29</title></rect>
-<rect x="696.0" y="1061.1" width="7" height="39.5" rx="2" fill="#eb6834"><title>tapiir, Cmajor: ×0.45</title></rect>
-<rect x="704.0" y="1061.1" width="7" height="71.0" rx="2" fill="#1baf7a"><title>tapiir, YDSP: ×0.24</title></rect>
-<rect x="712.0" y="1061.1" width="7" height="49.5" rx="2" fill="#eda100"><title>tapiir, C++: ×0.37</title></rect>
-<rect x="720.0" y="1061.1" width="7" height="50.0" rx="2" fill="#ee7fac"><title>tapiir, Flow: ×0.37</title></rect>
-<text x="707.5" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 707.5 1190)" fill="#1f2328">tapiir</text>
-<text x="572.9" y="998" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">REVERBS</text>
-<rect x="746.8" y="1061.1" width="7" height="43.4" rx="2" fill="#2a78d6"><title>clarinet, onda: ×0.42</title></rect>
-<rect x="754.8" y="1061.1" width="7" height="17.0" rx="2" fill="#eb6834"><title>clarinet, Cmajor: ×0.71</title></rect>
-<rect x="762.8" y="1061.1" width="7" height="35.5" rx="2" fill="#1baf7a"><title>clarinet, YDSP: ×0.49</title></rect>
-<rect x="770.8" y="1061.1" width="7" height="11.2" rx="2" fill="#eda100"><title>clarinet, C++: ×0.80</title></rect>
-<rect x="778.8" y="1061.1" width="7" height="12.0" rx="2" fill="#ee7fac"><title>clarinet, Flow: ×0.79</title></rect>
-<text x="766.3" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 766.3 1190)" fill="#1f2328">clarinet</text>
-<rect x="791.7" y="1061.1" width="7" height="33.6" rx="2" fill="#2a78d6"><title>violin, onda: ×0.51</title></rect>
-<rect x="799.7" y="1061.1" width="7" height="1.8" rx="2" fill="#eb6834"><title>violin, Cmajor: ×0.97</title></rect>
-<rect x="807.7" y="1061.1" width="7" height="33.8" rx="2" fill="#1baf7a"><title>violin, YDSP: ×0.51</title></rect>
-<rect x="815.7" y="1054.9" width="7" height="6.2" rx="2" fill="#eda100"><title>violin, C++: ×1.13</title></rect>
-<rect x="823.7" y="1055.3" width="7" height="5.8" rx="2" fill="#ee7fac"><title>violin, Flow: ×1.12</title></rect>
-<text x="811.2" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 811.2 1190)" fill="#1f2328">violin</text>
-<rect x="836.5" y="1061.1" width="7" height="24.5" rx="2" fill="#2a78d6"><title>frenchbell, onda: ×0.61</title></rect>
-<rect x="844.5" y="1061.1" width="7" height="6.4" rx="2" fill="#eb6834"><title>frenchbell, Cmajor: ×0.88</title></rect>
-<rect x="852.5" y="1061.1" width="7" height="7.1" rx="2" fill="#1baf7a"><title>frenchbell, YDSP: ×0.87</title></rect>
-<rect x="860.5" y="1061.1" width="7" height="16.9" rx="2" fill="#eda100"><title>frenchbell, C++: ×0.71</title></rect>
-<rect x="868.5" y="1061.1" width="7" height="16.5" rx="2" fill="#ee7fac"><title>frenchbell, Flow: ×0.72</title></rect>
-<text x="856.0" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 856.0 1190)" fill="#1f2328">frenchbell</text>
-<rect x="881.4" y="1059.7" width="7" height="1.5" rx="2" fill="#2a78d6"><title>karplus, onda: ×1.03</title></rect>
-<rect x="889.4" y="1061.1" width="7" height="24.8" rx="2" fill="#eb6834"><title>karplus, Cmajor: ×0.61</title></rect>
-<rect x="897.4" y="1061.1" width="7" height="39.5" rx="2" fill="#1baf7a"><title>karplus, YDSP: ×0.45</title></rect>
-<rect x="905.4" y="1053.7" width="7" height="7.4" rx="2" fill="#eda100"><title>karplus, C++: ×1.16</title></rect>
-<rect x="913.4" y="1053.7" width="7" height="7.4" rx="2" fill="#ee7fac"><title>karplus, Flow: ×1.16</title></rect>
-<text x="900.9" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 900.9 1190)" fill="#1f2328">karplus</text>
-<rect x="926.2" y="1061.1" width="7" height="81.8" rx="2" fill="#2a78d6"><title>flute, onda: ×0.19</title></rect>
-<rect x="934.2" y="1061.1" width="7" height="81.2" rx="2" fill="#eb6834"><title>flute, Cmajor: ×0.20</title></rect>
-<rect x="942.2" y="1061.1" width="7" height="107.9" rx="2" fill="#1baf7a"><title>flute, YDSP: ×0.12</title></rect>
-<rect x="950.2" y="1061.1" width="7" height="80.7" rx="2" fill="#eda100"><title>flute, C++: ×0.20</title></rect>
-<rect x="958.2" y="1061.1" width="7" height="78.2" rx="2" fill="#ee7fac"><title>flute, Flow: ×0.21</title></rect>
-<text x="945.7" y="1190" font-size="11.5" font-weight="400" text-anchor="end" transform="rotate(-40 945.7 1190)" fill="#1f2328">flute</text>
-<text x="856.0" y="998" font-size="10" font-weight="600" letter-spacing="0.5" text-anchor="middle" fill="#59636e">PHYSICAL MODELS</text>
-<rect x="979.1" y="986" width="51" height="190" rx="4" fill="#f6f8fa"/>
-<rect x="985.1" y="1061.1" width="7" height="27.9" rx="2" fill="#2a78d6"><title>mean, onda: ×0.57</title></rect>
-<rect x="993.1" y="1061.1" width="7" height="41.4" rx="2" fill="#eb6834"><title>mean, Cmajor: ×0.44</title></rect>
-<rect x="1001.1" y="1061.1" width="7" height="41.1" rx="2" fill="#1baf7a"><title>mean, YDSP: ×0.44</title></rect>
-<rect x="1009.1" y="1061.1" width="7" height="24.4" rx="2" fill="#eda100"><title>mean, C++: ×0.61</title></rect>
-<rect x="1017.1" y="1061.1" width="7" height="23.8" rx="2" fill="#ee7fac"><title>mean, Flow: ×0.62</title></rect>
-<text x="1004.6" y="1190" font-size="11.5" font-weight="600" text-anchor="end" transform="rotate(-40 1004.6 1190)" fill="#1f2328">mean</text>
-<line x1="64" x2="1076" y1="1061.1" y2="1061.1" stroke="#59636e" stroke-width="1.5"/>
-<line x1="260.4" x2="260.4" y1="986" y2="1176" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<line x1="409.0" x2="409.0" y1="986" y2="1176" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<line x1="736.9" x2="736.9" y1="986" y2="1176" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="24" y="1288" font-size="11.5" fill="#59636e">Cmajor: the faster of its generated C++ and its LLVM JIT. YDSP: YUP's JIT. C++: hand-written port, clang. Flow: flowc to C, clang. Apple M5,</text>
-<text x="24" y="1304" font-size="11.5" fill="#59636e">f32, 48 kHz, 256-frame blocks; means over 38 programs. Programs grouped by category; columns past ×⅛ are cut at the axis.</text>
+<text x="24" y="56" font-size="13" fill="#59636e">Speed relative to the fastest Faust build of the same contract, program by program. Each bar starts at ×1; log scale.</text>
+<rect x="24" y="70" width="12" height="12" rx="2" fill="#0f7a6c"/>
+<text x="42" y="80" font-size="12.5" fill="#1f2328">the language is faster by more than 5 %</text>
+<rect x="325.4" y="70" width="12" height="12" rx="2" fill="#8c959f"/>
+<text x="343.4" y="80" font-size="12.5" fill="#1f2328">within 5 %</text>
+<rect x="435.4" y="70" width="12" height="12" rx="2" fill="#b23a2a"/>
+<text x="453.4" y="80" font-size="12.5" fill="#1f2328">Faust is faster by more than 5 %</text>
+<text x="24" y="120" font-size="15" font-weight="600" fill="#1f2328">Strict IEEE</text>
+<rect x="152.0" y="110" width="10" height="10" rx="2" fill="#2a78d6"/>
+<text x="167.0" y="120" font-size="13" font-weight="600" fill="#1f2328">onda<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.75</tspan></text>
+<rect x="345.2" y="110" width="10" height="10" rx="2" fill="#eb6834"/>
+<text x="360.2" y="120" font-size="13" font-weight="600" fill="#1f2328">Cmajor<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.56</tspan></text>
+<rect x="538.4" y="110" width="10" height="10" rx="2" fill="#1baf7a"/>
+<text x="553.4" y="120" font-size="13" font-weight="600" fill="#1f2328">YDSP<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.51</tspan></text>
+<rect x="731.6" y="110" width="10" height="10" rx="2" fill="#eda100"/>
+<text x="746.6" y="120" font-size="13" font-weight="600" fill="#1f2328">C++<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.75</tspan></text>
+<rect x="924.8" y="110" width="10" height="10" rx="2" fill="#ee7fac"/>
+<text x="939.8" y="120" font-size="13" font-weight="600" fill="#1f2328">Flow<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.74</tspan></text>
+<line x1="167.6" x2="167.6" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="167.6" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="197.3" x2="197.3" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="197.3" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="227.0" x2="227.0" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="227.0" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="256.7" x2="256.7" y1="134" y2="912" stroke="#59636e" stroke-width="1.4"/>
+<text x="256.7" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="286.4" x2="286.4" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="286.4" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="316.2" x2="316.2" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="316.2" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<line x1="360.8" x2="360.8" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="360.8" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="390.5" x2="390.5" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="390.5" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="420.2" x2="420.2" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="420.2" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="449.9" x2="449.9" y1="134" y2="912" stroke="#59636e" stroke-width="1.4"/>
+<text x="449.9" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="479.6" x2="479.6" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="479.6" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="509.4" x2="509.4" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="509.4" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<line x1="554.0" x2="554.0" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="554.0" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="583.7" x2="583.7" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="583.7" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="613.4" x2="613.4" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="613.4" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="643.1" x2="643.1" y1="134" y2="912" stroke="#59636e" stroke-width="1.4"/>
+<text x="643.1" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="672.8" x2="672.8" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="672.8" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="702.6" x2="702.6" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="702.6" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<line x1="747.2" x2="747.2" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="747.2" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="776.9" x2="776.9" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="776.9" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="806.6" x2="806.6" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="806.6" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="836.3" x2="836.3" y1="134" y2="912" stroke="#59636e" stroke-width="1.4"/>
+<text x="836.3" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="866.0" x2="866.0" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="866.0" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="895.8" x2="895.8" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="895.8" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<line x1="940.4" x2="940.4" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="940.4" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="970.1" x2="970.1" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="970.1" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="999.8" x2="999.8" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="999.8" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="1029.5" x2="1029.5" y1="134" y2="912" stroke="#59636e" stroke-width="1.4"/>
+<text x="1029.5" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="1059.2" x2="1059.2" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="1059.2" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="1089.0" x2="1089.0" y1="134" y2="912" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="1089.0" y="926" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<text x="24" y="149" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">OSCILLATORS AND SOURCES</text>
+<text x="142" y="168" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">sine</text>
+<rect x="256.1" y="159" width="2.0" height="10" rx="2" fill="#8c959f"><title>sine, onda: ×0.99</title></rect>
+<rect x="420.7" y="159" width="29.2" height="10" rx="2" fill="#b23a2a"><title>sine, Cmajor: ×0.51</title></rect>
+<rect x="629.9" y="159" width="13.2" height="10" rx="2" fill="#b23a2a"><title>sine, YDSP: ×0.73</title></rect>
+<rect x="836.3" y="159" width="2.0" height="10" rx="2" fill="#8c959f"><title>sine, C++: ×1.02</title></rect>
+<rect x="1029.5" y="159" width="2.0" height="10" rx="2" fill="#8c959f"><title>sine, Flow: ×1.02</title></rect>
+<text x="142" y="184" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">fm_pad</text>
+<rect x="256.7" y="175" width="2.6" height="10" rx="2" fill="#0f7a6c"><title>fm_pad, onda: ×1.06</title></rect>
+<rect x="449.9" y="175" width="2.0" height="10" rx="2" fill="#8c959f"><title>fm_pad, Cmajor: ×1.03</title></rect>
+<rect x="624.5" y="175" width="18.6" height="10" rx="2" fill="#b23a2a"><title>fm_pad, YDSP: ×0.65</title></rect>
+<rect x="833.9" y="175" width="2.4" height="10" rx="2" fill="#b23a2a"><title>fm_pad, C++: ×0.95</title></rect>
+<rect x="1026.9" y="175" width="2.6" height="10" rx="2" fill="#b23a2a"><title>fm_pad, Flow: ×0.94</title></rect>
+<text x="142" y="200" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">additive64</text>
+<rect x="256.7" y="191" width="55.4" height="10" rx="2" fill="#0f7a6c"><title>additive64, onda: ×3.64</title></rect>
+<rect x="449.9" y="191" width="2.0" height="10" rx="2" fill="#8c959f"><title>additive64, Cmajor: ×1.01</title></rect>
+<rect x="630.2" y="191" width="12.9" height="10" rx="2" fill="#b23a2a"><title>additive64, YDSP: ×0.74</title></rect>
+<rect x="836.3" y="191" width="3.5" height="10" rx="2" fill="#0f7a6c"><title>additive64, C++: ×1.09</title></rect>
+<rect x="1029.5" y="191" width="2.3" height="10" rx="2" fill="#0f7a6c"><title>additive64, Flow: ×1.05</title></rect>
+<text x="142" y="216" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">noise</text>
+<rect x="256.7" y="207" width="2.0" height="10" rx="2" fill="#8c959f"><title>noise, onda: ×1.02</title></rect>
+<rect x="443.2" y="207" width="6.7" height="10" rx="2" fill="#b23a2a"><title>noise, Cmajor: ×0.85</title></rect>
+<rect x="635.1" y="207" width="8.0" height="10" rx="2" fill="#b23a2a"><title>noise, YDSP: ×0.83</title></rect>
+<rect x="836.3" y="207" width="2.4" height="10" rx="2" fill="#0f7a6c"><title>noise, C++: ×1.06</title></rect>
+<rect x="1029.5" y="207" width="2.4" height="10" rx="2" fill="#0f7a6c"><title>noise, Flow: ×1.06</title></rect>
+<text x="142" y="232" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">bubble</text>
+<rect x="248.6" y="223" width="8.1" height="10" rx="2" fill="#b23a2a"><title>bubble, onda: ×0.83</title></rect>
+<rect x="429.8" y="223" width="20.1" height="10" rx="2" fill="#b23a2a"><title>bubble, Cmajor: ×0.63</title></rect>
+<rect x="624.6" y="223" width="18.5" height="10" rx="2" fill="#b23a2a"><title>bubble, YDSP: ×0.65</title></rect>
+<rect x="831.4" y="223" width="5.0" height="10" rx="2" fill="#b23a2a"><title>bubble, C++: ×0.89</title></rect>
+<rect x="1024.3" y="223" width="5.2" height="10" rx="2" fill="#b23a2a"><title>bubble, Flow: ×0.89</title></rect>
+<text x="142" y="248" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">virtual_analog</text>
+<rect x="227.9" y="239" width="28.8" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, onda: ×0.51</title></rect>
+<rect x="419.3" y="239" width="30.6" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, Cmajor: ×0.49</title></rect>
+<rect x="601.8" y="239" width="41.4" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, YDSP: ×0.38</title></rect>
+<rect x="806.6" y="239" width="29.8" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, C++: ×0.50</title></rect>
+<rect x="999.8" y="239" width="29.7" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, Flow: ×0.50</title></rect>
+<text x="24" y="267" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">NONLINEARITIES AND DYNAMICS</text>
+<text x="142" y="286" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">tanh_drive</text>
+<rect x="256.7" y="277" width="23.1" height="10" rx="2" fill="#0f7a6c"><title>tanh_drive, onda: ×1.71</title></rect>
+<rect x="432.2" y="277" width="17.8" height="10" rx="2" fill="#b23a2a"><title>tanh_drive, Cmajor: ×0.66</title></rect>
+<rect x="618.1" y="277" width="25.0" height="10" rx="2" fill="#b23a2a"><title>tanh_drive, YDSP: ×0.56</title></rect>
+<rect x="833.6" y="277" width="2.7" height="10" rx="2" fill="#b23a2a"><title>tanh_drive, C++: ×0.94</title></rect>
+<rect x="1024.1" y="277" width="5.4" height="10" rx="2" fill="#b23a2a"><title>tanh_drive, Flow: ×0.88</title></rect>
+<text x="142" y="302" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">distortion</text>
+<rect x="237.9" y="293" width="18.8" height="10" rx="2" fill="#b23a2a"><title>distortion, onda: ×0.64</title></rect>
+<rect x="394.5" y="293" width="55.4" height="10" rx="2" fill="#b23a2a"><title>distortion, Cmajor: ×0.27</title></rect>
+<rect x="587.9" y="293" width="55.2" height="10" rx="2" fill="#b23a2a"><title>distortion, YDSP: ×0.28</title></rect>
+<rect x="813.5" y="293" width="22.8" height="10" rx="2" fill="#b23a2a"><title>distortion, C++: ×0.59</title></rect>
+<rect x="1006.7" y="293" width="22.9" height="10" rx="2" fill="#b23a2a"><title>distortion, Flow: ×0.59</title></rect>
+<text x="142" y="318" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">compressor</text>
+<rect x="248.1" y="309" width="8.6" height="10" rx="2" fill="#b23a2a"><title>compressor, onda: ×0.82</title></rect>
+<rect x="440.8" y="309" width="9.2" height="10" rx="2" fill="#b23a2a"><title>compressor, Cmajor: ×0.81</title></rect>
+<rect x="610.2" y="309" width="32.9" height="10" rx="2" fill="#b23a2a"><title>compressor, YDSP: ×0.46</title></rect>
+<rect x="836.3" y="309" width="2.0" height="10" rx="2" fill="#8c959f"><title>compressor, C++: ×1.03</title></rect>
+<rect x="1029.5" y="309" width="2.0" height="10" rx="2" fill="#8c959f"><title>compressor, Flow: ×1.03</title></rect>
+<text x="142" y="334" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">noise_gate</text>
+<rect x="256.7" y="325" width="27.8" height="10" rx="2" fill="#0f7a6c"><title>noise_gate, onda: ×1.91</title></rect>
+<rect x="449.9" y="325" width="17.9" height="10" rx="2" fill="#0f7a6c"><title>noise_gate, Cmajor: ×1.52</title></rect>
+<rect x="639.0" y="325" width="4.2" height="10" rx="2" fill="#b23a2a"><title>noise_gate, YDSP: ×0.91</title></rect>
+<rect x="836.3" y="325" width="2.0" height="10" rx="2" fill="#8c959f"><title>noise_gate, C++: ×1.01</title></rect>
+<rect x="1029.5" y="325" width="2.0" height="10" rx="2" fill="#8c959f"><title>noise_gate, Flow: ×1.01</title></rect>
+<text x="142" y="350" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">exciter</text>
+<rect x="254.9" y="341" width="2.0" height="10" rx="2" fill="#8c959f"><title>exciter, onda: ×0.96</title></rect>
+<rect x="443.4" y="341" width="6.5" height="10" rx="2" fill="#b23a2a"><title>exciter, Cmajor: ×0.86</title></rect>
+<rect x="622.0" y="341" width="21.1" height="10" rx="2" fill="#b23a2a"><title>exciter, YDSP: ×0.61</title></rect>
+<rect x="836.3" y="341" width="5.0" height="10" rx="2" fill="#0f7a6c"><title>exciter, C++: ×1.12</title></rect>
+<rect x="1029.5" y="341" width="5.2" height="10" rx="2" fill="#0f7a6c"><title>exciter, Flow: ×1.13</title></rect>
+<text x="24" y="369" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">FILTERS</text>
+<text x="142" y="388" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">biquad8</text>
+<rect x="244.6" y="379" width="12.1" height="10" rx="2" fill="#b23a2a"><title>biquad8, onda: ×0.75</title></rect>
+<rect x="425.9" y="379" width="24.0" height="10" rx="2" fill="#b23a2a"><title>biquad8, Cmajor: ×0.57</title></rect>
+<rect x="629.0" y="379" width="14.1" height="10" rx="2" fill="#b23a2a"><title>biquad8, YDSP: ×0.72</title></rect>
+<rect x="832.3" y="379" width="4.0" height="10" rx="2" fill="#b23a2a"><title>biquad8, C++: ×0.91</title></rect>
+<rect x="1026.0" y="379" width="3.6" height="10" rx="2" fill="#b23a2a"><title>biquad8, Flow: ×0.92</title></rect>
+<text x="142" y="404" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">peq10</text>
+<rect x="237.0" y="395" width="19.7" height="10" rx="2" fill="#b23a2a"><title>peq10, onda: ×0.63</title></rect>
+<rect x="424.5" y="395" width="25.4" height="10" rx="2" fill="#b23a2a"><title>peq10, Cmajor: ×0.55</title></rect>
+<rect x="608.1" y="395" width="35.1" height="10" rx="2" fill="#b23a2a"><title>peq10, YDSP: ×0.44</title></rect>
+<rect x="798.7" y="395" width="37.6" height="10" rx="2" fill="#b23a2a"><title>peq10, C++: ×0.42</title></rect>
+<rect x="987.5" y="395" width="42.0" height="10" rx="2" fill="#b23a2a"><title>peq10, Flow: ×0.38</title></rect>
+<text x="142" y="420" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">svf_mod</text>
+<rect x="256.3" y="411" width="2.0" height="10" rx="2" fill="#8c959f"><title>svf_mod, onda: ×0.99</title></rect>
+<rect x="445.7" y="411" width="4.2" height="10" rx="2" fill="#b23a2a"><title>svf_mod, Cmajor: ×0.91</title></rect>
+<rect x="616.8" y="411" width="26.3" height="10" rx="2" fill="#b23a2a"><title>svf_mod, YDSP: ×0.54</title></rect>
+<rect x="835.3" y="411" width="2.0" height="10" rx="2" fill="#8c959f"><title>svf_mod, C++: ×0.98</title></rect>
+<rect x="1028.6" y="411" width="2.0" height="10" rx="2" fill="#8c959f"><title>svf_mod, Flow: ×0.98</title></rect>
+<text x="142" y="436" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">fir32c</text>
+<rect x="249.2" y="427" width="7.5" height="10" rx="2" fill="#b23a2a"><title>fir32c, onda: ×0.84</title></rect>
+<rect x="433.2" y="427" width="16.7" height="10" rx="2" fill="#b23a2a"><title>fir32c, Cmajor: ×0.68</title></rect>
+<rect x="594.1" y="427" width="49.0" height="10" rx="2" fill="#b23a2a"><title>fir32c, YDSP: ×0.32</title></rect>
+<rect x="829.9" y="427" width="6.4" height="10" rx="2" fill="#b23a2a"><title>fir32c, C++: ×0.86</title></rect>
+<rect x="1023.0" y="427" width="6.5" height="10" rx="2" fill="#b23a2a"><title>fir32c, Flow: ×0.86</title></rect>
+<text x="142" y="452" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">crybaby</text>
+<rect x="242.9" y="443" width="13.8" height="10" rx="2" fill="#b23a2a"><title>crybaby, onda: ×0.72</title></rect>
+<rect x="392.8" y="443" width="57.1" height="10" rx="2" fill="#b23a2a"><title>crybaby, Cmajor: ×0.26</title></rect>
+<rect x="624.3" y="443" width="18.8" height="10" rx="2" fill="#b23a2a"><title>crybaby, YDSP: ×0.64</title></rect>
+<rect x="822.9" y="443" width="13.4" height="10" rx="2" fill="#b23a2a"><title>crybaby, C++: ×0.73</title></rect>
+<rect x="1016.1" y="443" width="13.4" height="10" rx="2" fill="#b23a2a"><title>crybaby, Flow: ×0.73</title></rect>
+<text x="142" y="468" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">moog_vcf</text>
+<rect x="256.7" y="459" width="4.5" height="10" rx="2" fill="#0f7a6c"><title>moog_vcf, onda: ×1.11</title></rect>
+<rect x="439.0" y="459" width="10.9" height="10" rx="2" fill="#b23a2a"><title>moog_vcf, Cmajor: ×0.77</title></rect>
+<rect x="643.1" y="459" width="2.9" height="10" rx="2" fill="#0f7a6c"><title>moog_vcf, YDSP: ×1.07</title></rect>
+<rect x="836.3" y="459" width="4.5" height="10" rx="2" fill="#0f7a6c"><title>moog_vcf, C++: ×1.11</title></rect>
+<rect x="1029.5" y="459" width="4.4" height="10" rx="2" fill="#0f7a6c"><title>moog_vcf, Flow: ×1.11</title></rect>
+<text x="142" y="484" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">diode_ladder</text>
+<rect x="256.7" y="475" width="4.7" height="10" rx="2" fill="#0f7a6c"><title>diode_ladder, onda: ×1.12</title></rect>
+<rect x="449.9" y="475" width="4.8" height="10" rx="2" fill="#0f7a6c"><title>diode_ladder, Cmajor: ×1.12</title></rect>
+<rect x="643.1" y="475" width="2.0" height="10" rx="2" fill="#8c959f"><title>diode_ladder, YDSP: ×1.01</title></rect>
+<rect x="836.3" y="475" width="2.0" height="10" rx="2" fill="#8c959f"><title>diode_ladder, C++: ×1.05</title></rect>
+<rect x="1029.5" y="475" width="2.0" height="10" rx="2" fill="#8c959f"><title>diode_ladder, Flow: ×1.04</title></rect>
+<text x="142" y="500" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">filter_bank</text>
+<rect x="238.4" y="491" width="18.4" height="10" rx="2" fill="#b23a2a"><title>filter_bank, onda: ×0.65</title></rect>
+<rect x="429.1" y="491" width="20.8" height="10" rx="2" fill="#b23a2a"><title>filter_bank, Cmajor: ×0.61</title></rect>
+<rect x="606.8" y="491" width="36.3" height="10" rx="2" fill="#b23a2a"><title>filter_bank, YDSP: ×0.43</title></rect>
+<rect x="819.7" y="491" width="16.7" height="10" rx="2" fill="#b23a2a"><title>filter_bank, C++: ×0.68</title></rect>
+<rect x="1012.9" y="491" width="16.6" height="10" rx="2" fill="#b23a2a"><title>filter_bank, Flow: ×0.68</title></rect>
+<text x="24" y="519" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">MODULATION AND PITCH</text>
+<text x="142" y="538" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">phaser</text>
+<rect x="253.4" y="529" width="3.3" height="10" rx="2" fill="#b23a2a"><title>phaser, onda: ×0.93</title></rect>
+<rect x="449.9" y="529" width="2.0" height="10" rx="2" fill="#8c959f"><title>phaser, Cmajor: ×1.00</title></rect>
+<rect x="623.4" y="529" width="19.8" height="10" rx="2" fill="#b23a2a"><title>phaser, YDSP: ×0.63</title></rect>
+<rect x="831.5" y="529" width="4.8" height="10" rx="2" fill="#b23a2a"><title>phaser, C++: ×0.89</title></rect>
+<rect x="1024.8" y="529" width="4.7" height="10" rx="2" fill="#b23a2a"><title>phaser, Flow: ×0.90</title></rect>
+<text x="142" y="554" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">flanger</text>
+<rect x="253.6" y="545" width="3.1" height="10" rx="2" fill="#b23a2a"><title>flanger, onda: ×0.93</title></rect>
+<rect x="405.5" y="545" width="44.4" height="10" rx="2" fill="#b23a2a"><title>flanger, Cmajor: ×0.35</title></rect>
+<rect x="631.8" y="545" width="11.3" height="10" rx="2" fill="#b23a2a"><title>flanger, YDSP: ×0.77</title></rect>
+<rect x="835.4" y="545" width="2.0" height="10" rx="2" fill="#8c959f"><title>flanger, C++: ×0.98</title></rect>
+<rect x="1028.9" y="545" width="2.0" height="10" rx="2" fill="#8c959f"><title>flanger, Flow: ×0.99</title></rect>
+<text x="142" y="570" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">pitch_shifter</text>
+<rect x="187.2" y="561" width="69.5" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, onda: ×0.20</title></rect>
+<rect x="405.0" y="561" width="44.9" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, Cmajor: ×0.35</title></rect>
+<rect x="566.6" y="561" width="76.6" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, YDSP: ×0.17</title></rect>
+<rect x="768.7" y="561" width="67.6" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, C++: ×0.21</title></rect>
+<rect x="960.9" y="561" width="68.6" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, Flow: ×0.20</title></rect>
+<text x="142" y="586" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">autopan</text>
+<rect x="240.0" y="577" width="16.7" height="10" rx="2" fill="#b23a2a"><title>autopan, onda: ×0.68</title></rect>
+<rect x="426.6" y="577" width="23.4" height="10" rx="2" fill="#b23a2a"><title>autopan, Cmajor: ×0.58</title></rect>
+<rect x="585.3" y="577" width="57.8" height="10" rx="2" fill="#b23a2a"><title>autopan, YDSP: ×0.26</title></rect>
+<rect x="821.0" y="577" width="15.4" height="10" rx="2" fill="#b23a2a"><title>autopan, C++: ×0.70</title></rect>
+<rect x="1014.2" y="577" width="15.3" height="10" rx="2" fill="#b23a2a"><title>autopan, Flow: ×0.70</title></rect>
+<text x="24" y="605" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">SPATIALIZATION AND MIXING</text>
+<text x="142" y="624" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">hoa_decoder</text>
+<rect x="229.8" y="615" width="26.9" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, onda: ×0.53</title></rect>
+<rect x="355.7" y="615" width="94.2" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, Cmajor: ×0.11</title></rect>
+<rect x="579.5" y="615" width="63.6" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, YDSP: ×0.23</title></rect>
+<rect x="809.0" y="615" width="27.3" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, C++: ×0.53</title></rect>
+<rect x="1002.2" y="615" width="27.3" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, Flow: ×0.53</title></rect>
+<text x="142" y="640" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">mixer16</text>
+<rect x="252.7" y="631" width="4.0" height="10" rx="2" fill="#b23a2a"><title>mixer16, onda: ×0.91</title></rect>
+<rect x="390.5" y="631" width="59.4" height="10" rx="2" fill="#b23a2a"><title>mixer16, Cmajor: ×0.25</title></rect>
+<rect x="612.0" y="631" width="31.1" height="10" rx="2" fill="#b23a2a"><title>mixer16, YDSP: ×0.48</title></rect>
+<rect x="836.3" y="631" width="9.2" height="10" rx="2" fill="#0f7a6c"><title>mixer16, C++: ×1.24</title></rect>
+<rect x="1029.5" y="631" width="9.2" height="10" rx="2" fill="#0f7a6c"><title>mixer16, Flow: ×1.24</title></rect>
+<text x="142" y="656" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">hoa_octo</text>
+<rect x="158.0" y="647" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, onda: ×0.08</title></rect>
+<text x="154.0" y="643" font-size="9.5" text-anchor="start" fill="#59636e">×0.08</text>
+<rect x="351.2" y="647" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, Cmajor: ×0.06</title></rect>
+<text x="347.2" y="643" font-size="9.5" text-anchor="start" fill="#59636e">×0.06</text>
+<rect x="544.4" y="647" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, YDSP: ×0.04</title></rect>
+<text x="540.4" y="643" font-size="9.5" text-anchor="start" fill="#59636e">×0.04</text>
+<rect x="737.6" y="647" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, C++: ×0.08</title></rect>
+<text x="733.6" y="643" font-size="9.5" text-anchor="start" fill="#59636e">×0.08</text>
+<rect x="930.8" y="647" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, Flow: ×0.08</title></rect>
+<text x="926.8" y="643" font-size="9.5" text-anchor="start" fill="#59636e">×0.08</text>
+<text x="24" y="675" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">DELAYS AND REVERBS</text>
+<text x="142" y="694" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">freeverb</text>
+<rect x="230.0" y="685" width="26.7" height="10" rx="2" fill="#b23a2a"><title>freeverb, onda: ×0.54</title></rect>
+<rect x="410.0" y="685" width="39.9" height="10" rx="2" fill="#b23a2a"><title>freeverb, Cmajor: ×0.39</title></rect>
+<rect x="633.7" y="685" width="9.4" height="10" rx="2" fill="#b23a2a"><title>freeverb, YDSP: ×0.80</title></rect>
+<rect x="814.9" y="685" width="21.4" height="10" rx="2" fill="#b23a2a"><title>freeverb, C++: ×0.61</title></rect>
+<rect x="1008.0" y="685" width="21.5" height="10" rx="2" fill="#b23a2a"><title>freeverb, Flow: ×0.61</title></rect>
+<text x="142" y="710" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">fdn8</text>
+<rect x="237.2" y="701" width="19.5" height="10" rx="2" fill="#b23a2a"><title>fdn8, onda: ×0.63</title></rect>
+<rect x="423.5" y="701" width="26.4" height="10" rx="2" fill="#b23a2a"><title>fdn8, Cmajor: ×0.54</title></rect>
+<rect x="625.7" y="701" width="17.4" height="10" rx="2" fill="#b23a2a"><title>fdn8, YDSP: ×0.67</title></rect>
+<rect x="825.9" y="701" width="10.5" height="10" rx="2" fill="#b23a2a"><title>fdn8, C++: ×0.78</title></rect>
+<rect x="1019.3" y="701" width="10.2" height="10" rx="2" fill="#b23a2a"><title>fdn8, Flow: ×0.79</title></rect>
+<text x="142" y="726" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">diffuser32</text>
+<rect x="245.2" y="717" width="11.5" height="10" rx="2" fill="#b23a2a"><title>diffuser32, onda: ×0.76</title></rect>
+<rect x="421.0" y="717" width="28.9" height="10" rx="2" fill="#b23a2a"><title>diffuser32, Cmajor: ×0.51</title></rect>
+<rect x="634.1" y="717" width="9.0" height="10" rx="2" fill="#b23a2a"><title>diffuser32, YDSP: ×0.81</title></rect>
+<rect x="823.6" y="717" width="12.7" height="10" rx="2" fill="#b23a2a"><title>diffuser32, C++: ×0.74</title></rect>
+<rect x="1016.9" y="717" width="12.6" height="10" rx="2" fill="#b23a2a"><title>diffuser32, Flow: ×0.75</title></rect>
+<text x="142" y="742" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">zita_rev</text>
+<rect x="256.7" y="733" width="4.8" height="10" rx="2" fill="#0f7a6c"><title>zita_rev, onda: ×1.12</title></rect>
+<rect x="446.5" y="733" width="3.4" height="10" rx="2" fill="#b23a2a"><title>zita_rev, Cmajor: ×0.92</title></rect>
+<rect x="633.0" y="733" width="10.1" height="10" rx="2" fill="#b23a2a"><title>zita_rev, YDSP: ×0.79</title></rect>
+<rect x="836.3" y="733" width="14.4" height="10" rx="2" fill="#0f7a6c"><title>zita_rev, C++: ×1.40</title></rect>
+<rect x="1029.5" y="733" width="4.5" height="10" rx="2" fill="#0f7a6c"><title>zita_rev, Flow: ×1.11</title></rect>
+<text x="142" y="758" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">dattorro</text>
+<rect x="215.7" y="749" width="41.1" height="10" rx="2" fill="#b23a2a"><title>dattorro, onda: ×0.38</title></rect>
+<rect x="404.8" y="749" width="45.1" height="10" rx="2" fill="#b23a2a"><title>dattorro, Cmajor: ×0.35</title></rect>
+<rect x="603.5" y="749" width="39.6" height="10" rx="2" fill="#b23a2a"><title>dattorro, YDSP: ×0.40</title></rect>
+<rect x="814.7" y="749" width="21.6" height="10" rx="2" fill="#b23a2a"><title>dattorro, C++: ×0.60</title></rect>
+<rect x="1008.0" y="749" width="21.5" height="10" rx="2" fill="#b23a2a"><title>dattorro, Flow: ×0.61</title></rect>
+<text x="142" y="774" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">greyhole</text>
+<rect x="256.7" y="765" width="2.0" height="10" rx="2" fill="#8c959f"><title>greyhole, onda: ×1.03</title></rect>
+<rect x="446.3" y="765" width="3.6" height="10" rx="2" fill="#b23a2a"><title>greyhole, Cmajor: ×0.92</title></rect>
+<rect x="621.9" y="765" width="21.2" height="10" rx="2" fill="#b23a2a"><title>greyhole, YDSP: ×0.61</title></rect>
+<rect x="836.3" y="765" width="4.7" height="10" rx="2" fill="#0f7a6c"><title>greyhole, C++: ×1.12</title></rect>
+<rect x="1029.5" y="765" width="3.4" height="10" rx="2" fill="#0f7a6c"><title>greyhole, Flow: ×1.08</title></rect>
+<text x="142" y="790" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">tapiir</text>
+<rect x="248.6" y="781" width="8.1" height="10" rx="2" fill="#b23a2a"><title>tapiir, onda: ×0.83</title></rect>
+<rect x="449.9" y="781" width="27.0" height="10" rx="2" fill="#0f7a6c"><title>tapiir, Cmajor: ×1.88</title></rect>
+<rect x="627.6" y="781" width="15.5" height="10" rx="2" fill="#b23a2a"><title>tapiir, YDSP: ×0.70</title></rect>
+<rect x="828.8" y="781" width="7.5" height="10" rx="2" fill="#b23a2a"><title>tapiir, C++: ×0.84</title></rect>
+<rect x="1021.8" y="781" width="7.7" height="10" rx="2" fill="#b23a2a"><title>tapiir, Flow: ×0.84</title></rect>
+<text x="24" y="809" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">PHYSICAL MODELS</text>
+<text x="142" y="828" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">clarinet</text>
+<rect x="239.5" y="819" width="17.2" height="10" rx="2" fill="#b23a2a"><title>clarinet, onda: ×0.67</title></rect>
+<rect x="439.9" y="819" width="10.0" height="10" rx="2" fill="#b23a2a"><title>clarinet, Cmajor: ×0.79</title></rect>
+<rect x="624.3" y="819" width="18.8" height="10" rx="2" fill="#b23a2a"><title>clarinet, YDSP: ×0.65</title></rect>
+<rect x="834.3" y="819" width="2.0" height="10" rx="2" fill="#8c959f"><title>clarinet, C++: ×0.95</title></rect>
+<rect x="1027.5" y="819" width="2.1" height="10" rx="2" fill="#8c959f"><title>clarinet, Flow: ×0.95</title></rect>
+<text x="142" y="844" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">violin</text>
+<rect x="235.7" y="835" width="21.0" height="10" rx="2" fill="#b23a2a"><title>violin, onda: ×0.61</title></rect>
+<rect x="447.4" y="835" width="2.6" height="10" rx="2" fill="#b23a2a"><title>violin, Cmajor: ×0.94</title></rect>
+<rect x="621.5" y="835" width="21.6" height="10" rx="2" fill="#b23a2a"><title>violin, YDSP: ×0.60</title></rect>
+<rect x="836.3" y="835" width="4.1" height="10" rx="2" fill="#0f7a6c"><title>violin, C++: ×1.10</title></rect>
+<rect x="1029.5" y="835" width="2.3" height="10" rx="2" fill="#0f7a6c"><title>violin, Flow: ×1.05</title></rect>
+<text x="142" y="860" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">frenchbell</text>
+<rect x="233.5" y="851" width="23.2" height="10" rx="2" fill="#b23a2a"><title>frenchbell, onda: ×0.58</title></rect>
+<rect x="425.9" y="851" width="24.0" height="10" rx="2" fill="#b23a2a"><title>frenchbell, Cmajor: ×0.57</title></rect>
+<rect x="640.0" y="851" width="3.1" height="10" rx="2" fill="#b23a2a"><title>frenchbell, YDSP: ×0.93</title></rect>
+<rect x="816.4" y="851" width="19.9" height="10" rx="2" fill="#b23a2a"><title>frenchbell, C++: ×0.63</title></rect>
+<rect x="1006.5" y="851" width="23.0" height="10" rx="2" fill="#b23a2a"><title>frenchbell, Flow: ×0.59</title></rect>
+<text x="142" y="876" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">karplus</text>
+<rect x="252.9" y="867" width="3.8" height="10" rx="2" fill="#b23a2a"><title>karplus, onda: ×0.92</title></rect>
+<rect x="420.4" y="867" width="29.5" height="10" rx="2" fill="#b23a2a"><title>karplus, Cmajor: ×0.50</title></rect>
+<rect x="614.6" y="867" width="28.6" height="10" rx="2" fill="#b23a2a"><title>karplus, YDSP: ×0.51</title></rect>
+<rect x="836.3" y="867" width="2.0" height="10" rx="2" fill="#8c959f"><title>karplus, C++: ×1.02</title></rect>
+<rect x="1029.5" y="867" width="2.0" height="10" rx="2" fill="#8c959f"><title>karplus, Flow: ×1.03</title></rect>
+<text x="142" y="892" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">flute</text>
+<rect x="196.6" y="883" width="60.1" height="10" rx="2" fill="#b23a2a"><title>flute, onda: ×0.25</title></rect>
+<rect x="392.7" y="883" width="57.2" height="10" rx="2" fill="#b23a2a"><title>flute, Cmajor: ×0.26</title></rect>
+<rect x="558.2" y="883" width="85.0" height="10" rx="2" fill="#b23a2a"><title>flute, YDSP: ×0.14</title></rect>
+<rect x="780.7" y="883" width="55.6" height="10" rx="2" fill="#b23a2a"><title>flute, C++: ×0.27</title></rect>
+<rect x="974.2" y="883" width="55.4" height="10" rx="2" fill="#b23a2a"><title>flute, Flow: ×0.27</title></rect>
+<rect x="20" y="896" width="1060" height="16" rx="3" fill="#f6f8fa"/>
+<text x="142" y="908" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">geometric mean</text>
+<rect x="244.1" y="899" width="12.6" height="10" rx="2" fill="#b23a2a"><title>geometric mean, onda: ×0.75</title></rect>
+<rect x="425.1" y="899" width="24.8" height="10" rx="2" fill="#b23a2a"><title>geometric mean, Cmajor: ×0.56</title></rect>
+<rect x="614.0" y="899" width="29.1" height="10" rx="2" fill="#b23a2a"><title>geometric mean, YDSP: ×0.51</title></rect>
+<rect x="824.1" y="899" width="12.2" height="10" rx="2" fill="#b23a2a"><title>geometric mean, C++: ×0.75</title></rect>
+<rect x="1016.7" y="899" width="12.8" height="10" rx="2" fill="#b23a2a"><title>geometric mean, Flow: ×0.74</title></rect>
+<text x="24" y="984" font-size="15" font-weight="600" fill="#1f2328">fast-math</text>
+<rect x="152.0" y="974" width="10" height="10" rx="2" fill="#2a78d6"/>
+<text x="167.0" y="984" font-size="13" font-weight="600" fill="#1f2328">onda<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.57</tspan></text>
+<rect x="345.2" y="974" width="10" height="10" rx="2" fill="#eb6834"/>
+<text x="360.2" y="984" font-size="13" font-weight="600" fill="#1f2328">Cmajor<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.44</tspan></text>
+<rect x="538.4" y="974" width="10" height="10" rx="2" fill="#1baf7a"/>
+<text x="553.4" y="984" font-size="13" font-weight="600" fill="#1f2328">YDSP<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.44</tspan></text>
+<rect x="731.6" y="974" width="10" height="10" rx="2" fill="#eda100"/>
+<text x="746.6" y="984" font-size="13" font-weight="600" fill="#1f2328">C++<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.61</tspan></text>
+<rect x="924.8" y="974" width="10" height="10" rx="2" fill="#ee7fac"/>
+<text x="939.8" y="984" font-size="13" font-weight="600" fill="#1f2328">Flow<tspan dx="6" font-weight="400" fill="#59636e">mean ×0.62</tspan></text>
+<line x1="167.6" x2="167.6" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="167.6" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="197.3" x2="197.3" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="197.3" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="227.0" x2="227.0" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="227.0" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="256.7" x2="256.7" y1="998" y2="1776" stroke="#59636e" stroke-width="1.4"/>
+<text x="256.7" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="286.4" x2="286.4" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="286.4" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="316.2" x2="316.2" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="316.2" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<line x1="360.8" x2="360.8" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="360.8" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="390.5" x2="390.5" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="390.5" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="420.2" x2="420.2" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="420.2" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="449.9" x2="449.9" y1="998" y2="1776" stroke="#59636e" stroke-width="1.4"/>
+<text x="449.9" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="479.6" x2="479.6" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="479.6" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="509.4" x2="509.4" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="509.4" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<line x1="554.0" x2="554.0" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="554.0" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="583.7" x2="583.7" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="583.7" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="613.4" x2="613.4" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="613.4" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="643.1" x2="643.1" y1="998" y2="1776" stroke="#59636e" stroke-width="1.4"/>
+<text x="643.1" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="672.8" x2="672.8" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="672.8" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="702.6" x2="702.6" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="702.6" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<line x1="747.2" x2="747.2" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="747.2" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="776.9" x2="776.9" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="776.9" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="806.6" x2="806.6" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="806.6" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="836.3" x2="836.3" y1="998" y2="1776" stroke="#59636e" stroke-width="1.4"/>
+<text x="836.3" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="866.0" x2="866.0" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="866.0" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="895.8" x2="895.8" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="895.8" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<line x1="940.4" x2="940.4" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="940.4" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">⅛</text>
+<line x1="970.1" x2="970.1" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="970.1" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">¼</text>
+<line x1="999.8" x2="999.8" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="999.8" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">½</text>
+<line x1="1029.5" x2="1029.5" y1="998" y2="1776" stroke="#59636e" stroke-width="1.4"/>
+<text x="1029.5" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">×1</text>
+<line x1="1059.2" x2="1059.2" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="1059.2" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">2</text>
+<line x1="1089.0" x2="1089.0" y1="998" y2="1776" stroke="#d1d9e0" stroke-width="1" stroke-dasharray="2 3"/>
+<text x="1089.0" y="1790" font-size="10.5" text-anchor="middle" fill="#59636e">4</text>
+<text x="24" y="1013" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">OSCILLATORS AND SOURCES</text>
+<text x="142" y="1032" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">sine</text>
+<rect x="256.7" y="1023" width="2.0" height="10" rx="2" fill="#8c959f"><title>sine, onda: ×1.01</title></rect>
+<rect x="420.9" y="1023" width="29.0" height="10" rx="2" fill="#b23a2a"><title>sine, Cmajor: ×0.51</title></rect>
+<rect x="642.2" y="1023" width="2.0" height="10" rx="2" fill="#8c959f"><title>sine, YDSP: ×0.98</title></rect>
+<rect x="836.2" y="1023" width="2.0" height="10" rx="2" fill="#8c959f"><title>sine, C++: ×1.00</title></rect>
+<rect x="1029.5" y="1023" width="2.0" height="10" rx="2" fill="#8c959f"><title>sine, Flow: ×1.00</title></rect>
+<text x="142" y="1048" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">fm_pad</text>
+<rect x="219.8" y="1039" width="36.9" height="10" rx="2" fill="#b23a2a"><title>fm_pad, onda: ×0.42</title></rect>
+<rect x="414.8" y="1039" width="35.1" height="10" rx="2" fill="#b23a2a"><title>fm_pad, Cmajor: ×0.44</title></rect>
+<rect x="608.1" y="1039" width="35.0" height="10" rx="2" fill="#b23a2a"><title>fm_pad, YDSP: ×0.44</title></rect>
+<rect x="795.8" y="1039" width="40.5" height="10" rx="2" fill="#b23a2a"><title>fm_pad, C++: ×0.39</title></rect>
+<rect x="989.2" y="1039" width="40.3" height="10" rx="2" fill="#b23a2a"><title>fm_pad, Flow: ×0.39</title></rect>
+<text x="142" y="1064" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">additive64</text>
+<rect x="256.7" y="1055" width="35.3" height="10" rx="2" fill="#0f7a6c"><title>additive64, onda: ×2.28</title></rect>
+<rect x="417.1" y="1055" width="32.8" height="10" rx="2" fill="#b23a2a"><title>additive64, Cmajor: ×0.47</title></rect>
+<rect x="611.3" y="1055" width="31.9" height="10" rx="2" fill="#b23a2a"><title>additive64, YDSP: ×0.48</title></rect>
+<rect x="805.1" y="1055" width="31.2" height="10" rx="2" fill="#b23a2a"><title>additive64, C++: ×0.48</title></rect>
+<rect x="998.4" y="1055" width="31.1" height="10" rx="2" fill="#b23a2a"><title>additive64, Flow: ×0.48</title></rect>
+<text x="142" y="1080" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">noise</text>
+<rect x="256.7" y="1071" width="2.2" height="10" rx="2" fill="#0f7a6c"><title>noise, onda: ×1.05</title></rect>
+<rect x="431.5" y="1071" width="18.4" height="10" rx="2" fill="#b23a2a"><title>noise, Cmajor: ×0.65</title></rect>
+<rect x="624.4" y="1071" width="18.7" height="10" rx="2" fill="#b23a2a"><title>noise, YDSP: ×0.65</title></rect>
+<rect x="836.3" y="1071" width="2.1" height="10" rx="2" fill="#0f7a6c"><title>noise, C++: ×1.05</title></rect>
+<rect x="1029.5" y="1071" width="2.8" height="10" rx="2" fill="#0f7a6c"><title>noise, Flow: ×1.07</title></rect>
+<text x="142" y="1096" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">bubble</text>
+<rect x="248.0" y="1087" width="8.7" height="10" rx="2" fill="#b23a2a"><title>bubble, onda: ×0.82</title></rect>
+<rect x="433.4" y="1087" width="16.5" height="10" rx="2" fill="#b23a2a"><title>bubble, Cmajor: ×0.68</title></rect>
+<rect x="621.5" y="1087" width="21.7" height="10" rx="2" fill="#b23a2a"><title>bubble, YDSP: ×0.60</title></rect>
+<rect x="832.8" y="1087" width="3.5" height="10" rx="2" fill="#b23a2a"><title>bubble, C++: ×0.92</title></rect>
+<rect x="1025.6" y="1087" width="3.9" height="10" rx="2" fill="#b23a2a"><title>bubble, Flow: ×0.91</title></rect>
+<text x="142" y="1112" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">virtual_analog</text>
+<rect x="216.5" y="1103" width="40.2" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, onda: ×0.39</title></rect>
+<rect x="410.2" y="1103" width="39.7" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, Cmajor: ×0.40</title></rect>
+<rect x="587.1" y="1103" width="56.0" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, YDSP: ×0.27</title></rect>
+<rect x="799.0" y="1103" width="37.3" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, C++: ×0.42</title></rect>
+<rect x="992.1" y="1103" width="37.4" height="10" rx="2" fill="#b23a2a"><title>virtual_analog, Flow: ×0.42</title></rect>
+<text x="24" y="1131" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">NONLINEARITIES AND DYNAMICS</text>
+<text x="142" y="1150" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">tanh_drive</text>
+<rect x="256.7" y="1141" width="14.0" height="10" rx="2" fill="#0f7a6c"><title>tanh_drive, onda: ×1.39</title></rect>
+<rect x="426.4" y="1141" width="23.5" height="10" rx="2" fill="#b23a2a"><title>tanh_drive, Cmajor: ×0.58</title></rect>
+<rect x="643.1" y="1141" width="18.4" height="10" rx="2" fill="#0f7a6c"><title>tanh_drive, YDSP: ×1.53</title></rect>
+<rect x="825.8" y="1141" width="10.6" height="10" rx="2" fill="#b23a2a"><title>tanh_drive, C++: ×0.78</title></rect>
+<rect x="1020.0" y="1141" width="9.5" height="10" rx="2" fill="#b23a2a"><title>tanh_drive, Flow: ×0.80</title></rect>
+<text x="142" y="1166" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">distortion</text>
+<rect x="221.1" y="1157" width="35.6" height="10" rx="2" fill="#b23a2a"><title>distortion, onda: ×0.44</title></rect>
+<rect x="382.3" y="1157" width="67.6" height="10" rx="2" fill="#b23a2a"><title>distortion, Cmajor: ×0.21</title></rect>
+<rect x="599.7" y="1157" width="43.4" height="10" rx="2" fill="#b23a2a"><title>distortion, YDSP: ×0.36</title></rect>
+<rect x="810.3" y="1157" width="26.0" height="10" rx="2" fill="#b23a2a"><title>distortion, C++: ×0.55</title></rect>
+<rect x="1003.6" y="1157" width="25.9" height="10" rx="2" fill="#b23a2a"><title>distortion, Flow: ×0.55</title></rect>
+<text x="142" y="1182" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">compressor</text>
+<rect x="250.4" y="1173" width="6.3" height="10" rx="2" fill="#b23a2a"><title>compressor, onda: ×0.86</title></rect>
+<rect x="437.0" y="1173" width="12.9" height="10" rx="2" fill="#b23a2a"><title>compressor, Cmajor: ×0.74</title></rect>
+<rect x="633.8" y="1173" width="9.4" height="10" rx="2" fill="#b23a2a"><title>compressor, YDSP: ×0.80</title></rect>
+<rect x="836.3" y="1173" width="2.0" height="10" rx="2" fill="#8c959f"><title>compressor, C++: ×1.03</title></rect>
+<rect x="1029.5" y="1173" width="2.2" height="10" rx="2" fill="#0f7a6c"><title>compressor, Flow: ×1.05</title></rect>
+<text x="142" y="1198" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">noise_gate</text>
+<rect x="256.7" y="1189" width="9.4" height="10" rx="2" fill="#0f7a6c"><title>noise_gate, onda: ×1.24</title></rect>
+<rect x="448.3" y="1189" width="2.0" height="10" rx="2" fill="#8c959f"><title>noise_gate, Cmajor: ×0.96</title></rect>
+<rect x="625.5" y="1189" width="17.6" height="10" rx="2" fill="#b23a2a"><title>noise_gate, YDSP: ×0.66</title></rect>
+<rect x="835.3" y="1189" width="2.0" height="10" rx="2" fill="#8c959f"><title>noise_gate, C++: ×0.98</title></rect>
+<rect x="1028.2" y="1189" width="2.0" height="10" rx="2" fill="#8c959f"><title>noise_gate, Flow: ×0.97</title></rect>
+<text x="142" y="1214" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">exciter</text>
+<rect x="256.7" y="1205" width="3.6" height="10" rx="2" fill="#0f7a6c"><title>exciter, onda: ×1.09</title></rect>
+<rect x="441.7" y="1205" width="8.2" height="10" rx="2" fill="#b23a2a"><title>exciter, Cmajor: ×0.83</title></rect>
+<rect x="630.4" y="1205" width="12.7" height="10" rx="2" fill="#b23a2a"><title>exciter, YDSP: ×0.74</title></rect>
+<rect x="821.5" y="1205" width="14.9" height="10" rx="2" fill="#b23a2a"><title>exciter, C++: ×0.71</title></rect>
+<rect x="1015.4" y="1205" width="14.1" height="10" rx="2" fill="#b23a2a"><title>exciter, Flow: ×0.72</title></rect>
+<text x="24" y="1233" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">FILTERS</text>
+<text x="142" y="1252" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">biquad8</text>
+<rect x="238.6" y="1243" width="18.1" height="10" rx="2" fill="#b23a2a"><title>biquad8, onda: ×0.65</title></rect>
+<rect x="410.3" y="1243" width="39.7" height="10" rx="2" fill="#b23a2a"><title>biquad8, Cmajor: ×0.40</title></rect>
+<rect x="614.3" y="1243" width="28.8" height="10" rx="2" fill="#b23a2a"><title>biquad8, YDSP: ×0.51</title></rect>
+<rect x="827.1" y="1243" width="9.2" height="10" rx="2" fill="#b23a2a"><title>biquad8, C++: ×0.81</title></rect>
+<rect x="1020.0" y="1243" width="9.5" height="10" rx="2" fill="#b23a2a"><title>biquad8, Flow: ×0.80</title></rect>
+<text x="142" y="1268" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">peq10</text>
+<rect x="222.4" y="1259" width="34.4" height="10" rx="2" fill="#b23a2a"><title>peq10, onda: ×0.45</title></rect>
+<rect x="410.3" y="1259" width="39.6" height="10" rx="2" fill="#b23a2a"><title>peq10, Cmajor: ×0.40</title></rect>
+<rect x="600.2" y="1259" width="43.0" height="10" rx="2" fill="#b23a2a"><title>peq10, YDSP: ×0.37</title></rect>
+<rect x="795.5" y="1259" width="40.8" height="10" rx="2" fill="#b23a2a"><title>peq10, C++: ×0.39</title></rect>
+<rect x="994.8" y="1259" width="34.7" height="10" rx="2" fill="#b23a2a"><title>peq10, Flow: ×0.45</title></rect>
+<text x="142" y="1284" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">svf_mod</text>
+<rect x="256.7" y="1275" width="2.0" height="10" rx="2" fill="#8c959f"><title>svf_mod, onda: ×1.04</title></rect>
+<rect x="447.2" y="1275" width="2.7" height="10" rx="2" fill="#b23a2a"><title>svf_mod, Cmajor: ×0.94</title></rect>
+<rect x="640.3" y="1275" width="2.8" height="10" rx="2" fill="#b23a2a"><title>svf_mod, YDSP: ×0.94</title></rect>
+<rect x="836.3" y="1275" width="2.0" height="10" rx="2" fill="#8c959f"><title>svf_mod, C++: ×1.04</title></rect>
+<rect x="1029.5" y="1275" width="2.0" height="10" rx="2" fill="#8c959f"><title>svf_mod, Flow: ×1.04</title></rect>
+<text x="142" y="1300" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">fir32c</text>
+<rect x="198.4" y="1291" width="58.3" height="10" rx="2" fill="#b23a2a"><title>fir32c, onda: ×0.26</title></rect>
+<rect x="380.0" y="1291" width="69.9" height="10" rx="2" fill="#b23a2a"><title>fir32c, Cmajor: ×0.20</title></rect>
+<rect x="544.4" y="1291" width="98.7" height="10" rx="2" fill="#b23a2a"><title>fir32c, YDSP: ×0.09</title></rect>
+<text x="540.4" y="1287" font-size="9.5" text-anchor="start" fill="#59636e">×0.09</text>
+<rect x="808.6" y="1291" width="27.7" height="10" rx="2" fill="#b23a2a"><title>fir32c, C++: ×0.52</title></rect>
+<rect x="1001.9" y="1291" width="27.6" height="10" rx="2" fill="#b23a2a"><title>fir32c, Flow: ×0.52</title></rect>
+<text x="142" y="1316" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">crybaby</text>
+<rect x="243.3" y="1307" width="13.4" height="10" rx="2" fill="#b23a2a"><title>crybaby, onda: ×0.73</title></rect>
+<rect x="383.4" y="1307" width="66.5" height="10" rx="2" fill="#b23a2a"><title>crybaby, Cmajor: ×0.21</title></rect>
+<rect x="616.7" y="1307" width="26.4" height="10" rx="2" fill="#b23a2a"><title>crybaby, YDSP: ×0.54</title></rect>
+<rect x="810.6" y="1307" width="25.7" height="10" rx="2" fill="#b23a2a"><title>crybaby, C++: ×0.55</title></rect>
+<rect x="1003.8" y="1307" width="25.7" height="10" rx="2" fill="#b23a2a"><title>crybaby, Flow: ×0.55</title></rect>
+<text x="142" y="1332" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">moog_vcf</text>
+<rect x="256.7" y="1323" width="2.0" height="10" rx="2" fill="#8c959f"><title>moog_vcf, onda: ×1.00</title></rect>
+<rect x="427.5" y="1323" width="22.4" height="10" rx="2" fill="#b23a2a"><title>moog_vcf, Cmajor: ×0.59</title></rect>
+<rect x="634.2" y="1323" width="8.9" height="10" rx="2" fill="#b23a2a"><title>moog_vcf, YDSP: ×0.81</title></rect>
+<rect x="836.3" y="1323" width="2.0" height="10" rx="2" fill="#8c959f"><title>moog_vcf, C++: ×1.00</title></rect>
+<rect x="1029.5" y="1323" width="2.0" height="10" rx="2" fill="#8c959f"><title>moog_vcf, Flow: ×1.00</title></rect>
+<text x="142" y="1348" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">diode_ladder</text>
+<rect x="219.4" y="1339" width="37.3" height="10" rx="2" fill="#b23a2a"><title>diode_ladder, onda: ×0.42</title></rect>
+<rect x="410.3" y="1339" width="39.6" height="10" rx="2" fill="#b23a2a"><title>diode_ladder, Cmajor: ×0.40</title></rect>
+<rect x="613.1" y="1339" width="30.1" height="10" rx="2" fill="#b23a2a"><title>diode_ladder, YDSP: ×0.50</title></rect>
+<rect x="795.9" y="1339" width="40.4" height="10" rx="2" fill="#b23a2a"><title>diode_ladder, C++: ×0.39</title></rect>
+<rect x="994.6" y="1339" width="34.9" height="10" rx="2" fill="#b23a2a"><title>diode_ladder, Flow: ×0.44</title></rect>
+<text x="142" y="1364" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">filter_bank</text>
+<rect x="248.0" y="1355" width="8.7" height="10" rx="2" fill="#b23a2a"><title>filter_bank, onda: ×0.82</title></rect>
+<rect x="438.0" y="1355" width="11.9" height="10" rx="2" fill="#b23a2a"><title>filter_bank, Cmajor: ×0.76</title></rect>
+<rect x="616.9" y="1355" width="26.2" height="10" rx="2" fill="#b23a2a"><title>filter_bank, YDSP: ×0.54</title></rect>
+<rect x="827.9" y="1355" width="8.4" height="10" rx="2" fill="#b23a2a"><title>filter_bank, C++: ×0.82</title></rect>
+<rect x="1023.1" y="1355" width="6.4" height="10" rx="2" fill="#b23a2a"><title>filter_bank, Flow: ×0.86</title></rect>
+<text x="24" y="1383" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">MODULATION AND PITCH</text>
+<text x="142" y="1402" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">phaser</text>
+<rect x="255.0" y="1393" width="2.0" height="10" rx="2" fill="#8c959f"><title>phaser, onda: ×0.96</title></rect>
+<rect x="448.3" y="1393" width="2.0" height="10" rx="2" fill="#8c959f"><title>phaser, Cmajor: ×0.96</title></rect>
+<rect x="634.9" y="1393" width="8.2" height="10" rx="2" fill="#b23a2a"><title>phaser, YDSP: ×0.83</title></rect>
+<rect x="824.9" y="1393" width="11.5" height="10" rx="2" fill="#b23a2a"><title>phaser, C++: ×0.77</title></rect>
+<rect x="1017.1" y="1393" width="12.4" height="10" rx="2" fill="#b23a2a"><title>phaser, Flow: ×0.75</title></rect>
+<text x="142" y="1418" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">flanger</text>
+<rect x="246.1" y="1409" width="10.7" height="10" rx="2" fill="#b23a2a"><title>flanger, onda: ×0.78</title></rect>
+<rect x="419.1" y="1409" width="30.9" height="10" rx="2" fill="#b23a2a"><title>flanger, Cmajor: ×0.49</title></rect>
+<rect x="623.7" y="1409" width="19.4" height="10" rx="2" fill="#b23a2a"><title>flanger, YDSP: ×0.64</title></rect>
+<rect x="828.0" y="1409" width="8.4" height="10" rx="2" fill="#b23a2a"><title>flanger, C++: ×0.82</title></rect>
+<rect x="1029.2" y="1409" width="2.0" height="10" rx="2" fill="#8c959f"><title>flanger, Flow: ×0.99</title></rect>
+<text x="142" y="1434" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">pitch_shifter</text>
+<rect x="181.3" y="1425" width="75.4" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, onda: ×0.17</title></rect>
+<rect x="399.2" y="1425" width="50.7" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, Cmajor: ×0.31</title></rect>
+<rect x="566.5" y="1425" width="76.6" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, YDSP: ×0.17</title></rect>
+<rect x="764.2" y="1425" width="72.1" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, C++: ×0.19</title></rect>
+<rect x="956.4" y="1425" width="73.1" height="10" rx="2" fill="#b23a2a"><title>pitch_shifter, Flow: ×0.18</title></rect>
+<text x="142" y="1450" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">autopan</text>
+<rect x="217.2" y="1441" width="39.5" height="10" rx="2" fill="#b23a2a"><title>autopan, onda: ×0.40</title></rect>
+<rect x="422.1" y="1441" width="27.8" height="10" rx="2" fill="#b23a2a"><title>autopan, Cmajor: ×0.52</title></rect>
+<rect x="595.2" y="1441" width="47.9" height="10" rx="2" fill="#b23a2a"><title>autopan, YDSP: ×0.33</title></rect>
+<rect x="818.6" y="1441" width="17.7" height="10" rx="2" fill="#b23a2a"><title>autopan, C++: ×0.66</title></rect>
+<rect x="1012.9" y="1441" width="16.7" height="10" rx="2" fill="#b23a2a"><title>autopan, Flow: ×0.68</title></rect>
+<text x="24" y="1469" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">SPATIALIZATION AND MIXING</text>
+<text x="142" y="1488" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">hoa_decoder</text>
+<rect x="251.4" y="1479" width="5.4" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, onda: ×0.88</title></rect>
+<rect x="370.5" y="1479" width="79.4" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, Cmajor: ×0.16</title></rect>
+<rect x="590.0" y="1479" width="53.1" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, YDSP: ×0.29</title></rect>
+<rect x="831.3" y="1479" width="5.0" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, C++: ×0.89</title></rect>
+<rect x="1024.0" y="1479" width="5.5" height="10" rx="2" fill="#b23a2a"><title>hoa_decoder, Flow: ×0.88</title></rect>
+<text x="142" y="1504" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">mixer16</text>
+<rect x="256.7" y="1495" width="10.8" height="10" rx="2" fill="#0f7a6c"><title>mixer16, onda: ×1.29</title></rect>
+<rect x="391.8" y="1495" width="58.2" height="10" rx="2" fill="#b23a2a"><title>mixer16, Cmajor: ×0.26</title></rect>
+<rect x="621.8" y="1495" width="21.3" height="10" rx="2" fill="#b23a2a"><title>mixer16, YDSP: ×0.61</title></rect>
+<rect x="836.3" y="1495" width="21.5" height="10" rx="2" fill="#0f7a6c"><title>mixer16, C++: ×1.65</title></rect>
+<rect x="1029.5" y="1495" width="21.2" height="10" rx="2" fill="#0f7a6c"><title>mixer16, Flow: ×1.64</title></rect>
+<text x="142" y="1520" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">hoa_octo</text>
+<rect x="158.0" y="1511" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, onda: ×0.03</title></rect>
+<text x="154.0" y="1507" font-size="9.5" text-anchor="start" fill="#59636e">×0.03</text>
+<rect x="351.2" y="1511" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, Cmajor: ×0.04</title></rect>
+<text x="347.2" y="1507" font-size="9.5" text-anchor="start" fill="#59636e">×0.04</text>
+<rect x="544.4" y="1511" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, YDSP: ×0.02</title></rect>
+<text x="540.4" y="1507" font-size="9.5" text-anchor="start" fill="#59636e">×0.02</text>
+<rect x="737.6" y="1511" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, C++: ×0.04</title></rect>
+<text x="733.6" y="1507" font-size="9.5" text-anchor="start" fill="#59636e">×0.04</text>
+<rect x="930.8" y="1511" width="98.7" height="10" rx="2" fill="#b23a2a"><title>hoa_octo, Flow: ×0.04</title></rect>
+<text x="926.8" y="1507" font-size="9.5" text-anchor="start" fill="#59636e">×0.04</text>
+<text x="24" y="1539" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">DELAYS AND REVERBS</text>
+<text x="142" y="1558" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">freeverb</text>
+<rect x="220.0" y="1549" width="36.7" height="10" rx="2" fill="#b23a2a"><title>freeverb, onda: ×0.43</title></rect>
+<rect x="403.4" y="1549" width="46.5" height="10" rx="2" fill="#b23a2a"><title>freeverb, Cmajor: ×0.34</title></rect>
+<rect x="635.0" y="1549" width="8.1" height="10" rx="2" fill="#b23a2a"><title>freeverb, YDSP: ×0.83</title></rect>
+<rect x="806.6" y="1549" width="29.7" height="10" rx="2" fill="#b23a2a"><title>freeverb, C++: ×0.50</title></rect>
+<rect x="999.7" y="1549" width="29.8" height="10" rx="2" fill="#b23a2a"><title>freeverb, Flow: ×0.50</title></rect>
+<text x="142" y="1574" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">fdn8</text>
+<rect x="221.0" y="1565" width="35.7" height="10" rx="2" fill="#b23a2a"><title>fdn8, onda: ×0.43</title></rect>
+<rect x="399.2" y="1565" width="50.7" height="10" rx="2" fill="#b23a2a"><title>fdn8, Cmajor: ×0.31</title></rect>
+<rect x="607.4" y="1565" width="35.7" height="10" rx="2" fill="#b23a2a"><title>fdn8, YDSP: ×0.44</title></rect>
+<rect x="812.4" y="1565" width="23.9" height="10" rx="2" fill="#b23a2a"><title>fdn8, C++: ×0.57</title></rect>
+<rect x="1005.6" y="1565" width="23.9" height="10" rx="2" fill="#b23a2a"><title>fdn8, Flow: ×0.57</title></rect>
+<text x="142" y="1590" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">diffuser32</text>
+<rect x="219.7" y="1581" width="37.0" height="10" rx="2" fill="#b23a2a"><title>diffuser32, onda: ×0.42</title></rect>
+<rect x="414.7" y="1581" width="35.3" height="10" rx="2" fill="#b23a2a"><title>diffuser32, Cmajor: ×0.44</title></rect>
+<rect x="619.3" y="1581" width="23.8" height="10" rx="2" fill="#b23a2a"><title>diffuser32, YDSP: ×0.57</title></rect>
+<rect x="809.7" y="1581" width="26.6" height="10" rx="2" fill="#b23a2a"><title>diffuser32, C++: ×0.54</title></rect>
+<rect x="1003.5" y="1581" width="26.0" height="10" rx="2" fill="#b23a2a"><title>diffuser32, Flow: ×0.55</title></rect>
+<text x="142" y="1606" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">zita_rev</text>
+<rect x="232.9" y="1597" width="23.8" height="10" rx="2" fill="#b23a2a"><title>zita_rev, onda: ×0.57</title></rect>
+<rect x="415.1" y="1597" width="34.8" height="10" rx="2" fill="#b23a2a"><title>zita_rev, Cmajor: ×0.44</title></rect>
+<rect x="607.5" y="1597" width="35.6" height="10" rx="2" fill="#b23a2a"><title>zita_rev, YDSP: ×0.44</title></rect>
+<rect x="824.6" y="1597" width="11.7" height="10" rx="2" fill="#b23a2a"><title>zita_rev, C++: ×0.76</title></rect>
+<rect x="1014.3" y="1597" width="15.2" height="10" rx="2" fill="#b23a2a"><title>zita_rev, Flow: ×0.70</title></rect>
+<text x="142" y="1622" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">dattorro</text>
+<rect x="203.2" y="1613" width="53.5" height="10" rx="2" fill="#b23a2a"><title>dattorro, onda: ×0.29</title></rect>
+<rect x="391.3" y="1613" width="58.6" height="10" rx="2" fill="#b23a2a"><title>dattorro, Cmajor: ×0.25</title></rect>
+<rect x="588.7" y="1613" width="54.4" height="10" rx="2" fill="#b23a2a"><title>dattorro, YDSP: ×0.28</title></rect>
+<rect x="809.0" y="1613" width="27.3" height="10" rx="2" fill="#b23a2a"><title>dattorro, C++: ×0.53</title></rect>
+<rect x="1002.4" y="1613" width="27.1" height="10" rx="2" fill="#b23a2a"><title>dattorro, Flow: ×0.53</title></rect>
+<text x="142" y="1638" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">greyhole</text>
+<rect x="243.8" y="1629" width="12.9" height="10" rx="2" fill="#b23a2a"><title>greyhole, onda: ×0.74</title></rect>
+<rect x="433.4" y="1629" width="16.5" height="10" rx="2" fill="#b23a2a"><title>greyhole, Cmajor: ×0.68</title></rect>
+<rect x="602.1" y="1629" width="41.1" height="10" rx="2" fill="#b23a2a"><title>greyhole, YDSP: ×0.38</title></rect>
+<rect x="823.2" y="1629" width="13.1" height="10" rx="2" fill="#b23a2a"><title>greyhole, C++: ×0.74</title></rect>
+<rect x="1015.0" y="1629" width="14.5" height="10" rx="2" fill="#b23a2a"><title>greyhole, Flow: ×0.71</title></rect>
+<text x="142" y="1654" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">tapiir</text>
+<rect x="204.1" y="1645" width="52.6" height="10" rx="2" fill="#b23a2a"><title>tapiir, onda: ×0.29</title></rect>
+<rect x="416.0" y="1645" width="33.9" height="10" rx="2" fill="#b23a2a"><title>tapiir, Cmajor: ×0.45</title></rect>
+<rect x="582.2" y="1645" width="61.0" height="10" rx="2" fill="#b23a2a"><title>tapiir, YDSP: ×0.24</title></rect>
+<rect x="793.8" y="1645" width="42.6" height="10" rx="2" fill="#b23a2a"><title>tapiir, C++: ×0.37</title></rect>
+<rect x="986.6" y="1645" width="42.9" height="10" rx="2" fill="#b23a2a"><title>tapiir, Flow: ×0.37</title></rect>
+<text x="24" y="1673" font-size="10" font-weight="600" letter-spacing="0.6" fill="#59636e">PHYSICAL MODELS</text>
+<text x="142" y="1692" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">clarinet</text>
+<rect x="219.4" y="1683" width="37.3" height="10" rx="2" fill="#b23a2a"><title>clarinet, onda: ×0.42</title></rect>
+<rect x="435.3" y="1683" width="14.6" height="10" rx="2" fill="#b23a2a"><title>clarinet, Cmajor: ×0.71</title></rect>
+<rect x="612.7" y="1683" width="30.5" height="10" rx="2" fill="#b23a2a"><title>clarinet, YDSP: ×0.49</title></rect>
+<rect x="826.7" y="1683" width="9.6" height="10" rx="2" fill="#b23a2a"><title>clarinet, C++: ×0.80</title></rect>
+<rect x="1019.2" y="1683" width="10.3" height="10" rx="2" fill="#b23a2a"><title>clarinet, Flow: ×0.79</title></rect>
+<text x="142" y="1708" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">violin</text>
+<rect x="227.8" y="1699" width="28.9" height="10" rx="2" fill="#b23a2a"><title>violin, onda: ×0.51</title></rect>
+<rect x="448.4" y="1699" width="2.0" height="10" rx="2" fill="#8c959f"><title>violin, Cmajor: ×0.97</title></rect>
+<rect x="614.1" y="1699" width="29.0" height="10" rx="2" fill="#b23a2a"><title>violin, YDSP: ×0.51</title></rect>
+<rect x="836.3" y="1699" width="5.3" height="10" rx="2" fill="#0f7a6c"><title>violin, C++: ×1.13</title></rect>
+<rect x="1029.5" y="1699" width="5.0" height="10" rx="2" fill="#0f7a6c"><title>violin, Flow: ×1.12</title></rect>
+<text x="142" y="1724" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">frenchbell</text>
+<rect x="235.7" y="1715" width="21.1" height="10" rx="2" fill="#b23a2a"><title>frenchbell, onda: ×0.61</title></rect>
+<rect x="444.4" y="1715" width="5.5" height="10" rx="2" fill="#b23a2a"><title>frenchbell, Cmajor: ×0.88</title></rect>
+<rect x="637.0" y="1715" width="6.1" height="10" rx="2" fill="#b23a2a"><title>frenchbell, YDSP: ×0.87</title></rect>
+<rect x="821.8" y="1715" width="14.5" height="10" rx="2" fill="#b23a2a"><title>frenchbell, C++: ×0.71</title></rect>
+<rect x="1015.4" y="1715" width="14.2" height="10" rx="2" fill="#b23a2a"><title>frenchbell, Flow: ×0.72</title></rect>
+<text x="142" y="1740" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">karplus</text>
+<rect x="256.7" y="1731" width="2.0" height="10" rx="2" fill="#8c959f"><title>karplus, onda: ×1.03</title></rect>
+<rect x="428.6" y="1731" width="21.3" height="10" rx="2" fill="#b23a2a"><title>karplus, Cmajor: ×0.61</title></rect>
+<rect x="609.2" y="1731" width="33.9" height="10" rx="2" fill="#b23a2a"><title>karplus, YDSP: ×0.45</title></rect>
+<rect x="836.3" y="1731" width="6.3" height="10" rx="2" fill="#0f7a6c"><title>karplus, C++: ×1.16</title></rect>
+<rect x="1029.5" y="1731" width="6.3" height="10" rx="2" fill="#0f7a6c"><title>karplus, Flow: ×1.16</title></rect>
+<text x="142" y="1756" font-size="12" font-weight="400" text-anchor="end" fill="#1f2328">flute</text>
+<rect x="186.4" y="1747" width="70.3" height="10" rx="2" fill="#b23a2a"><title>flute, onda: ×0.19</title></rect>
+<rect x="380.2" y="1747" width="69.8" height="10" rx="2" fill="#b23a2a"><title>flute, Cmajor: ×0.20</title></rect>
+<rect x="550.5" y="1747" width="92.6" height="10" rx="2" fill="#b23a2a"><title>flute, YDSP: ×0.12</title></rect>
+<rect x="767.0" y="1747" width="69.3" height="10" rx="2" fill="#b23a2a"><title>flute, C++: ×0.20</title></rect>
+<rect x="962.3" y="1747" width="67.2" height="10" rx="2" fill="#b23a2a"><title>flute, Flow: ×0.21</title></rect>
+<rect x="20" y="1760" width="1060" height="16" rx="3" fill="#f6f8fa"/>
+<text x="142" y="1772" font-size="12" font-weight="600" text-anchor="end" fill="#1f2328">geometric mean</text>
+<rect x="232.7" y="1763" width="24.0" height="10" rx="2" fill="#b23a2a"><title>geometric mean, onda: ×0.57</title></rect>
+<rect x="414.3" y="1763" width="35.6" height="10" rx="2" fill="#b23a2a"><title>geometric mean, Cmajor: ×0.44</title></rect>
+<rect x="607.8" y="1763" width="35.3" height="10" rx="2" fill="#b23a2a"><title>geometric mean, YDSP: ×0.44</title></rect>
+<rect x="815.4" y="1763" width="20.9" height="10" rx="2" fill="#b23a2a"><title>geometric mean, C++: ×0.61</title></rect>
+<rect x="1009.1" y="1763" width="20.4" height="10" rx="2" fill="#b23a2a"><title>geometric mean, Flow: ×0.62</title></rect>
+<text x="24" y="1818" font-size="11.5" fill="#59636e">Cmajor: the faster of its generated C++ and its LLVM JIT. YDSP: YUP's JIT. C++: hand-written port, clang. Flow: flowc to C, clang. Apple M5,</text>
+<text x="24" y="1834" font-size="11.5" fill="#59636e">f32, 48 kHz, 256-frame blocks; means over 38 programs. Bars past ×⅛ or ×4 are cut at the axis, with their value above them.</text>
 </svg>
