@@ -130,7 +130,8 @@ def build(args, name, fixed_libs):
             raise
         compile_cpp(engine,
             "#include <faust/dsp/dsp.h>\n#include <faust/gui/UI.h>\n#include <faust/gui/meta.h>\n"
-            f'#include "{header}"\ndsp* make_{symbol}() {{ return new {symbol}(); }}\n', flags,
+            f'#include <new>\n#include "{header}"\nvoid* bench_place(size_t size);\n'
+            f'dsp* make_{symbol}() {{ return new (bench_place(sizeof({symbol}))) {symbol}(); }}\n', flags,
         )
 
     strict_flags = ["-ffp-contract=off"]

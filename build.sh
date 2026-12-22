@@ -151,8 +151,10 @@ for mode in scal vec; do
 #include <faust/gui/meta.h>
 #include <cmath>
 #include <algorithm>
+#include <new>
 #include "$cls.h"
-dsp* make_faust_${mode}_${v}() { return new $cls(); }
+void* bench_place(size_t size);  // harness.cpp: the same address modulo 16 KB in every run
+dsp* make_faust_${mode}_${v}() { return new (bench_place(sizeof($cls))) $cls(); }
 EOF
     fl="-O3 ${STRICT_EXTRA:-}"; [ $v = fast ] && fl="-O3 -ffast-math"
     $CXX $fl -c $cls.cpp -o $cls.o
@@ -174,7 +176,7 @@ echo "$BEST" > best_options.txt
 gen_cert() {  # $1 = class, $2 = make function, $3 = c++ flags, rest = faust options ($FC = faust wrapper)
   local cls=$1 mk=$2 fl=$3; shift 3
   if "${FC:-$FAUST_CERT}" "$DSP/$N.dsp" "$@" -cn $cls -o $cls.h 2> $cls.err; then
-    printf '#include <faust/dsp/dsp.h>\n#include <faust/gui/UI.h>\n#include <faust/gui/meta.h>\n#include <cmath>\n#include <algorithm>\n#include "%s.h"\ndsp* %s() { return new %s(); }\n' $cls $mk $cls > $cls.cpp
+    printf '#include <faust/dsp/dsp.h>\n#include <faust/gui/UI.h>\n#include <faust/gui/meta.h>\n#include <cmath>\n#include <algorithm>\n#include <new>\n#include "%s.h"\nvoid* bench_place(size_t size);\ndsp* %s() { return new (bench_place(sizeof(%s))) %s(); }\n' $cls $mk $cls $cls > $cls.cpp
   else  # this faust rejects the program: the engine is left out of the run
     echo "build.sh: $cls: $(head -1 $cls.err | cut -c1-120)" >&2
     printf '#include <faust/dsp/dsp.h>\ndsp* %s() { return nullptr; }\n' $mk > $cls.cpp
