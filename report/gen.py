@@ -278,9 +278,9 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
                 cells += rat(g(sp)) if sp else '<td>—</td>'
                 LSUM[lang, keys is kf, sc] = (g(sp), sum(x >= 1.05 for x in sp), len(sp)) if sp else None
         ps = [n for n in mv if has(n, ks)]
-        # how far the strict engines of the language stay from the witness while the controls move
-        dev = max((M[sc][n][k]['wrel'] for sc in ('steps', 'moving') for n in ps for k in ks
-                   if k in M[sc][n] and M[sc][n][k]['wrel'] is not None), default=None)
+        # how far the strict engines of the language stay from cpp-scal (Faust 2.95.3, moved the same way) while the
+        # controls move; not from the witness, which is cert-7 and differs from every port by cert-7's own rewrites
+        dev = max((M[sc][n][k]['rel'] for sc in ('steps', 'moving') for n in ps for k in ks if k in M[sc][n]), default=None)
         mvs = g([lt('moving', n, kf) / lt('static', n, kf) for n in mv if has(n, kf)]) if any(has(n, kf) for n in mv) else None
         lrows.append(f'<tr><th scope="row" class="g-{cl}">{lang}</th>{cells}<td>{len(ps)}</td>'
                      + (f'<td>×{mvs:.2f}</td>' if mvs else '<td>—</td>') + (f'<td>{dev:.1e}</td>' if dev is not None else '<td>—</td>') + '</tr>')
@@ -313,14 +313,14 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
     <table>
       <thead>
         <tr class="groups"><th></th><th colspan="3">strict, against the best Faust IEEE</th><th colspan="3">fast-math, against the best Faust fast-math</th><th colspan="3"></th></tr>
-        <tr><th scope="col" style="text-align:left">Language</th><th scope="col">static</th><th scope="col">steps</th><th scope="col">moving</th><th scope="col">static</th><th scope="col">steps</th><th scope="col">moving</th><th scope="col">programs</th><th scope="col">fast-math moving / static</th><th scope="col">strict / witness, rel. RMS</th></tr>
+        <tr><th scope="col" style="text-align:left">Language</th><th scope="col">static</th><th scope="col">steps</th><th scope="col">moving</th><th scope="col">static</th><th scope="col">steps</th><th scope="col">moving</th><th scope="col">programs</th><th scope="col">fast-math moving / static</th><th scope="col">strict / cpp-scal, rel. RMS</th></tr>
       </thead>
       <tbody>
 {chr(10).join(lrows)}
       </tbody>
     </table>
   </div>
-  <p class="note">Geometric mean over the programs with controls that the language ports; best engine of the language in each mode (Cmajor: its generated C++ or its JIT). Best Faust IEEE: <code>-lang cpp</code> scalar and vector, ocpp and ocpp at a fixed rate, built at <code>-ffp-contract=off</code>. Fast-math moving / static: the time of the language's best fast-math engine when the controls never settle, against fixed controls (×{fx(bfs)} for the best Faust build). Last column: the larger relative RMS difference between the language's strict engines and the witness under steps and moving, which shows that its port follows the controls.</p>
+  <p class="note">Geometric mean over the programs with controls that the language ports; best engine of the language in each mode (Cmajor: its generated C++ or its JIT). Best Faust IEEE: <code>-lang cpp</code> scalar and vector, ocpp and ocpp at a fixed rate, built at <code>-ffp-contract=off</code>. Fast-math moving / static: the time of the language's best fast-math engine when the controls never settle, against fixed controls (×{fx(bfs)} for the best Faust build). Last column: the larger relative RMS difference between the language's strict engines and Faust 2.95.3 <code>-lang cpp</code>, moved the same way, under steps and moving: it shows that the port follows the controls. The witness, which is cert-7, would add cert-7's own departures from the order of the operations (7e-3 on virtual_analog), the same for every port.</p>
 </section>'''
     MLINE = (f"; motion on {len(mv)} programs: ocpp-nost/ocpp static {fx(gm(reg['static']))} steps {fx(gm(reg['steps']))} "
              f"moving {fx(gm(reg['moving']))} (worst {worst} {fx(reg['moving'][worst])}), best Faust moving/static {fx(bms)}, "
