@@ -283,7 +283,8 @@ language. These measurements, taken while porting, decided the form of the ports
   compilers pinned in `toolchains/faust-2.98.3.env` rather than with the installed ones, which move
   with other work. To measure them again (Cmajor is checked, not built: `CMAJ` and `CMAJ_DYLIB` name
   a build of 1.0.3209):
-  `tools/toolchain.sh faust-2.98.3; SESSION=again RUNS=faust-2.98.3 MOTION=1 ./run_all.sh`.
+  `tools/toolchain.sh faust-2.98.3; SESSION=again RUNS=faust-2.98.3@2026-12 MOTION=1 ./run_all.sh`.
+  The tag `results/2026-12-23` marks this published point.
   The previous results (Faust 2.95.3 and certification-7) are in the commit b82a5c4, and the same
   toolchain measured the same night as 2.98.3 in `results/sessions/faust-2.98.3/results-2026-12/`.
 
@@ -378,7 +379,8 @@ SESSION=compilers-2026-12 RUNS="2026-11@2026-11 2026-12@2026-11" ./run_all.sh
 
 A run is `TOOLCHAIN@SOURCES`: `toolchains/NAME.env` pins every compiler (Faust revisions, the
 LLVM of libfaust, faustlibraries, Onda, YUP, Cmajor, the election), `sources/NAME.env` the git
-revision of the ports of each language (on `main` or under a `sources/NAME` tag). A session
+revision of the ports of each language (on `main` or under a `sources/NAME` tag). The manifest of
+a run also records the bench and the machine. A session
 measures its runs program by program, writes `results/sessions/SESSION/` and compares the first
 and the last run in `report/versions/SESSION/` with charts of the ratio per program
 (`report/compare.py` for any other pair). Compare runs that differ on one axis only: the same

@@ -68,6 +68,11 @@ def ports_id(f, lang):
 
 def axis(lang):
     """What a ratio of this language measures, from the two manifests."""
+    # the bench and the machine, when both manifests record them (since December 2026)
+    around = [k for k, same in (('bench', lambda v: v.split('files ')[-1].split(',')[0]), ('machine', str))
+              if k in FA and k in FB and same(FA[k]) != same(FB[k])]
+    if around:
+        return 'mixed', ' and '.join(around) + ' changed between the runs: not separable'
     tools = [k for k in TOOLS[lang] if FA.get(k) != FB.get(k)]
     ports = ports_id(FA, lang) != ports_id(FB, lang)
     if tools and ports:

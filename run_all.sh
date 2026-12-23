@@ -12,7 +12,7 @@
 # (built by tools/toolchain.sh) on the ports of sources/SOURCES.env (assembled by tools/sources.sh;
 # without @SOURCES, dsp/ as it is). For each program the runs follow one another, so that they share
 # the state of the machine. A measurement session SESSION=NAME (default: the date) writes
-# results/sessions/NAME/RUN/ with a manifest of both; report/compare.py then compares the first and
+# results/sessions/NAME/RUN/ with a manifest of both, of the bench and of the machine; report/compare.py then compares the first and
 # the last run into report/versions/NAME/. Compare only runs of one session.
 #   compiler effect: SESSION=compilers-2026-12 RUNS="2026-11@2026-11 2026-12@2026-11"   (same ports)
 #   port effect:     SESSION=onda-pr2 RUNS="2026-12@2026-11 2026-12@onda-pr2"           (same compilers)
@@ -25,6 +25,19 @@ ROUNDS=${ROUNDS:-21}
 RUNS=${RUNS:-${TOOLCHAINS:-}}
 tc_of() { printf '%s' "${1%%@*}"; }
 src_of() { case $1 in *@*) printf '%s' "${1#*@}";; esac; }
+# the bench itself (harness, build, tools), which changes the times as a compiler does: its commit, and one hash
+# of the files as they are, so that two commits with the same bench compare equal
+bench_line() {
+  local p="harness.cpp build.sh run_all.sh tools"
+  # shellcheck disable=SC2086
+  printf 'bench       %s  files %s%s\n' "$(git rev-parse --short=9 HEAD)" \
+    "$(git ls-files -- $p ':!tools/linux' | while read -r f; do shasum "$f"; done | shasum | cut -c1-12)" \
+    "$(git diff --quiet HEAD -- $p ':!tools/linux' || echo ', modified')"
+}
+machine_line() {
+  printf 'machine     %s, %s, macOS %s (%s)\n' "$(sysctl -n machdep.cpu.brand_string)" "$(sysctl -n hw.model)" \
+    "$(sw_vers -productVersion)" "$(sw_vers -buildVersion)"
+}
 if [ -n "$RUNS" ]; then
   SESSION=${SESSION:-$(date +%Y-%m-%d)}
   RD=${RESULTS_DIR:-results/sessions/$SESSION}
@@ -39,6 +52,7 @@ if [ -n "$RUNS" ]; then
       printf 'sources     dsp/ of the working tree at %s%s\n' "$(git rev-parse --short=9 HEAD)" \
         "$(git diff --quiet HEAD -- dsp || echo ', modified')" >> "$RD/$r/manifest.txt"
     fi
+    { bench_line; machine_line; } >> "$RD/$r/manifest.txt"
   done
 else
   RD=${RESULTS_DIR:-results}   # another directory (e.g. a run with another faust build, CERT_BIN=...) skips the report

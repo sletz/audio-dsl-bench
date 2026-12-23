@@ -45,7 +45,8 @@ programs on x86-64 Linux.
   election). `sources/NAME.env` pins, per language, the git revision of the ports; each one is
   on `main` or under a `sources/NAME` tag, and `tools/sources.sh NAME` assembles it in
   `build/sources/NAME/dsp/`. A manifest is never edited once results measured with it are
-  committed: a new set of versions is a new file. Each measured session gets
+  committed: a new set of versions is a new file. Publishing new main results adds an annotated tag
+  `results/DATE` on their commit and a line in `docs/versions/README.md`. Each measured session gets
   `docs/versions/SESSION.md` (index in `docs/versions/README.md`), which explains the measured
   changes by the changes of each compiler (commits, defaults, options) or of the ports.
 

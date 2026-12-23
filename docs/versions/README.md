@@ -34,6 +34,36 @@ Two runs are compared along one axis at a time:
 measure: `compiler`, `ports`, `control` (nothing changed: the measurement noise) or `mixed`
 (compiler and ports changed together: the report says nothing about either).
 
+## What a manifest records
+
+Each run keeps a `manifest.txt`: the resolved revision and version of every compiler, the ports, and
+since 23 December 2026 two more lines. `bench` gives the commit of the bench and one hash of its
+files (`harness.cpp`, `build.sh`, `run_all.sh`, `tools/`), marked `modified` when they are not those of
+the commit; `machine` gives the chip, the model and the version of macOS. The bench counts as much
+as a compiler: the times of the Cmajor JIT changed by a factor of 2 or more on some programs when the harness
+began to ask for its parameter endpoints. `report/compare.py` calls `mixed` a pair of runs whose bench
+or machine differ.
+
+## Published points
+
+An annotated tag `results/DATE` marks each commit whose main results are published: it holds together
+the results, the report, the ports, the bench and the manifests of the compilers.
+
+| tag | commit | compilers | ports | session |
+| --- | --- | --- | --- | --- |
+| `results/2026-12-23` | `dd8461c` | `toolchains/faust-2.98.3.env` | `sources/2026-12.env` | `faust-2.98.3` |
+
+```bash
+git show results/2026-12-23                 # what was measured, and with what
+# the same measurement again, with the bench and the ports of that commit
+git worktree add ../bench-dec23 results/2026-12-23 && cd ../bench-dec23
+tools/toolchain.sh faust-2.98.3
+SESSION=again RUNS=faust-2.98.3 MOTION=1 ./run_all.sh
+```
+
+`sources/2026-12.env` was added just after that commit, to name its ports: `RUNS="faust-2.98.3@2026-12
+NEW@2026-12"` compares later compilers on them.
+
 ## Sessions
 
 A **session** is one call of `run_all.sh` that measures several runs, alternating them
