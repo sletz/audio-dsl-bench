@@ -1,14 +1,14 @@
 #!/bin/bash
-# Builds tools/faust-cert7: the faust compiler of the master-dev-certification-7 branch (or of
-# another branch into another name: BRANCH=master-dev-certification-4 OUT=faust-cert4),
+# Builds tools/faust-ref: the faust compiler of the results, master-dev 2.98.3 (or another revision
+# into another name: BRANCH=7db73ba19 OUT=faust-cert7, then CERT_BIN=faust-cert7 for the ocpp engines),
 # exported with git archive (the faust checkout's working tree is not touched) and built
 # with the Makefile of build/ (configuring cmake by hand gave a binary that crashed).
-#   FAUST_REPO=/Users/letz/faust BRANCH=origin/master-dev-certification-7 tools/build-faust-cert.sh
+#   FAUST_REPO=/Users/letz/faust BRANCH=e0f4770bd tools/build-faust-cert.sh
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 FAUST_REPO=${FAUST_REPO:-/Users/letz/faust}
-BRANCH=${BRANCH:-origin/master-dev-certification-7}
-OUT=${OUT:-faust-cert7}
+BRANCH=${BRANCH:-e0f4770bd}
+OUT=${OUT:-faust-ref}
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 git -C "$FAUST_REPO" archive "$BRANCH" | tar -x -C "$WORK"

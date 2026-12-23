@@ -39,10 +39,10 @@ ONDA_INCLUDE=$(cd "$ONDA_INCLUDE" && pwd)
 # ones of a toolchain (toolchains/NAME/faustlibraries, sr48, lib/libfaustwithllvm.a, include)
 FAUSTLIB="${FAUSTLIB:-/Users/letz/Developpements/faustlibraries}"
 SR48DIR="${SR48DIR:-$HERE/sr48}"
-# faust of the reference engines (cpp-*), master-dev 2.95.3 built by tools/build-faust-cert.sh; the LLVM
-# engines come from /usr/local/lib/libfaustwithllvm.a
+# faust of the C++ engines, 2.98.3 built by tools/build-faust-cert.sh; CERT_BIN names another binary of tools/
+# for the ocpp engines. The LLVM engines come from /usr/local/lib/libfaustwithllvm.a
 FAUST_REF="${FAUST_REF:-$HERE/tools/faust-ref}"
-FAUST_CERT_BIN="$HERE/tools/${CERT_BIN:-faust-cert7}"
+FAUST_CERT_BIN="$HERE/tools/${CERT_BIN:-faust-ref}"
 LIBFAUST="${LIBFAUST:-/usr/local/lib/libfaustwithllvm.a}"
 FAUST_INC="${FAUST_INC:-}"
 YUP_ROOT="${YUP_ROOT:-/Users/letz/Developpements/yup}"
@@ -53,7 +53,7 @@ AUTOTOOL_DIR="${AUTOTOOL_DIR:-$HERE/results/autotool}"
 BUILD="$HERE/build"
 # generated prerequisites (not versioned)
 [ -x "$FAUST_CERT_BIN" ] || { echo "build.sh: $FAUST_CERT_BIN missing, run tools/build-faust-cert.sh" >&2; exit 1; }
-[ -x "$FAUST_REF" ] || { echo "build.sh: $FAUST_REF missing, run BRANCH=0b21bae83 OUT=faust-ref tools/build-faust-cert.sh" >&2; exit 1; }
+[ -x "$FAUST_REF" ] || { echo "build.sh: $FAUST_REF missing, run tools/build-faust-cert.sh" >&2; exit 1; }
 [ "$SR48DIR" != "$HERE/sr48" ] || [ -f "$HERE/sr48/platform.lib" ] || "$HERE/tools/make-sr48.sh"
 fi
 # SOURCES=NAME takes the ports from build/sources/NAME/dsp/, assembled by tools/sources.sh NAME from
@@ -170,7 +170,7 @@ cls=Faust_vecacc_fast
 sed -e 's/Faust_vec_fast/Faust_vecacc_fast/g' -e 's/make_faust_vec_fast/make_faust_vecacc_fast/' Faust_vec_fast.cpp > $cls.cpp
 $CXX -O3 -ffast-math -fveclib=Accelerate -c $cls.cpp -o $cls.o
 
-# faust of the master-dev-certification-7 branch: -lang ocpp, and the options elected by fcautotool
+# faust -lang ocpp, and the options elected by fcautotool
 FAUST_CERT="$HERE/tools/faust-cert.sh"
 BEST=""
 [ -f "$AUTOTOOL_DIR/$N.txt" ] && BEST=$(sed -n 's/^fcautotool: winner .* -- \(.*\)  \[.*$/\1/p' "$AUTOTOOL_DIR/$N.txt" | head -1)

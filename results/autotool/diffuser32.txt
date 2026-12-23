@@ -1,18 +1,18 @@
 fcautotool: faust = /Users/letz/Developpements/audio-dsl-bench/tools/faust-cert.sh
-fcautotool: c++ = /usr/bin/clang++ (Apple clang version 21.0.0 (clang-2100.4.1.1)) -O3 -ffast-math -fbracket-depth=1024 -mcpu=native
+fcautotool: c++ = /usr/bin/clang++ (Apple clang version 21.0.0 (clang-2100.5.3.3)) -O3 -ffast-math -fbracket-depth=1024 -mcpu=native
 fcautotool: timed in single precision  (--double to elect for a double build)
 fcautotool: jury = 19/28 candidates supported: ['al', 'cs2', 'cs2b', 'df', 'fu', 'gq', 'gqlz', 'gqsn', 'h2', 'h32', 'lb', 'ls', 'lz', 'lzh', 'rp', 'sn', 't1fu', 't4', 't4fu']
 fcautotool: shortlist by signature: 8/19 of the supported jury (--full races them all): ['df', 'lb', 'fu', 'al', 't4fu', 'h2', 'rp', 'cs2b']
-  fu        10.6600 ns  (-lang ocpp -ls-fuse -ls-sched model)
-  t4fu      10.6760 ns  (-lang ocpp -temp 4 -ls-fuse -ls-sched model)
-  rp        17.8930 ns  (-lang ocpp -rp)
-  df        18.1560 ns  (-lang ocpp)
-  cs2b      19.5730 ns  (-lang ocpp -ss 12 -ls-R 32 -ls-U 8)
-  h2        20.1510 ns  (-lang ocpp -ss 9 -ls-R 2 -ls-U 4)
-  al        22.1620 ns  (-lang ocpp -ss 8)
-  cppvec    22.5150 ns  (-lang cpp -vec)
-  cppmcd0   24.2620 ns  (-lang cpp -mcd 0)
-  cpp       27.9370 ns  (-lang cpp)
-  lb        44.0770 ns  (-lang ocpp -lsum)
+  fu        11.4840 ns  (-lang ocpp -ls-fuse -ls-sched model)
+  t4fu      11.5230 ns  (-lang ocpp -temp 4 -ls-fuse -ls-sched model)
+  rp        19.1730 ns  (-lang ocpp -rp)
+  df        19.5740 ns  (-lang ocpp)
+  cs2b      20.8870 ns  (-lang ocpp -ss 12 -ls-R 32 -ls-U 8)
+  h2        21.6850 ns  (-lang ocpp -ss 9 -ls-R 2 -ls-U 4)
+  cppvec    23.0860 ns  (-lang cpp -vec)
+  al        23.8500 ns  (-lang ocpp -ss 8)
+  cppmcd0   25.2770 ns  (-lang cpp -mcd 0)
+  cpp       29.8450 ns  (-lang cpp)
+  lb        47.4250 ns  (-lang ocpp -lsum)
   -- 11 timed of 11 raced (0 build failures, 0 without a timing)
-fcautotool: winner fu (10.6600 ns/frame, single precision) -- -lang ocpp -ls-fuse -ls-sched model  [26.6 s]
+fcautotool: winner fu (11.4840 ns/frame, single precision) -- -lang ocpp -ls-fuse -ls-sched model  [27.2 s]

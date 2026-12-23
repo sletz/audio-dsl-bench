@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """tools/loop_bound.py BENCH [PROGRAM...] : machine bound of the sample loop of every compiled engine.
+TOOLCHAIN=NAME reads the objects built with a pinned toolchain (build/tc-NAME/) instead of build/.
 
 For each program and each ahead-of-time engine (the objects left in build/NAME by build.sh: the JIT engines
 have no object to read), the audio functions are disassembled and their sample loop is isolated. A loop is
@@ -22,6 +23,7 @@ Writes results/bound.json (read by report/gen.py)."""
 import json, math, os, re, subprocess, sys, tempfile
 
 B = sys.argv[1]
+BUILD = os.path.join(B, 'build', *(['tc-' + os.environ['TOOLCHAIN']] if os.environ.get('TOOLCHAIN') else []))
 OBJDUMP = os.environ.get('OBJDUMP', '/opt/local/libexec/llvm-21/bin/llvm-objdump')
 
 # object file in build/NAME -> engine key of results/results.json (strict objects are the -ffp-contract=off pass)
@@ -361,7 +363,7 @@ def samples_per_iteration(body):
 def analyse(prog, M):
     res = {}
     for obj, key in ENGINES:
-        path = os.path.join(B, 'build', prog, obj)
+        path = os.path.join(BUILD, prog, obj)
         if not os.path.exists(path):
             continue
         body, why = find_loop(functions(path))
@@ -375,8 +377,8 @@ def analyse(prog, M):
 
 
 if __name__ == '__main__':
-    progs = sys.argv[2:] or sorted(p for p in os.listdir(os.path.join(B, 'build'))
-                                   if not p.startswith('_') and os.path.isdir(os.path.join(B, 'build', p)))
+    progs = sys.argv[2:] or sorted(p for p in os.listdir(BUILD)
+                                   if not p.startswith(('_', 'tc-', 'src-')) and p != 'sources' and os.path.isdir(os.path.join(BUILD, p)))
     M = machine()
     ghz = M['ghz']
     R = json.load(open(os.path.join(B, 'results', 'results.json')))

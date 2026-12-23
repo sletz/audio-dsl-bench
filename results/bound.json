@@ -1,6 +1,6 @@
 {
  "_machine": {
-  "ghz": 4.5695,
+  "ghz": 4.5429,
   "lat_fadd": 2.0,
   "lat_fmul": 3.0,
   "lat_fmadd": 3.0,
@@ -29,16 +29,26 @@
  },
  "additive64": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "ok",
+   "insts": 1727,
+   "throughput": 219.0,
+   "throughput_class": "fp",
+   "recurrence": 25.0,
+   "bound_cycles": 219.0,
+   "limit": "fp",
+   "unknown": [],
+   "bound_ns": 48.207,
+   "measured_ns": 64.4071,
+   "measured_cycles": 292.6
   },
   "cpp-vec-ieee": {
    "status": "67 innermost loops"
   },
   "ocpp-ieee": {
-   "status": "2 innermost loops"
+   "status": "nested in another loop"
   },
   "ocpp48-ieee": {
-   "status": "2 innermost loops"
+   "status": "nested in another loop"
   },
   "onda": {
    "status": "nested in another loop"
@@ -53,7 +63,19 @@
    "status": "2 innermost loops"
   },
   "cpp-scal-fm": {
-   "status": "calls (libm or helper)"
+   "status": "ok",
+   "insts": 854,
+   "throughput": 95.5,
+   "throughput_class": "fp",
+   "recurrence": 25.0,
+   "bound_cycles": 95.5,
+   "limit": "fp",
+   "unknown": [
+    "eor3.16b"
+   ],
+   "bound_ns": 21.022,
+   "measured_ns": 37.6234,
+   "measured_cycles": 170.92
   },
   "cpp-vec-fm": {
    "status": "67 innermost loops"
@@ -62,13 +84,37 @@
    "status": "67 innermost loops"
   },
   "ocpp-fm": {
-   "status": "2 innermost loops"
+   "status": "nested in another loop"
   },
   "best-fm": {
-   "status": "2 innermost loops"
+   "status": "ok",
+   "insts": 535,
+   "throughput": 97.25,
+   "throughput_class": "fp",
+   "recurrence": 13.0,
+   "bound_cycles": 97.25,
+   "limit": "fp",
+   "unknown": [
+    "eor3.16b"
+   ],
+   "bound_ns": 21.407,
+   "measured_ns": 23.3186,
+   "measured_cycles": 105.93
   },
   "best48-fm": {
-   "status": "2 innermost loops"
+   "status": "ok",
+   "insts": 538,
+   "throughput": 97.25,
+   "throughput_class": "fp",
+   "recurrence": 13.0,
+   "bound_cycles": 97.25,
+   "limit": "fp",
+   "unknown": [
+    "eor3.16b"
+   ],
+   "bound_ns": 21.407,
+   "measured_ns": 23.4423,
+   "measured_cycles": 106.5
   },
   "onda-fm": {
    "status": "calls (libm or helper)"
@@ -85,16 +131,16 @@
  },
  "autopan": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "42 innermost loops"
+   "status": "34 innermost loops"
   },
   "ocpp-ieee": {
-   "status": "5 innermost loops"
+   "status": "3 innermost loops"
   },
   "ocpp48-ieee": {
-   "status": "5 innermost loops"
+   "status": "3 innermost loops"
   },
   "onda": {
    "status": "calls (libm or helper)"
@@ -109,19 +155,19 @@
    "status": "calls (libm or helper)"
   },
   "cpp-scal-fm": {
-   "status": "calls (libm or helper)"
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "42 innermost loops"
+   "status": "34 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "42 innermost loops"
+   "status": "35 innermost loops"
   },
   "ocpp-fm": {
-   "status": "5 innermost loops"
+   "status": "3 innermost loops"
   },
   "best-fm": {
-   "status": "2 innermost loops"
+   "status": "3 innermost loops"
   },
   "best48-fm": {
    "status": "3 innermost loops"
@@ -142,19 +188,19 @@
  "biquad8": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 116,
-   "throughput": 20.0,
+   "insts": 108,
+   "throughput": 18.0,
    "throughput_class": "fp",
-   "recurrence": 16.0,
-   "bound_cycles": 20.0,
+   "recurrence": 15.0,
+   "bound_cycles": 18.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.377,
-   "measured_ns": 8.0275,
-   "measured_cycles": 36.68
+   "bound_ns": 3.962,
+   "measured_ns": 5.4241,
+   "measured_cycles": 24.64
   },
   "cpp-vec-ieee": {
-   "status": "18 innermost loops"
+   "status": "19 innermost loops"
   },
   "ocpp-ieee": {
    "status": "ok",
@@ -165,9 +211,9 @@
    "bound_cycles": 18.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.939,
-   "measured_ns": 4.2546,
-   "measured_cycles": 19.44
+   "bound_ns": 3.962,
+   "measured_ns": 4.2607,
+   "measured_cycles": 19.36
   },
   "ocpp48-ieee": {
    "status": "ok",
@@ -178,9 +224,9 @@
    "bound_cycles": 18.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.939,
-   "measured_ns": 4.2633,
-   "measured_cycles": 19.48
+   "bound_ns": 3.962,
+   "measured_ns": 4.2583,
+   "measured_cycles": 19.35
   },
   "onda": {
    "status": "ok",
@@ -191,9 +237,9 @@
    "bound_cycles": 18.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.939,
-   "measured_ns": 9.1439,
-   "measured_cycles": 41.78
+   "bound_ns": 3.962,
+   "measured_ns": 5.4899,
+   "measured_cycles": 24.94
   },
   "cmaj-cpp-ieee": {
    "status": "3 innermost loops"
@@ -207,9 +253,9 @@
    "bound_cycles": 18.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.939,
-   "measured_ns": 4.6424,
-   "measured_cycles": 21.21
+   "bound_ns": 3.962,
+   "measured_ns": 4.6266,
+   "measured_cycles": 21.02
   },
   "flow-ieee": {
    "status": "ok",
@@ -220,22 +266,22 @@
    "bound_cycles": 18.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.939,
-   "measured_ns": 4.629,
-   "measured_cycles": 21.15
+   "bound_ns": 3.962,
+   "measured_ns": 4.6231,
+   "measured_cycles": 21.0
   },
   "cpp-scal-fm": {
    "status": "ok",
-   "insts": 77,
-   "throughput": 10.25,
+   "insts": 76,
+   "throughput": 10.0,
    "throughput_class": "fp",
    "recurrence": 15.0,
    "bound_cycles": 15.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 7.7737,
-   "measured_cycles": 35.52
+   "bound_ns": 3.302,
+   "measured_ns": 6.7772,
+   "measured_cycles": 30.79
   },
   "cpp-vec-fm": {
    "status": "18 innermost loops"
@@ -248,39 +294,19 @@
    "insts": 61,
    "throughput": 10.25,
    "throughput_class": "fp",
-   "recurrence": 9.0,
-   "bound_cycles": 10.25,
-   "limit": "fp",
+   "recurrence": 12.0,
+   "bound_cycles": 12.0,
+   "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.243,
-   "measured_ns": 4.8841,
-   "measured_cycles": 22.32
+   "bound_ns": 2.641,
+   "measured_ns": 3.1716,
+   "measured_cycles": 14.41
   },
   "best-fm": {
-   "status": "ok",
-   "insts": 61,
-   "throughput": 10.25,
-   "throughput_class": "fp",
-   "recurrence": 9.0,
-   "bound_cycles": 10.25,
-   "limit": "fp",
-   "unknown": [],
-   "bound_ns": 2.243,
-   "measured_ns": 3.8781,
-   "measured_cycles": 17.72
+   "status": "5 innermost loops"
   },
   "best48-fm": {
-   "status": "ok",
-   "insts": 61,
-   "throughput": 10.25,
-   "throughput_class": "fp",
-   "recurrence": 9.0,
-   "bound_cycles": 10.25,
-   "limit": "fp",
-   "unknown": [],
-   "bound_ns": 2.243,
-   "measured_ns": 4.1448,
-   "measured_cycles": 18.94
+   "status": "5 innermost loops"
   },
   "onda-fm": {
    "status": "ok",
@@ -291,9 +317,9 @@
    "bound_cycles": 12.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.626,
-   "measured_ns": 7.37,
-   "measured_cycles": 33.68
+   "bound_ns": 2.641,
+   "measured_ns": 4.1951,
+   "measured_cycles": 19.06
   },
   "cmaj-cpp-fm": {
    "status": "3 innermost loops"
@@ -307,9 +333,9 @@
    "bound_cycles": 12.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.626,
-   "measured_ns": 7.0048,
-   "measured_cycles": 32.01
+   "bound_ns": 2.641,
+   "measured_ns": 3.422,
+   "measured_cycles": 15.55
   },
   "flow-fm": {
    "status": "ok",
@@ -320,18 +346,17 @@
    "bound_cycles": 12.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.626,
-   "measured_ns": 4.432,
-   "measured_cycles": 20.25
+   "bound_ns": 2.641,
+   "measured_ns": 3.4011,
+   "measured_cycles": 15.45
   }
  },
- "bisect": {},
  "bubble": {
   "cpp-scal-ieee": {
    "status": "nested in another loop"
   },
   "cpp-vec-ieee": {
-   "status": "101 innermost loops"
+   "status": "126 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -355,10 +380,10 @@
    "status": "nested in another loop"
   },
   "cpp-vec-fm": {
-   "status": "101 innermost loops"
+   "status": "126 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "102 innermost loops"
+   "status": "126 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -382,23 +407,12 @@
    "status": "calls (libm or helper)"
   }
  },
- "cert7-7db73ba": {},
  "clarinet": {
   "cpp-scal-ieee": {
-   "status": "ok",
-   "insts": 239,
-   "throughput": 32.0,
-   "throughput_class": "fp",
-   "recurrence": 26.0,
-   "bound_cycles": 32.0,
-   "limit": "fp",
-   "unknown": [],
-   "bound_ns": 7.003,
-   "measured_ns": 11.3368,
-   "measured_cycles": 51.8
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "97 innermost loops"
+   "status": "76 innermost loops"
   },
   "ocpp-ieee": {
    "status": "5 innermost loops"
@@ -408,16 +422,16 @@
   },
   "onda": {
    "status": "ok",
-   "insts": 205,
-   "throughput": 25.5,
+   "insts": 196,
+   "throughput": 23.75,
    "throughput_class": "fp",
    "recurrence": 33.0,
    "bound_cycles": 33.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 7.222,
-   "measured_ns": 11.6079,
-   "measured_cycles": 53.04
+   "bound_ns": 7.264,
+   "measured_ns": 10.9506,
+   "measured_cycles": 49.75
   },
   "cmaj-cpp-ieee": {
    "status": "2 innermost loops"
@@ -434,31 +448,21 @@
     "smin.2s",
     "umax.2s"
    ],
-   "bound_ns": 6.565,
-   "measured_ns": 7.5977,
-   "measured_cycles": 34.72
+   "bound_ns": 6.604,
+   "measured_ns": 7.366,
+   "measured_cycles": 33.46
   },
   "flow-ieee": {
    "status": "2 innermost loops"
   },
   "cpp-scal-fm": {
-   "status": "ok",
-   "insts": 223,
-   "throughput": 25.75,
-   "throughput_class": "fp",
-   "recurrence": 23.0,
-   "bound_cycles": 25.75,
-   "limit": "fp",
-   "unknown": [],
-   "bound_ns": 5.635,
-   "measured_ns": 10.3865,
-   "measured_cycles": 47.46
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "97 innermost loops"
+   "status": "76 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "97 innermost loops"
+   "status": "76 innermost loops"
   },
   "ocpp-fm": {
    "status": "5 innermost loops"
@@ -471,16 +475,16 @@
   },
   "onda-fm": {
    "status": "ok",
-   "insts": 198,
-   "throughput": 22.5,
-   "throughput_class": "fp",
+   "insts": 187,
+   "throughput": 20.78,
+   "throughput_class": "issue",
    "recurrence": 39.0,
    "bound_cycles": 39.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 8.535,
-   "measured_ns": 13.0208,
-   "measured_cycles": 59.5
+   "bound_ns": 8.585,
+   "measured_ns": 12.2613,
+   "measured_cycles": 55.7
   },
   "cmaj-cpp-fm": {
    "status": "2 innermost loops"
@@ -497,21 +501,20 @@
     "smin.2s",
     "umax.2s"
    ],
-   "bound_ns": 5.635,
-   "measured_ns": 6.8391,
-   "measured_cycles": 31.25
+   "bound_ns": 5.668,
+   "measured_ns": 6.38,
+   "measured_cycles": 28.98
   },
   "flow-fm": {
    "status": "2 innermost loops"
   }
  },
- "cmp_ps": {},
  "compressor": {
   "cpp-scal-ieee": {
    "status": "calls (libm or helper)"
   },
   "cpp-vec-ieee": {
-   "status": "16 innermost loops"
+   "status": "19 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -535,10 +538,10 @@
    "status": "calls (libm or helper)"
   },
   "cpp-vec-fm": {
-   "status": "17 innermost loops"
+   "status": "19 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "17 innermost loops"
+   "status": "20 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -564,20 +567,10 @@
  },
  "crybaby": {
   "cpp-scal-ieee": {
-   "status": "ok",
-   "insts": 72,
-   "throughput": 10.5,
-   "throughput_class": "st",
-   "recurrence": 13.0,
-   "bound_cycles": 13.0,
-   "limit": "recurrence",
-   "unknown": [],
-   "bound_ns": 2.845,
-   "measured_ns": 4.6211,
-   "measured_cycles": 21.12
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "23 innermost loops"
+   "status": "20 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -594,9 +587,9 @@
    "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.407,
-   "measured_ns": 2.9867,
-   "measured_cycles": 13.65
+   "bound_ns": 2.421,
+   "measured_ns": 2.8466,
+   "measured_cycles": 12.93
   },
   "cmaj-cpp-ieee": {
    "status": "3 innermost loops"
@@ -610,9 +603,9 @@
    "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.407,
-   "measured_ns": 2.9191,
-   "measured_cycles": 13.34
+   "bound_ns": 2.421,
+   "measured_ns": 2.8903,
+   "measured_cycles": 13.13
   },
   "flow-ieee": {
    "status": "ok",
@@ -623,28 +616,18 @@
    "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.407,
-   "measured_ns": 2.8994,
-   "measured_cycles": 13.25
+   "bound_ns": 2.421,
+   "measured_ns": 2.8969,
+   "measured_cycles": 13.16
   },
   "cpp-scal-fm": {
-   "status": "ok",
-   "insts": 67,
-   "throughput": 10.5,
-   "throughput_class": "st",
-   "recurrence": 15.0,
-   "bound_cycles": 15.0,
-   "limit": "recurrence",
-   "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 4.7427,
-   "measured_cycles": 21.67
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "21 innermost loops"
+   "status": "20 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "21 innermost loops"
+   "status": "20 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -664,9 +647,9 @@
    "bound_cycles": 8.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.751,
-   "measured_ns": 2.1933,
-   "measured_cycles": 10.02
+   "bound_ns": 1.761,
+   "measured_ns": 2.0866,
+   "measured_cycles": 9.48
   },
   "cmaj-cpp-fm": {
    "status": "3 innermost loops"
@@ -680,9 +663,9 @@
    "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.407,
-   "measured_ns": 2.966,
-   "measured_cycles": 13.55
+   "bound_ns": 2.421,
+   "measured_ns": 2.7729,
+   "measured_cycles": 12.6
   },
   "flow-fm": {
    "status": "ok",
@@ -693,17 +676,17 @@
    "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.407,
-   "measured_ns": 2.9432,
-   "measured_cycles": 13.45
+   "bound_ns": 2.421,
+   "measured_ns": 2.759,
+   "measured_cycles": 12.53
   }
  },
  "dattorro": {
   "cpp-scal-ieee": {
-   "status": "not one sample per iteration"
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "91 innermost loops"
+   "status": "34 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -720,9 +703,9 @@
    "bound_cycles": 28.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 6.237,
-   "measured_ns": 9.4822,
-   "measured_cycles": 43.33
+   "bound_ns": 6.274,
+   "measured_ns": 9.4262,
+   "measured_cycles": 42.82
   },
   "cmaj-cpp-ieee": {
    "status": "4 innermost loops"
@@ -736,9 +719,9 @@
    "bound_cycles": 25.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 5.526,
-   "measured_ns": 6.0538,
-   "measured_cycles": 27.66
+   "bound_ns": 5.558,
+   "measured_ns": 6.0136,
+   "measured_cycles": 27.32
   },
   "flow-ieee": {
    "status": "ok",
@@ -749,18 +732,18 @@
    "bound_cycles": 25.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 5.526,
-   "measured_ns": 6.0595,
-   "measured_cycles": 27.69
+   "bound_ns": 5.558,
+   "measured_ns": 6.0145,
+   "measured_cycles": 27.32
   },
   "cpp-scal-fm": {
-   "status": "not one sample per iteration"
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "91 innermost loops"
+   "status": "33 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "91 innermost loops"
+   "status": "33 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -780,9 +763,9 @@
    "bound_cycles": 22.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.869,
-   "measured_ns": 9.6869,
-   "measured_cycles": 44.26
+   "bound_ns": 4.898,
+   "measured_ns": 9.6185,
+   "measured_cycles": 43.7
   },
   "cmaj-cpp-fm": {
    "status": "4 innermost loops"
@@ -796,9 +779,9 @@
    "bound_cycles": 21.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.76,
-   "measured_ns": 5.2482,
-   "measured_cycles": 23.98
+   "bound_ns": 4.788,
+   "measured_ns": 5.1978,
+   "measured_cycles": 23.61
   },
   "flow-fm": {
    "status": "ok",
@@ -809,17 +792,27 @@
    "bound_cycles": 21.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.76,
-   "measured_ns": 5.258,
-   "measured_cycles": 24.03
+   "bound_ns": 4.788,
+   "measured_ns": 5.1997,
+   "measured_cycles": 23.62
   }
  },
  "diffuser32": {
   "cpp-scal-ieee": {
-   "status": "not one sample per iteration"
+   "status": "ok",
+   "insts": 926,
+   "throughput": 115.0,
+   "throughput_class": "fp",
+   "recurrence": 1.0,
+   "bound_cycles": 115.0,
+   "limit": "fp",
+   "unknown": [],
+   "bound_ns": 25.314,
+   "measured_ns": 25.9682,
+   "measured_cycles": 117.97
   },
   "cpp-vec-ieee": {
-   "status": "69 innermost loops"
+   "status": "267 innermost loops"
   },
   "ocpp-ieee": {
    "status": "not one sample per iteration"
@@ -836,9 +829,9 @@
    "bound_cycles": 44.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 9.738,
-   "measured_ns": 21.8764,
-   "measured_cycles": 99.96
+   "bound_ns": 9.796,
+   "measured_ns": 21.2074,
+   "measured_cycles": 96.34
   },
   "cmaj-cpp-ieee": {
    "status": "3 innermost loops"
@@ -853,10 +846,10 @@
    "status": "not one sample per iteration"
   },
   "cpp-vec-fm": {
-   "status": "69 innermost loops"
+   "status": "267 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "69 innermost loops"
+   "status": "267 innermost loops"
   },
   "ocpp-fm": {
    "status": "not one sample per iteration"
@@ -876,9 +869,9 @@
    "bound_cycles": 28.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 6.237,
-   "measured_ns": 29.2975,
-   "measured_cycles": 133.87
+   "bound_ns": 6.274,
+   "measured_ns": 27.8332,
+   "measured_cycles": 126.44
   },
   "cmaj-cpp-fm": {
    "status": "3 innermost loops"
@@ -892,16 +885,16 @@
  },
  "diode_ladder": {
   "cpp-scal-ieee": {
-   "status": "2 innermost loops"
+   "status": "6 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "46 innermost loops"
+   "status": "43 innermost loops"
   },
   "ocpp-ieee": {
    "status": "9 innermost loops"
   },
   "ocpp48-ieee": {
-   "status": "9 innermost loops"
+   "status": "8 innermost loops"
   },
   "onda": {
    "status": "nested in another loop"
@@ -916,22 +909,22 @@
    "status": "calls (libm or helper)"
   },
   "cpp-scal-fm": {
-   "status": "2 innermost loops"
+   "status": "6 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "47 innermost loops"
+   "status": "44 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "47 innermost loops"
+   "status": "44 innermost loops"
   },
   "ocpp-fm": {
    "status": "9 innermost loops"
   },
   "best-fm": {
-   "status": "9 innermost loops"
+   "status": "6 innermost loops"
   },
   "best48-fm": {
-   "status": "7 innermost loops"
+   "status": "4 innermost loops"
   },
   "onda-fm": {
    "status": "2 innermost loops"
@@ -948,10 +941,10 @@
  },
  "distortion": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "3 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "18 innermost loops"
+   "status": "9 innermost loops"
   },
   "ocpp-ieee": {
    "status": "3 innermost loops"
@@ -972,13 +965,13 @@
    "status": "calls (libm or helper)"
   },
   "cpp-scal-fm": {
-   "status": "calls (libm or helper)"
+   "status": "3 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "18 innermost loops"
+   "status": "9 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "18 innermost loops"
+   "status": "9 innermost loops"
   },
   "ocpp-fm": {
    "status": "3 innermost loops"
@@ -1007,7 +1000,7 @@
    "status": "calls (libm or helper)"
   },
   "cpp-vec-ieee": {
-   "status": "21 innermost loops"
+   "status": "29 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -1031,10 +1024,10 @@
    "status": "calls (libm or helper)"
   },
   "cpp-vec-fm": {
-   "status": "21 innermost loops"
+   "status": "29 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "21 innermost loops"
+   "status": "30 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -1058,21 +1051,19 @@
    "status": "calls (libm or helper)"
   }
  },
- "faust-irm": {},
- "fcauto-test": {},
  "fdn8": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 175,
-   "throughput": 21.75,
+   "insts": 160,
+   "throughput": 18.0,
    "throughput_class": "fp",
-   "recurrence": 11.0,
-   "bound_cycles": 21.75,
+   "recurrence": 13.0,
+   "bound_cycles": 18.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.76,
-   "measured_ns": 5.6105,
-   "measured_cycles": 25.64
+   "bound_ns": 3.962,
+   "measured_ns": 5.5259,
+   "measured_cycles": 25.1
   },
   "cpp-vec-ieee": {
    "status": "5 innermost loops"
@@ -1086,9 +1077,9 @@
    "bound_cycles": 15.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 3.9253,
-   "measured_cycles": 17.94
+   "bound_ns": 3.302,
+   "measured_ns": 3.9164,
+   "measured_cycles": 17.79
   },
   "ocpp48-ieee": {
    "status": "ok",
@@ -1099,9 +1090,9 @@
    "bound_cycles": 15.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 3.9252,
-   "measured_cycles": 17.94
+   "bound_ns": 3.302,
+   "measured_ns": 3.9161,
+   "measured_cycles": 17.79
   },
   "onda": {
    "status": "ok",
@@ -1112,9 +1103,9 @@
    "bound_cycles": 24.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 5.362,
-   "measured_ns": 6.2699,
-   "measured_cycles": 28.65
+   "bound_ns": 5.393,
+   "measured_ns": 6.167,
+   "measured_cycles": 28.02
   },
   "cmaj-cpp-ieee": {
    "status": "3 innermost loops"
@@ -1128,9 +1119,9 @@
    "bound_cycles": 21.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.65,
-   "measured_ns": 5.0239,
-   "measured_cycles": 22.96
+   "bound_ns": 4.678,
+   "measured_ns": 5.0139,
+   "measured_cycles": 22.78
   },
   "flow-ieee": {
    "status": "ok",
@@ -1141,22 +1132,22 @@
    "bound_cycles": 21.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.65,
-   "measured_ns": 5.0139,
-   "measured_cycles": 22.91
+   "bound_ns": 4.678,
+   "measured_ns": 5.005,
+   "measured_cycles": 22.74
   },
   "cpp-scal-fm": {
    "status": "ok",
-   "insts": 156,
-   "throughput": 17.33,
+   "insts": 146,
+   "throughput": 16.22,
    "throughput_class": "issue",
-   "recurrence": 12.0,
-   "bound_cycles": 17.33,
+   "recurrence": 11.0,
+   "bound_cycles": 16.22,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 3.793,
-   "measured_ns": 5.8163,
-   "measured_cycles": 26.58
+   "bound_ns": 3.57,
+   "measured_ns": 5.5951,
+   "measured_cycles": 25.42
   },
   "cpp-vec-fm": {
    "status": "5 innermost loops"
@@ -1173,9 +1164,9 @@
    "bound_cycles": 12.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.736,
-   "measured_ns": 3.3436,
-   "measured_cycles": 15.28
+   "bound_ns": 2.752,
+   "measured_ns": 3.2894,
+   "measured_cycles": 14.94
   },
   "best-fm": {
    "status": "6 innermost loops"
@@ -1192,9 +1183,9 @@
    "bound_cycles": 21.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.596,
-   "measured_ns": 5.4814,
-   "measured_cycles": 25.05
+   "bound_ns": 4.623,
+   "measured_ns": 5.4347,
+   "measured_cycles": 24.69
   },
   "cmaj-cpp-fm": {
    "status": "3 innermost loops"
@@ -1208,9 +1199,9 @@
    "bound_cycles": 17.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.83,
-   "measured_ns": 4.1651,
-   "measured_cycles": 19.03
+   "bound_ns": 3.852,
+   "measured_ns": 4.0914,
+   "measured_cycles": 18.59
   },
   "flow-fm": {
    "status": "ok",
@@ -1221,17 +1212,17 @@
    "bound_cycles": 17.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.83,
-   "measured_ns": 4.1748,
-   "measured_cycles": 19.08
+   "bound_ns": 3.852,
+   "measured_ns": 4.0922,
+   "measured_cycles": 18.59
   }
  },
  "filter_bank": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "3 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "243 innermost loops"
+   "status": "339 innermost loops"
   },
   "ocpp-ieee": {
    "status": "3 innermost loops"
@@ -1252,13 +1243,13 @@
    "status": "3 innermost loops"
   },
   "cpp-scal-fm": {
-   "status": "calls (libm or helper)"
+   "status": "3 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "248 innermost loops"
+   "status": "332 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "248 innermost loops"
+   "status": "332 innermost loops"
   },
   "ocpp-fm": {
    "status": "3 innermost loops"
@@ -1285,19 +1276,19 @@
  "fir32": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 155,
-   "throughput": 17.22,
+   "insts": 156,
+   "throughput": 17.33,
    "throughput_class": "issue",
    "recurrence": 1.0,
-   "bound_cycles": 17.22,
+   "bound_cycles": 17.33,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 3.768,
-   "measured_ns": 3.9251,
-   "measured_cycles": 17.94
+   "bound_ns": 3.815,
+   "measured_ns": 4.0437,
+   "measured_cycles": 18.37
   },
   "cpp-vec-ieee": {
-   "status": "5 innermost loops"
+   "status": "6 innermost loops"
   },
   "ocpp-ieee": {
    "status": "3 innermost loops"
@@ -1307,16 +1298,16 @@
   },
   "onda": {
    "status": "ok",
-   "insts": 181,
-   "throughput": 20.11,
+   "insts": 177,
+   "throughput": 19.67,
    "throughput_class": "issue",
    "recurrence": 2.0,
-   "bound_cycles": 20.11,
+   "bound_cycles": 19.67,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 4.401,
-   "measured_ns": 5.1707,
-   "measured_cycles": 23.63
+   "bound_ns": 4.33,
+   "measured_ns": 4.6041,
+   "measured_cycles": 20.92
   },
   "cmaj-cpp-ieee": {
    "status": "no loop"
@@ -1333,9 +1324,9 @@
    "bound_cycles": 15.22,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 3.331,
-   "measured_ns": 4.1205,
-   "measured_cycles": 18.83
+   "bound_ns": 3.35,
+   "measured_ns": 3.7163,
+   "measured_cycles": 16.88
   },
   "cpp-vec-fm": {
    "status": "5 innermost loops"
@@ -1354,16 +1345,16 @@
   },
   "onda-fm": {
    "status": "ok",
-   "insts": 138,
-   "throughput": 15.33,
+   "insts": 136,
+   "throughput": 15.11,
    "throughput_class": "issue",
    "recurrence": 2.0,
-   "bound_cycles": 15.33,
+   "bound_cycles": 15.11,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 3.355,
-   "measured_ns": 4.0774,
-   "measured_cycles": 18.63
+   "bound_ns": 3.326,
+   "measured_ns": 3.6939,
+   "measured_cycles": 16.78
   },
   "cmaj-cpp-fm": {
    "status": "no loop"
@@ -1375,19 +1366,19 @@
  "fir32c": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 155,
-   "throughput": 17.22,
+   "insts": 156,
+   "throughput": 17.33,
    "throughput_class": "issue",
    "recurrence": 1.0,
-   "bound_cycles": 17.22,
+   "bound_cycles": 17.33,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 3.768,
-   "measured_ns": 4.0043,
-   "measured_cycles": 18.3
+   "bound_ns": 3.815,
+   "measured_ns": 4.0187,
+   "measured_cycles": 18.26
   },
   "cpp-vec-ieee": {
-   "status": "5 innermost loops"
+   "status": "6 innermost loops"
   },
   "ocpp-ieee": {
    "status": "3 innermost loops"
@@ -1397,16 +1388,16 @@
   },
   "onda": {
    "status": "ok",
-   "insts": 169,
-   "throughput": 18.78,
+   "insts": 165,
+   "throughput": 18.33,
    "throughput_class": "issue",
    "recurrence": 2.0,
-   "bound_cycles": 18.78,
+   "bound_cycles": 18.33,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 4.11,
-   "measured_ns": 4.8757,
-   "measured_cycles": 22.28
+   "bound_ns": 4.035,
+   "measured_ns": 4.1818,
+   "measured_cycles": 19.0
   },
   "cmaj-cpp-ieee": {
    "status": "3 innermost loops"
@@ -1420,9 +1411,9 @@
    "bound_cycles": 17.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.83,
-   "measured_ns": 4.2323,
-   "measured_cycles": 19.34
+   "bound_ns": 3.852,
+   "measured_ns": 4.1043,
+   "measured_cycles": 18.65
   },
   "flow-ieee": {
    "status": "ok",
@@ -1433,9 +1424,9 @@
    "bound_cycles": 17.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.83,
-   "measured_ns": 4.2458,
-   "measured_cycles": 19.4
+   "bound_ns": 3.852,
+   "measured_ns": 4.1092,
+   "measured_cycles": 18.67
   },
   "cpp-scal-fm": {
    "status": "ok",
@@ -1446,9 +1437,9 @@
    "bound_cycles": 15.22,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 3.331,
-   "measured_ns": 4.3098,
-   "measured_cycles": 19.69
+   "bound_ns": 3.35,
+   "measured_ns": 3.716,
+   "measured_cycles": 16.88
   },
   "cpp-vec-fm": {
    "status": "5 innermost loops"
@@ -1467,16 +1458,16 @@
   },
   "onda-fm": {
    "status": "ok",
-   "insts": 138,
-   "throughput": 15.33,
+   "insts": 136,
+   "throughput": 15.11,
    "throughput_class": "issue",
    "recurrence": 2.0,
-   "bound_cycles": 15.33,
+   "bound_cycles": 15.11,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 3.355,
-   "measured_ns": 4.3747,
-   "measured_cycles": 19.99
+   "bound_ns": 3.326,
+   "measured_ns": 3.696,
+   "measured_cycles": 16.79
   },
   "cmaj-cpp-fm": {
    "status": "3 innermost loops"
@@ -1490,9 +1481,9 @@
    "bound_cycles": 7.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 1.696,
-   "measured_ns": 2.0834,
-   "measured_cycles": 9.52
+   "bound_ns": 1.706,
+   "measured_ns": 1.7991,
+   "measured_cycles": 8.17
   },
   "flow-fm": {
    "status": "ok",
@@ -1503,27 +1494,27 @@
    "bound_cycles": 7.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 1.696,
-   "measured_ns": 2.2037,
-   "measured_cycles": 10.07
+   "bound_ns": 1.706,
+   "measured_ns": 1.8028,
+   "measured_cycles": 8.19
   }
  },
  "flanger": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 106,
-   "throughput": 12.75,
+   "insts": 100,
+   "throughput": 11.25,
    "throughput_class": "fp",
    "recurrence": 12.0,
-   "bound_cycles": 12.75,
-   "limit": "fp",
+   "bound_cycles": 12.0,
+   "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.79,
-   "measured_ns": 4.2668,
-   "measured_cycles": 19.5
+   "bound_ns": 2.641,
+   "measured_ns": 4.1084,
+   "measured_cycles": 18.66
   },
   "cpp-vec-ieee": {
-   "status": "36 innermost loops"
+   "status": "24 innermost loops"
   },
   "ocpp-ieee": {
    "status": "ok",
@@ -1534,9 +1525,9 @@
    "bound_cycles": 11.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.462,
-   "measured_ns": 3.1129,
-   "measured_cycles": 14.22
+   "bound_ns": 2.476,
+   "measured_ns": 3.1099,
+   "measured_cycles": 14.13
   },
   "ocpp48-ieee": {
    "status": "ok",
@@ -1547,22 +1538,22 @@
    "bound_cycles": 12.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.681,
-   "measured_ns": 3.1621,
-   "measured_cycles": 14.45
+   "bound_ns": 2.697,
+   "measured_ns": 3.1586,
+   "measured_cycles": 14.35
   },
   "onda": {
    "status": "ok",
-   "insts": 83,
+   "insts": 82,
    "throughput": 9.5,
    "throughput_class": "fp",
    "recurrence": 6.0,
    "bound_cycles": 9.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.079,
-   "measured_ns": 3.3437,
-   "measured_cycles": 15.28
+   "bound_ns": 2.091,
+   "measured_ns": 3.3237,
+   "measured_cycles": 15.1
   },
   "cmaj-cpp-ieee": {
    "status": "4 innermost loops"
@@ -1576,9 +1567,9 @@
    "bound_cycles": 10.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.298,
-   "measured_ns": 3.1755,
-   "measured_cycles": 14.51
+   "bound_ns": 2.311,
+   "measured_ns": 3.1677,
+   "measured_cycles": 14.39
   },
   "flow-ieee": {
    "status": "ok",
@@ -1589,28 +1580,28 @@
    "bound_cycles": 10.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.298,
-   "measured_ns": 3.1503,
-   "measured_cycles": 14.4
+   "bound_ns": 2.311,
+   "measured_ns": 3.1451,
+   "measured_cycles": 14.29
   },
   "cpp-scal-fm": {
    "status": "ok",
-   "insts": 93,
-   "throughput": 10.33,
+   "insts": 87,
+   "throughput": 9.67,
    "throughput_class": "issue",
    "recurrence": 12.0,
    "bound_cycles": 12.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.626,
-   "measured_ns": 3.7989,
-   "measured_cycles": 17.36
+   "bound_ns": 2.641,
+   "measured_ns": 3.8026,
+   "measured_cycles": 17.27
   },
   "cpp-vec-fm": {
-   "status": "36 innermost loops"
+   "status": "24 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "36 innermost loops"
+   "status": "24 innermost loops"
   },
   "ocpp-fm": {
    "status": "ok",
@@ -1621,9 +1612,9 @@
    "bound_cycles": 8.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 1.751,
-   "measured_ns": 2.376,
-   "measured_cycles": 10.86
+   "bound_ns": 1.761,
+   "measured_ns": 2.3257,
+   "measured_cycles": 10.57
   },
   "best-fm": {
    "status": "8 innermost loops"
@@ -1633,16 +1624,16 @@
   },
   "onda-fm": {
    "status": "ok",
-   "insts": 75,
-   "throughput": 8.33,
+   "insts": 74,
+   "throughput": 8.22,
    "throughput_class": "issue",
    "recurrence": 9.0,
    "bound_cycles": 9.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.97,
-   "measured_ns": 2.9362,
-   "measured_cycles": 13.42
+   "bound_ns": 1.981,
+   "measured_ns": 2.8874,
+   "measured_cycles": 13.12
   },
   "cmaj-cpp-fm": {
    "status": "4 innermost loops"
@@ -1656,9 +1647,9 @@
    "bound_cycles": 9.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.97,
-   "measured_ns": 2.7742,
-   "measured_cycles": 12.68
+   "bound_ns": 1.981,
+   "measured_ns": 2.7534,
+   "measured_cycles": 12.51
   },
   "flow-fm": {
    "status": "ok",
@@ -1669,18 +1660,17 @@
    "bound_cycles": 7.89,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 1.727,
-   "measured_ns": 2.3111,
-   "measured_cycles": 10.56
+   "bound_ns": 1.737,
+   "measured_ns": 2.271,
+   "measured_cycles": 10.32
   }
  },
- "flow_check": {},
  "flute": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "3 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "156 innermost loops"
+   "status": "118 innermost loops"
   },
   "ocpp-ieee": {
    "status": "6 innermost loops"
@@ -1701,13 +1691,13 @@
    "status": "calls (libm or helper)"
   },
   "cpp-scal-fm": {
-   "status": "calls (libm or helper)"
+   "status": "3 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "156 innermost loops"
+   "status": "117 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "155 innermost loops"
+   "status": "116 innermost loops"
   },
   "ocpp-fm": {
    "status": "6 innermost loops"
@@ -1733,16 +1723,46 @@
  },
  "fm_pad": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "ok",
+   "insts": 131,
+   "throughput": 25.25,
+   "throughput_class": "fp",
+   "recurrence": 15.0,
+   "bound_cycles": 25.25,
+   "limit": "fp",
+   "unknown": [],
+   "bound_ns": 5.558,
+   "measured_ns": 8.6723,
+   "measured_cycles": 39.4
   },
   "cpp-vec-ieee": {
    "status": "7 innermost loops"
   },
   "ocpp-ieee": {
-   "status": "2 innermost loops"
+   "status": "ok",
+   "insts": 124,
+   "throughput": 26.5,
+   "throughput_class": "fp",
+   "recurrence": 7.0,
+   "bound_cycles": 26.5,
+   "limit": "fp",
+   "unknown": [],
+   "bound_ns": 5.833,
+   "measured_ns": 8.3772,
+   "measured_cycles": 38.06
   },
   "ocpp48-ieee": {
-   "status": "2 innermost loops"
+   "status": "ok",
+   "insts": 124,
+   "throughput": 26.5,
+   "throughput_class": "fp",
+   "recurrence": 7.0,
+   "bound_cycles": 26.5,
+   "limit": "fp",
+   "unknown": [],
+   "bound_ns": 5.833,
+   "measured_ns": 8.3859,
+   "measured_cycles": 38.1
   },
   "onda": {
    "status": "calls (libm or helper)"
@@ -1757,7 +1777,17 @@
    "status": "2 innermost loops"
   },
   "cpp-scal-fm": {
-   "status": "calls (libm or helper)"
+   "status": "ok",
+   "insts": 133,
+   "throughput": 25.25,
+   "throughput_class": "fp",
+   "recurrence": 15.0,
+   "bound_cycles": 25.25,
+   "limit": "fp",
+   "unknown": [],
+   "bound_ns": 5.558,
+   "measured_ns": 7.5907,
+   "measured_cycles": 34.48
   },
   "cpp-vec-fm": {
    "status": "7 innermost loops"
@@ -1766,13 +1796,23 @@
    "status": "7 innermost loops"
   },
   "ocpp-fm": {
-   "status": "2 innermost loops"
+   "status": "ok",
+   "insts": 120,
+   "throughput": 25.5,
+   "throughput_class": "fp",
+   "recurrence": 7.0,
+   "bound_cycles": 25.5,
+   "limit": "fp",
+   "unknown": [],
+   "bound_ns": 5.613,
+   "measured_ns": 7.2636,
+   "measured_cycles": 33.0
   },
   "best-fm": {
-   "status": "calls (libm or helper)"
+   "status": "4 innermost loops"
   },
   "best48-fm": {
-   "status": "calls (libm or helper)"
+   "status": "4 innermost loops"
   },
   "onda-fm": {
    "status": "calls (libm or helper)"
@@ -1789,10 +1829,20 @@
  },
  "freeverb": {
   "cpp-scal-ieee": {
-   "status": "not one sample per iteration"
+   "status": "ok",
+   "insts": 183,
+   "throughput": 20.33,
+   "throughput_class": "issue",
+   "recurrence": 19.0,
+   "bound_cycles": 20.33,
+   "limit": "issue",
+   "unknown": [],
+   "bound_ns": 4.475,
+   "measured_ns": 7.0598,
+   "measured_cycles": 32.07
   },
   "cpp-vec-ieee": {
-   "status": "47 innermost loops"
+   "status": "66 innermost loops"
   },
   "ocpp-ieee": {
    "status": "ok",
@@ -1803,9 +1853,9 @@
    "bound_cycles": 15.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 3.5011,
-   "measured_cycles": 16.0
+   "bound_ns": 3.302,
+   "measured_ns": 3.4962,
+   "measured_cycles": 15.88
   },
   "ocpp48-ieee": {
    "status": "ok",
@@ -1816,9 +1866,9 @@
    "bound_cycles": 15.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 3.5078,
-   "measured_cycles": 16.03
+   "bound_ns": 3.302,
+   "measured_ns": 3.4969,
+   "measured_cycles": 15.89
   },
   "onda": {
    "status": "ok",
@@ -1829,9 +1879,9 @@
    "bound_cycles": 17.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.72,
-   "measured_ns": 6.8796,
-   "measured_cycles": 31.44
+   "bound_ns": 3.742,
+   "measured_ns": 6.5427,
+   "measured_cycles": 29.72
   },
   "cmaj-cpp-ieee": {
    "status": "3 innermost loops"
@@ -1843,13 +1893,23 @@
    "status": "5 innermost loops"
   },
   "cpp-scal-fm": {
-   "status": "not one sample per iteration"
+   "status": "ok",
+   "insts": 166,
+   "throughput": 18.5,
+   "throughput_class": "st",
+   "recurrence": 17.0,
+   "bound_cycles": 18.5,
+   "limit": "st",
+   "unknown": [],
+   "bound_ns": 4.072,
+   "measured_ns": 6.6116,
+   "measured_cycles": 30.04
   },
   "cpp-vec-fm": {
-   "status": "47 innermost loops"
+   "status": "66 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "47 innermost loops"
+   "status": "66 innermost loops"
   },
   "ocpp-fm": {
    "status": "ok",
@@ -1860,9 +1920,9 @@
    "bound_cycles": 13.0,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 2.845,
-   "measured_ns": 2.8275,
-   "measured_cycles": 12.92
+   "bound_ns": 2.862,
+   "measured_ns": 2.7216,
+   "measured_cycles": 12.36
   },
   "best-fm": {
    "status": "ok",
@@ -1873,9 +1933,9 @@
    "bound_cycles": 12.33,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 2.698,
-   "measured_ns": 2.931,
-   "measured_cycles": 13.39
+   "bound_ns": 2.714,
+   "measured_ns": 2.7176,
+   "measured_cycles": 12.35
   },
   "best48-fm": {
    "status": "ok",
@@ -1886,9 +1946,9 @@
    "bound_cycles": 12.33,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 2.698,
-   "measured_ns": 2.9202,
-   "measured_cycles": 13.34
+   "bound_ns": 2.714,
+   "measured_ns": 2.7121,
+   "measured_cycles": 12.32
   },
   "onda-fm": {
    "status": "ok",
@@ -1899,9 +1959,9 @@
    "bound_cycles": 15.0,
    "limit": "st",
    "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 6.6086,
-   "measured_cycles": 30.2
+   "bound_ns": 3.302,
+   "measured_ns": 6.4222,
+   "measured_cycles": 29.18
   },
   "cmaj-cpp-fm": {
    "status": "3 innermost loops"
@@ -1915,20 +1975,10 @@
  },
  "frenchbell": {
   "cpp-scal-ieee": {
-   "status": "ok",
-   "insts": 1067,
-   "throughput": 127.0,
-   "throughput_class": "ld",
-   "recurrence": 30.0,
-   "bound_cycles": 127.0,
-   "limit": "ld",
-   "unknown": [],
-   "bound_ns": 27.793,
-   "measured_ns": 57.144,
-   "measured_cycles": 261.12
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "125 innermost loops"
+   "status": "127 innermost loops"
   },
   "ocpp-ieee": {
    "status": "4 innermost loops"
@@ -1945,9 +1995,9 @@
    "bound_cycles": 45.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 10.012,
-   "measured_ns": 19.2747,
-   "measured_cycles": 88.08
+   "bound_ns": 10.071,
+   "measured_ns": 19.1304,
+   "measured_cycles": 86.91
   },
   "cmaj-cpp-ieee": {
    "status": "2 innermost loops"
@@ -1961,9 +2011,9 @@
    "bound_cycles": 56.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 12.255,
-   "measured_ns": 17.911,
-   "measured_cycles": 81.84
+   "bound_ns": 12.327,
+   "measured_ns": 17.6828,
+   "measured_cycles": 80.33
   },
   "flow-ieee": {
    "status": "ok",
@@ -1974,28 +2024,18 @@
    "bound_cycles": 56.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 12.255,
-   "measured_ns": 19.3974,
-   "measured_cycles": 88.64
+   "bound_ns": 12.327,
+   "measured_ns": 19.1165,
+   "measured_cycles": 86.84
   },
   "cpp-scal-fm": {
-   "status": "ok",
-   "insts": 905,
-   "throughput": 127.67,
-   "throughput_class": "ld",
-   "recurrence": 27.0,
-   "bound_cycles": 127.67,
-   "limit": "ld",
-   "unknown": [],
-   "bound_ns": 27.94,
-   "measured_ns": 39.5936,
-   "measured_cycles": 180.92
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "125 innermost loops"
+   "status": "127 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "125 innermost loops"
+   "status": "127 innermost loops"
   },
   "ocpp-fm": {
    "status": "4 innermost loops"
@@ -2015,9 +2055,9 @@
    "bound_cycles": 36.67,
    "limit": "ld",
    "unknown": [],
-   "bound_ns": 8.025,
-   "measured_ns": 14.4368,
-   "measured_cycles": 65.97
+   "bound_ns": 8.072,
+   "measured_ns": 14.2936,
+   "measured_cycles": 64.93
   },
   "cmaj-cpp-fm": {
    "status": "2 innermost loops"
@@ -2031,9 +2071,9 @@
    "bound_cycles": 46.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 10.067,
-   "measured_ns": 12.4227,
-   "measured_cycles": 56.77
+   "bound_ns": 10.126,
+   "measured_ns": 12.4565,
+   "measured_cycles": 56.59
   },
   "flow-fm": {
    "status": "ok",
@@ -2044,27 +2084,17 @@
    "bound_cycles": 46.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 10.067,
-   "measured_ns": 12.3804,
-   "measured_cycles": 56.57
+   "bound_ns": 10.126,
+   "measured_ns": 12.3414,
+   "measured_cycles": 56.07
   }
  },
  "frenchbell_x": {
   "cpp-scal-ieee": {
-   "status": "ok",
-   "insts": 1067,
-   "throughput": 127.0,
-   "throughput_class": "ld",
-   "recurrence": 30.0,
-   "bound_cycles": 127.0,
-   "limit": "ld",
-   "unknown": [],
-   "bound_ns": 27.793,
-   "measured_ns": 57.1493,
-   "measured_cycles": 261.14
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "125 innermost loops"
+   "status": "127 innermost loops"
   },
   "ocpp-ieee": {
    "status": "4 innermost loops"
@@ -2081,9 +2111,9 @@
    "bound_cycles": 45.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 10.012,
-   "measured_ns": 16.5984,
-   "measured_cycles": 75.85
+   "bound_ns": 10.071,
+   "measured_ns": 16.3243,
+   "measured_cycles": 74.16
   },
   "cmaj-cpp-ieee": {
    "status": "no loop"
@@ -2092,23 +2122,13 @@
    "status": "no loop"
   },
   "cpp-scal-fm": {
-   "status": "ok",
-   "insts": 905,
-   "throughput": 127.67,
-   "throughput_class": "ld",
-   "recurrence": 27.0,
-   "bound_cycles": 127.67,
-   "limit": "ld",
-   "unknown": [],
-   "bound_ns": 27.94,
-   "measured_ns": 40.0532,
-   "measured_cycles": 183.02
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "125 innermost loops"
+   "status": "127 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "125 innermost loops"
+   "status": "127 innermost loops"
   },
   "ocpp-fm": {
    "status": "4 innermost loops"
@@ -2128,9 +2148,9 @@
    "bound_cycles": 36.67,
    "limit": "ld",
    "unknown": [],
-   "bound_ns": 8.025,
-   "measured_ns": 13.6838,
-   "measured_cycles": 62.53
+   "bound_ns": 8.072,
+   "measured_ns": 13.5919,
+   "measured_cycles": 61.75
   },
   "cmaj-cpp-fm": {
    "status": "no loop"
@@ -2139,13 +2159,12 @@
    "status": "no loop"
   }
  },
- "fx": {},
  "greyhole": {
   "cpp-scal-ieee": {
    "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "353 innermost loops"
+   "status": "278 innermost loops"
   },
   "ocpp-ieee": {
    "status": "4 innermost loops"
@@ -2169,10 +2188,10 @@
    "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "353 innermost loops"
+   "status": "278 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "359 innermost loops"
+   "status": "284 innermost loops"
   },
   "ocpp-fm": {
    "status": "4 innermost loops"
@@ -2201,7 +2220,7 @@
    "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "61 innermost loops"
+   "status": "56 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -2222,10 +2241,10 @@
    "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "61 innermost loops"
+   "status": "56 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "61 innermost loops"
+   "status": "56 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -2251,7 +2270,7 @@
    "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "61 innermost loops"
+   "status": "56 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -2275,10 +2294,10 @@
    "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "61 innermost loops"
+   "status": "56 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "61 innermost loops"
+   "status": "56 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -2304,10 +2323,10 @@
  },
  "hoa_octo": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "4 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "299 innermost loops"
+   "status": "316 innermost loops"
   },
   "ocpp-ieee": {
    "status": "4 innermost loops"
@@ -2328,22 +2347,22 @@
    "status": "calls (libm or helper)"
   },
   "cpp-scal-fm": {
-   "status": "calls (libm or helper)"
+   "status": "4 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "299 innermost loops"
+   "status": "316 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "299 innermost loops"
+   "status": "340 innermost loops"
   },
   "ocpp-fm": {
    "status": "4 innermost loops"
   },
   "best-fm": {
-   "status": "4 innermost loops"
+   "status": "10 innermost loops"
   },
   "best48-fm": {
-   "status": "4 innermost loops"
+   "status": "10 innermost loops"
   },
   "onda-fm": {
    "status": "calls (libm or helper)"
@@ -2360,20 +2379,10 @@
  },
  "karplus": {
   "cpp-scal-ieee": {
-   "status": "ok",
-   "insts": 173,
-   "throughput": 25.25,
-   "throughput_class": "fp",
-   "recurrence": 11.0,
-   "bound_cycles": 25.25,
-   "limit": "fp",
-   "unknown": [],
-   "bound_ns": 5.526,
-   "measured_ns": 8.2537,
-   "measured_cycles": 37.72
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "74 innermost loops"
+   "status": "58 innermost loops"
   },
   "ocpp-ieee": {
    "status": "5 innermost loops"
@@ -2396,9 +2405,9 @@
    "bound_cycles": 18.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.049,
-   "measured_ns": 4.4272,
-   "measured_cycles": 20.23
+   "bound_ns": 4.072,
+   "measured_ns": 4.3978,
+   "measured_cycles": 19.98
   },
   "flow-ieee": {
    "status": "ok",
@@ -2409,28 +2418,18 @@
    "bound_cycles": 18.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.049,
-   "measured_ns": 4.4113,
-   "measured_cycles": 20.16
+   "bound_ns": 4.072,
+   "measured_ns": 4.3882,
+   "measured_cycles": 19.94
   },
   "cpp-scal-fm": {
-   "status": "ok",
-   "insts": 157,
-   "throughput": 20.25,
-   "throughput_class": "fp",
-   "recurrence": 11.0,
-   "bound_cycles": 20.25,
-   "limit": "fp",
-   "unknown": [],
-   "bound_ns": 4.432,
-   "measured_ns": 7.3831,
-   "measured_cycles": 33.74
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "74 innermost loops"
+   "status": "58 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "74 innermost loops"
+   "status": "58 innermost loops"
   },
   "ocpp-fm": {
    "status": "5 innermost loops"
@@ -2443,16 +2442,16 @@
   },
   "onda-fm": {
    "status": "ok",
-   "insts": 107,
+   "insts": 108,
    "throughput": 13.5,
    "throughput_class": "fp",
    "recurrence": 3.0,
    "bound_cycles": 13.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 2.954,
-   "measured_ns": 3.7566,
-   "measured_cycles": 17.17
+   "bound_ns": 2.972,
+   "measured_ns": 3.7266,
+   "measured_cycles": 16.93
   },
   "cmaj-cpp-fm": {
    "status": "2 innermost loops"
@@ -2466,9 +2465,9 @@
    "bound_cycles": 14.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.064,
-   "measured_ns": 3.336,
-   "measured_cycles": 15.24
+   "bound_ns": 3.082,
+   "measured_ns": 3.2954,
+   "measured_cycles": 14.97
   },
   "flow-fm": {
    "status": "ok",
@@ -2479,9 +2478,9 @@
    "bound_cycles": 14.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.064,
-   "measured_ns": 3.3347,
-   "measured_cycles": 15.24
+   "bound_ns": 3.082,
+   "measured_ns": 3.2952,
+   "measured_cycles": 14.97
   }
  },
  "mixer16": {
@@ -2592,20 +2591,10 @@
  },
  "moog_vcf": {
   "cpp-scal-ieee": {
-   "status": "ok",
-   "insts": 58,
-   "throughput": 8.5,
-   "throughput_class": "st",
-   "recurrence": 31.0,
-   "bound_cycles": 31.0,
-   "limit": "recurrence",
-   "unknown": [],
-   "bound_ns": 6.784,
-   "measured_ns": 7.6293,
-   "measured_cycles": 34.86
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "19 innermost loops"
+   "status": "7 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -2622,9 +2611,9 @@
    "bound_cycles": 25.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 5.471,
-   "measured_ns": 6.2164,
-   "measured_cycles": 28.41
+   "bound_ns": 5.503,
+   "measured_ns": 5.9062,
+   "measured_cycles": 26.83
   },
   "cmaj-cpp-ieee": {
    "status": "3 innermost loops"
@@ -2638,9 +2627,9 @@
    "bound_cycles": 25.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 5.471,
-   "measured_ns": 5.9419,
-   "measured_cycles": 27.15
+   "bound_ns": 5.503,
+   "measured_ns": 5.9168,
+   "measured_cycles": 26.88
   },
   "flow-ieee": {
    "status": "ok",
@@ -2651,28 +2640,18 @@
    "bound_cycles": 25.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 5.471,
-   "measured_ns": 5.9494,
-   "measured_cycles": 27.19
+   "bound_ns": 5.503,
+   "measured_ns": 5.9225,
+   "measured_cycles": 26.91
   },
   "cpp-scal-fm": {
-   "status": "ok",
-   "insts": 53,
-   "throughput": 8.5,
-   "throughput_class": "st",
-   "recurrence": 24.0,
-   "bound_cycles": 24.0,
-   "limit": "recurrence",
-   "unknown": [],
-   "bound_ns": 5.252,
-   "measured_ns": 6.1901,
-   "measured_cycles": 28.29
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "19 innermost loops"
+   "status": "8 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "19 innermost loops"
+   "status": "8 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -2692,9 +2671,9 @@
    "bound_cycles": 15.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 3.8431,
-   "measured_cycles": 17.56
+   "bound_ns": 3.302,
+   "measured_ns": 3.6253,
+   "measured_cycles": 16.47
   },
   "cmaj-cpp-fm": {
    "status": "3 innermost loops"
@@ -2708,9 +2687,9 @@
    "bound_cycles": 15.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 3.8394,
-   "measured_cycles": 17.54
+   "bound_ns": 3.302,
+   "measured_ns": 3.622,
+   "measured_cycles": 16.45
   },
   "flow-fm": {
    "status": "ok",
@@ -2721,24 +2700,24 @@
    "bound_cycles": 15.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 3.283,
-   "measured_ns": 3.8502,
-   "measured_cycles": 17.59
+   "bound_ns": 3.302,
+   "measured_ns": 3.626,
+   "measured_cycles": 16.47
   }
  },
  "noise": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 11,
+   "insts": 12,
    "throughput": 1.5,
    "throughput_class": "st",
    "recurrence": 11.0,
    "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.407,
-   "measured_ns": 3.2676,
-   "measured_cycles": 14.93
+   "bound_ns": 2.421,
+   "measured_ns": 2.986,
+   "measured_cycles": 13.57
   },
   "cpp-vec-ieee": {
    "status": "6 innermost loops"
@@ -2752,9 +2731,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.3528,
-   "measured_cycles": 6.18
+   "bound_ns": 1.101,
+   "measured_ns": 1.3238,
+   "measured_cycles": 6.01
   },
   "ocpp48-ieee": {
    "status": "ok",
@@ -2765,9 +2744,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.3469,
-   "measured_cycles": 6.15
+   "bound_ns": 1.101,
+   "measured_ns": 1.3149,
+   "measured_cycles": 5.97
   },
   "onda": {
    "status": "ok",
@@ -2778,9 +2757,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.8253,
-   "measured_cycles": 8.34
+   "bound_ns": 1.101,
+   "measured_ns": 1.2548,
+   "measured_cycles": 5.7
   },
   "cmaj-cpp-ieee": {
    "status": "2 innermost loops"
@@ -2794,25 +2773,25 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.274,
-   "measured_cycles": 5.82
+   "bound_ns": 1.101,
+   "measured_ns": 1.2515,
+   "measured_cycles": 5.69
   },
   "flow-ieee": {
    "status": "2 innermost loops"
   },
   "cpp-scal-fm": {
    "status": "ok",
-   "insts": 10,
+   "insts": 11,
    "throughput": 1.5,
    "throughput_class": "st",
-   "recurrence": 12.0,
-   "bound_cycles": 12.0,
+   "recurrence": 11.0,
+   "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.626,
-   "measured_ns": 4.5848,
-   "measured_cycles": 20.95
+   "bound_ns": 2.421,
+   "measured_ns": 2.6863,
+   "measured_cycles": 12.2
   },
   "cpp-vec-fm": {
    "status": "6 innermost loops"
@@ -2829,9 +2808,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 2.0052,
-   "measured_cycles": 9.16
+   "bound_ns": 1.101,
+   "measured_ns": 1.265,
+   "measured_cycles": 5.75
   },
   "best-fm": {
    "status": "ok",
@@ -2842,9 +2821,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.9079,
-   "measured_cycles": 8.72
+   "bound_ns": 1.101,
+   "measured_ns": 1.2449,
+   "measured_cycles": 5.66
   },
   "best48-fm": {
    "status": "ok",
@@ -2855,9 +2834,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.7815,
-   "measured_cycles": 8.14
+   "bound_ns": 1.101,
+   "measured_ns": 1.2447,
+   "measured_cycles": 5.65
   },
   "onda-fm": {
    "status": "ok",
@@ -2868,9 +2847,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.8091,
-   "measured_cycles": 8.27
+   "bound_ns": 1.101,
+   "measured_ns": 1.1842,
+   "measured_cycles": 5.38
   },
   "cmaj-cpp-fm": {
    "status": "2 innermost loops"
@@ -2884,9 +2863,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.6319,
-   "measured_cycles": 7.46
+   "bound_ns": 1.101,
+   "measured_ns": 1.1852,
+   "measured_cycles": 5.38
   },
   "flow-fm": {
    "status": "2 innermost loops"
@@ -2895,16 +2874,16 @@
  "noise_gate": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 41,
-   "throughput": 5.0,
+   "insts": 40,
+   "throughput": 4.75,
    "throughput_class": "fp",
    "recurrence": 17.0,
    "bound_cycles": 17.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 3.72,
-   "measured_ns": 5.1483,
-   "measured_cycles": 23.53
+   "bound_ns": 3.742,
+   "measured_ns": 5.1649,
+   "measured_cycles": 23.46
   },
   "cpp-vec-ieee": {
    "status": "16 innermost loops"
@@ -2918,9 +2897,9 @@
    "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.407,
-   "measured_ns": 2.8428,
-   "measured_cycles": 12.99
+   "bound_ns": 2.421,
+   "measured_ns": 2.8203,
+   "measured_cycles": 12.81
   },
   "ocpp48-ieee": {
    "status": "ok",
@@ -2931,9 +2910,9 @@
    "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.407,
-   "measured_ns": 2.833,
-   "measured_cycles": 12.95
+   "bound_ns": 2.421,
+   "measured_ns": 2.8178,
+   "measured_cycles": 12.8
   },
   "onda": {
    "status": "ok",
@@ -2944,9 +2923,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.3714,
-   "measured_cycles": 6.27
+   "bound_ns": 1.101,
+   "measured_ns": 1.3676,
+   "measured_cycles": 6.21
   },
   "cmaj-cpp-ieee": {
    "status": "4 innermost loops"
@@ -2960,31 +2939,31 @@
    "bound_cycles": 11.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.407,
-   "measured_ns": 2.8148,
-   "measured_cycles": 12.86
+   "bound_ns": 2.421,
+   "measured_ns": 2.7943,
+   "measured_cycles": 12.69
   },
   "flow-ieee": {
    "status": "2 innermost loops"
   },
   "cpp-scal-fm": {
    "status": "ok",
-   "insts": 36,
-   "throughput": 4.0,
+   "insts": 37,
+   "throughput": 4.11,
    "throughput_class": "issue",
-   "recurrence": 13.0,
-   "bound_cycles": 13.0,
+   "recurrence": 15.0,
+   "bound_cycles": 15.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 2.845,
-   "measured_ns": 3.954,
-   "measured_cycles": 18.07
+   "bound_ns": 3.302,
+   "measured_ns": 4.6094,
+   "measured_cycles": 20.94
   },
   "cpp-vec-fm": {
-   "status": "17 innermost loops"
+   "status": "16 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "17 innermost loops"
+   "status": "16 innermost loops"
   },
   "ocpp-fm": {
    "status": "ok",
@@ -2995,9 +2974,9 @@
    "bound_cycles": 9.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.97,
-   "measured_ns": 2.3414,
-   "measured_cycles": 10.7
+   "bound_ns": 1.981,
+   "measured_ns": 2.3233,
+   "measured_cycles": 10.55
   },
   "best-fm": {
    "status": "2 innermost loops"
@@ -3014,9 +2993,9 @@
    "bound_cycles": 5.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.094,
-   "measured_ns": 1.559,
-   "measured_cycles": 7.12
+   "bound_ns": 1.101,
+   "measured_ns": 1.4604,
+   "measured_cycles": 6.63
   },
   "cmaj-cpp-fm": {
    "status": "4 innermost loops"
@@ -3030,9 +3009,9 @@
    "bound_cycles": 7.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 1.532,
-   "measured_ns": 1.906,
-   "measured_cycles": 8.71
+   "bound_ns": 1.541,
+   "measured_ns": 1.879,
+   "measured_cycles": 8.54
   },
   "flow-fm": {
    "status": "2 innermost loops"
@@ -3041,16 +3020,16 @@
  "peq10": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 179,
-   "throughput": 25.0,
+   "insts": 163,
+   "throughput": 22.75,
    "throughput_class": "fp",
-   "recurrence": 20.0,
-   "bound_cycles": 25.0,
+   "recurrence": 15.0,
+   "bound_cycles": 22.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 5.471,
-   "measured_ns": 10.8597,
-   "measured_cycles": 49.62
+   "bound_ns": 5.008,
+   "measured_ns": 10.1098,
+   "measured_cycles": 45.93
   },
   "cpp-vec-ieee": {
    "status": "20 innermost loops"
@@ -3064,9 +3043,9 @@
    "bound_cycles": 22.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 4.979,
-   "measured_ns": 5.3692,
-   "measured_cycles": 24.53
+   "bound_ns": 5.008,
+   "measured_ns": 5.3558,
+   "measured_cycles": 24.33
   },
   "ocpp48-ieee": {
    "status": "ok",
@@ -3077,9 +3056,9 @@
    "bound_cycles": 23.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 5.033,
-   "measured_ns": 5.3673,
-   "measured_cycles": 24.53
+   "bound_ns": 5.063,
+   "measured_ns": 5.3463,
+   "measured_cycles": 24.29
   },
   "onda": {
    "status": "2 innermost loops"
@@ -3096,9 +3075,9 @@
    "bound_cycles": 45.5,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 9.957,
-   "measured_ns": 12.9333,
-   "measured_cycles": 59.1
+   "bound_ns": 10.016,
+   "measured_ns": 13.0046,
+   "measured_cycles": 59.08
   },
   "flow-ieee": {
    "status": "ok",
@@ -3109,22 +3088,22 @@
    "bound_cycles": 49.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 10.723,
-   "measured_ns": 14.4275,
-   "measured_cycles": 65.93
+   "bound_ns": 10.786,
+   "measured_ns": 14.4822,
+   "measured_cycles": 65.79
   },
   "cpp-scal-fm": {
    "status": "ok",
-   "insts": 156,
-   "throughput": 20.67,
+   "insts": 126,
+   "throughput": 16.33,
    "throughput_class": "ld",
    "recurrence": 17.0,
-   "bound_cycles": 20.67,
-   "limit": "ld",
+   "bound_cycles": 17.0,
+   "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 4.523,
-   "measured_ns": 8.8085,
-   "measured_cycles": 40.25
+   "bound_ns": 3.742,
+   "measured_ns": 10.3656,
+   "measured_cycles": 47.09
   },
   "cpp-vec-fm": {
    "status": "20 innermost loops"
@@ -3141,9 +3120,9 @@
    "bound_cycles": 14.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 3.064,
-   "measured_ns": 4.433,
-   "measured_cycles": 20.26
+   "bound_ns": 3.082,
+   "measured_ns": 4.2909,
+   "measured_cycles": 19.49
   },
   "best-fm": {
    "status": "ok",
@@ -3154,22 +3133,22 @@
    "bound_cycles": 14.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 3.064,
-   "measured_ns": 4.365,
-   "measured_cycles": 19.95
+   "bound_ns": 3.082,
+   "measured_ns": 4.1475,
+   "measured_cycles": 18.84
   },
   "best48-fm": {
    "status": "ok",
    "insts": 140,
    "throughput": 16.75,
    "throughput_class": "fp",
-   "recurrence": 31.0,
-   "bound_cycles": 31.0,
+   "recurrence": 24.0,
+   "bound_cycles": 24.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 6.784,
-   "measured_ns": 9.1351,
-   "measured_cycles": 41.74
+   "bound_ns": 5.283,
+   "measured_ns": 6.325,
+   "measured_cycles": 28.73
   },
   "onda-fm": {
    "status": "2 innermost loops"
@@ -3186,9 +3165,9 @@
    "bound_cycles": 25.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 5.471,
-   "measured_ns": 11.3732,
-   "measured_cycles": 51.97
+   "bound_ns": 5.503,
+   "measured_ns": 10.8132,
+   "measured_cycles": 49.12
   },
   "flow-fm": {
    "status": "ok",
@@ -3199,9 +3178,9 @@
    "bound_cycles": 25.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 5.471,
-   "measured_ns": 9.9522,
-   "measured_cycles": 45.48
+   "bound_ns": 5.503,
+   "measured_ns": 9.3774,
+   "measured_cycles": 42.6
   }
  },
  "phaser": {
@@ -3262,10 +3241,10 @@
  },
  "pitch_shifter": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "24 innermost loops"
+   "status": "25 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -3286,13 +3265,13 @@
    "status": "calls (libm or helper)"
   },
   "cpp-scal-fm": {
-   "status": "calls (libm or helper)"
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "24 innermost loops"
+   "status": "25 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "24 innermost loops"
+   "status": "25 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -3316,22 +3295,48 @@
    "status": "calls (libm or helper)"
   }
  },
- "prev-06dd386": {},
- "rerun": {},
- "results-pr1": {},
- "results-pr1-rerun": {},
  "sine": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "ok",
+   "insts": 34,
+   "throughput": 6.5,
+   "throughput_class": "fp",
+   "recurrence": 13.0,
+   "bound_cycles": 13.0,
+   "limit": "recurrence",
+   "unknown": [],
+   "bound_ns": 2.862,
+   "measured_ns": 2.4599,
+   "measured_cycles": 11.18
   },
   "cpp-vec-ieee": {
    "status": "4 innermost loops"
   },
   "ocpp-ieee": {
-   "status": "2 innermost loops"
+   "status": "ok",
+   "insts": 31,
+   "throughput": 6.5,
+   "throughput_class": "fp",
+   "recurrence": 7.0,
+   "bound_cycles": 7.0,
+   "limit": "recurrence",
+   "unknown": [],
+   "bound_ns": 1.541,
+   "measured_ns": 2.1348,
+   "measured_cycles": 9.7
   },
   "ocpp48-ieee": {
-   "status": "2 innermost loops"
+   "status": "ok",
+   "insts": 31,
+   "throughput": 6.5,
+   "throughput_class": "fp",
+   "recurrence": 7.0,
+   "bound_cycles": 7.0,
+   "limit": "recurrence",
+   "unknown": [],
+   "bound_ns": 1.541,
+   "measured_ns": 2.1541,
+   "measured_cycles": 9.79
   },
   "onda": {
    "status": "calls (libm or helper)"
@@ -3346,22 +3351,42 @@
    "status": "2 innermost loops"
   },
   "cpp-scal-fm": {
-   "status": "calls (libm or helper)"
+   "status": "ok",
+   "insts": 33,
+   "throughput": 6.25,
+   "throughput_class": "fp",
+   "recurrence": 13.0,
+   "bound_cycles": 13.0,
+   "limit": "recurrence",
+   "unknown": [],
+   "bound_ns": 2.862,
+   "measured_ns": 2.3532,
+   "measured_cycles": 10.69
   },
   "cpp-vec-fm": {
    "status": "4 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "5 innermost loops"
+   "status": "4 innermost loops"
   },
   "ocpp-fm": {
-   "status": "2 innermost loops"
+   "status": "ok",
+   "insts": 30,
+   "throughput": 6.25,
+   "throughput_class": "fp",
+   "recurrence": 7.0,
+   "bound_cycles": 7.0,
+   "limit": "recurrence",
+   "unknown": [],
+   "bound_ns": 1.541,
+   "measured_ns": 1.9888,
+   "measured_cycles": 9.03
   },
   "best-fm": {
-   "status": "calls (libm or helper)"
+   "status": "4 innermost loops"
   },
   "best48-fm": {
-   "status": "calls (libm or helper)"
+   "status": "4 innermost loops"
   },
   "onda-fm": {
    "status": "calls (libm or helper)"
@@ -3376,14 +3401,12 @@
    "status": "2 innermost loops"
   }
  },
- "sources": {},
- "staging": {},
  "svf_mod": {
   "cpp-scal-ieee": {
    "status": "calls (libm or helper)"
   },
   "cpp-vec-ieee": {
-   "status": "8 innermost loops"
+   "status": "15 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -3407,10 +3430,10 @@
    "status": "calls (libm or helper)"
   },
   "cpp-vec-fm": {
-   "status": "8 innermost loops"
+   "status": "15 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "8 innermost loops"
+   "status": "15 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -3439,13 +3462,13 @@
    "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "3 innermost loops"
+   "status": "4 innermost loops"
   },
   "ocpp-ieee": {
-   "status": "5 innermost loops"
+   "status": "2 innermost loops"
   },
   "ocpp48-ieee": {
-   "status": "5 innermost loops"
+   "status": "2 innermost loops"
   },
   "onda": {
    "status": "3 innermost loops"
@@ -3463,19 +3486,19 @@
    "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "3 innermost loops"
+   "status": "4 innermost loops"
   },
   "cpp-vec-acc": {
    "status": "4 innermost loops"
   },
   "ocpp-fm": {
-   "status": "5 innermost loops"
+   "status": "2 innermost loops"
   },
   "best-fm": {
-   "status": "5 innermost loops"
+   "status": "2 innermost loops"
   },
   "best48-fm": {
-   "status": "5 innermost loops"
+   "status": "2 innermost loops"
   },
   "onda-fm": {
    "status": "3 innermost loops"
@@ -3493,16 +3516,16 @@
  "tapiir": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 228,
-   "throughput": 32.0,
+   "insts": 214,
+   "throughput": 29.5,
    "throughput_class": "fp",
    "recurrence": 1.0,
-   "bound_cycles": 32.0,
+   "bound_cycles": 29.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 7.003,
-   "measured_ns": 7.4867,
-   "measured_cycles": 34.21
+   "bound_ns": 6.494,
+   "measured_ns": 7.171,
+   "measured_cycles": 32.58
   },
   "cpp-vec-ieee": {
    "status": "8 innermost loops"
@@ -3516,9 +3539,9 @@
    "bound_cycles": 29.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 6.456,
-   "measured_ns": 6.8938,
-   "measured_cycles": 31.5
+   "bound_ns": 6.494,
+   "measured_ns": 6.8878,
+   "measured_cycles": 31.29
   },
   "ocpp48-ieee": {
    "status": "ok",
@@ -3529,9 +3552,9 @@
    "bound_cycles": 29.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 6.456,
-   "measured_ns": 6.8936,
-   "measured_cycles": 31.5
+   "bound_ns": 6.494,
+   "measured_ns": 6.8862,
+   "measured_cycles": 31.28
   },
   "onda": {
    "status": "ok",
@@ -3542,9 +3565,9 @@
    "bound_cycles": 32.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 7.003,
-   "measured_ns": 7.5911,
-   "measured_cycles": 34.69
+   "bound_ns": 7.044,
+   "measured_ns": 7.4328,
+   "measured_cycles": 33.77
   },
   "cmaj-cpp-ieee": {
    "status": "4 innermost loops"
@@ -3558,9 +3581,9 @@
    "bound_cycles": 32.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 7.003,
-   "measured_ns": 7.4313,
-   "measured_cycles": 33.96
+   "bound_ns": 7.044,
+   "measured_ns": 7.4245,
+   "measured_cycles": 33.73
   },
   "flow-ieee": {
    "status": "ok",
@@ -3571,22 +3594,22 @@
    "bound_cycles": 32.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 7.003,
-   "measured_ns": 7.4553,
-   "measured_cycles": 34.07
+   "bound_ns": 7.044,
+   "measured_ns": 7.4515,
+   "measured_cycles": 33.85
   },
   "cpp-scal-fm": {
    "status": "ok",
-   "insts": 167,
-   "throughput": 18.56,
-   "throughput_class": "issue",
+   "insts": 172,
+   "throughput": 19.33,
+   "throughput_class": "ld",
    "recurrence": 1.0,
-   "bound_cycles": 18.56,
-   "limit": "issue",
+   "bound_cycles": 19.33,
+   "limit": "ld",
    "unknown": [],
-   "bound_ns": 4.062,
-   "measured_ns": 5.2987,
-   "measured_cycles": 24.21
+   "bound_ns": 4.255,
+   "measured_ns": 5.5864,
+   "measured_cycles": 25.38
   },
   "cpp-vec-fm": {
    "status": "8 innermost loops"
@@ -3603,9 +3626,9 @@
    "bound_cycles": 18.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.994,
-   "measured_ns": 4.3754,
-   "measured_cycles": 19.99
+   "bound_ns": 4.017,
+   "measured_ns": 4.3135,
+   "measured_cycles": 19.6
   },
   "best-fm": {
    "status": "5 innermost loops"
@@ -3622,9 +3645,9 @@
    "bound_cycles": 20.67,
    "limit": "ld",
    "unknown": [],
-   "bound_ns": 4.523,
-   "measured_ns": 5.3129,
-   "measured_cycles": 24.28
+   "bound_ns": 4.55,
+   "measured_ns": 5.1636,
+   "measured_cycles": 23.46
   },
   "cmaj-cpp-fm": {
    "status": "4 innermost loops"
@@ -3638,9 +3661,9 @@
    "bound_cycles": 17.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.83,
-   "measured_ns": 4.2025,
-   "measured_cycles": 19.2
+   "bound_ns": 3.852,
+   "measured_ns": 4.1147,
+   "measured_cycles": 18.69
   },
   "flow-fm": {
    "status": "ok",
@@ -3651,22 +3674,17 @@
    "bound_cycles": 17.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 3.83,
-   "measured_ns": 4.257,
-   "measured_cycles": 19.45
+   "bound_ns": 3.852,
+   "measured_ns": 4.1525,
+   "measured_cycles": 18.86
   }
  },
- "tc-2026-11": {},
- "tc-2026-11@onda-pr2": {},
- "tc-2026-12": {},
- "tc-2026-12@2026-11": {},
- "tc-2026-12@onda-pr2": {},
  "violin": {
   "cpp-scal-ieee": {
-   "status": "calls (libm or helper)"
+   "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "147 innermost loops"
+   "status": "113 innermost loops"
   },
   "ocpp-ieee": {
    "status": "5 innermost loops"
@@ -3687,13 +3705,13 @@
    "status": "calls (libm or helper)"
   },
   "cpp-scal-fm": {
-   "status": "not one sample per iteration"
+   "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "147 innermost loops"
+   "status": "113 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "147 innermost loops"
+   "status": "113 innermost loops"
   },
   "ocpp-fm": {
    "status": "5 innermost loops"
@@ -3706,16 +3724,16 @@
   },
   "onda-fm": {
    "status": "ok",
-   "insts": 320,
-   "throughput": 35.56,
+   "insts": 301,
+   "throughput": 33.44,
    "throughput_class": "issue",
    "recurrence": 61.0,
    "bound_cycles": 61.0,
    "limit": "recurrence",
    "unknown": [],
-   "bound_ns": 13.349,
-   "measured_ns": 34.8149,
-   "measured_cycles": 159.09
+   "bound_ns": 13.428,
+   "measured_ns": 20.5504,
+   "measured_cycles": 93.36
   },
   "cmaj-cpp-fm": {
    "status": "2 innermost loops"
@@ -3729,9 +3747,9 @@
    "bound_cycles": 30.44,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 6.662,
-   "measured_ns": 23.8154,
-   "measured_cycles": 108.82
+   "bound_ns": 6.701,
+   "measured_ns": 9.1427,
+   "measured_cycles": 41.53
   },
   "flow-fm": {
    "status": "ok",
@@ -3742,9 +3760,9 @@
    "bound_cycles": 30.78,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 6.736,
-   "measured_ns": 20.4139,
-   "measured_cycles": 93.28
+   "bound_ns": 6.775,
+   "measured_ns": 9.2428,
+   "measured_cycles": 41.99
   }
  },
  "virtual_analog": {
@@ -3752,7 +3770,7 @@
    "status": "2 innermost loops"
   },
   "cpp-vec-ieee": {
-   "status": "287 innermost loops"
+   "status": "271 innermost loops"
   },
   "ocpp-ieee": {
    "status": "2 innermost loops"
@@ -3762,7 +3780,7 @@
   },
   "onda": {
    "status": "ok",
-   "insts": 390,
+   "insts": 389,
    "throughput": 55.5,
    "throughput_class": "fp",
    "recurrence": 19.0,
@@ -3771,9 +3789,9 @@
    "unknown": [
     "ssra.2s"
    ],
-   "bound_ns": 12.146,
-   "measured_ns": 14.7284,
-   "measured_cycles": 67.3
+   "bound_ns": 12.217,
+   "measured_ns": 14.599,
+   "measured_cycles": 66.32
   },
   "cmaj-cpp-ieee": {
    "status": "3 innermost loops"
@@ -3789,9 +3807,9 @@
    "unknown": [
     "ssra.2s"
    ],
-   "bound_ns": 12.912,
-   "measured_ns": 15.0512,
-   "measured_cycles": 68.78
+   "bound_ns": 12.987,
+   "measured_ns": 15.0061,
+   "measured_cycles": 68.17
   },
   "flow-ieee": {
    "status": "ok",
@@ -3804,18 +3822,18 @@
    "unknown": [
     "ssra.2s"
    ],
-   "bound_ns": 12.912,
-   "measured_ns": 15.0576,
-   "measured_cycles": 68.81
+   "bound_ns": 12.987,
+   "measured_ns": 15.0212,
+   "measured_cycles": 68.24
   },
   "cpp-scal-fm": {
    "status": "2 innermost loops"
   },
   "cpp-vec-fm": {
-   "status": "287 innermost loops"
+   "status": "271 innermost loops"
   },
   "cpp-vec-acc": {
-   "status": "287 innermost loops"
+   "status": "271 innermost loops"
   },
   "ocpp-fm": {
    "status": "2 innermost loops"
@@ -3837,9 +3855,9 @@
    "unknown": [
     "ssra.2s"
    ],
-   "bound_ns": 10.723,
-   "measured_ns": 13.2052,
-   "measured_cycles": 60.34
+   "bound_ns": 10.786,
+   "measured_ns": 13.141,
+   "measured_cycles": 59.7
   },
   "cmaj-cpp-fm": {
    "status": "3 innermost loops"
@@ -3855,9 +3873,9 @@
    "unknown": [
     "ssra.2s"
    ],
-   "bound_ns": 11.106,
-   "measured_ns": 12.3924,
-   "measured_cycles": 56.63
+   "bound_ns": 11.171,
+   "measured_ns": 12.2889,
+   "measured_cycles": 55.83
   },
   "flow-fm": {
    "status": "ok",
@@ -3870,24 +3888,24 @@
    "unknown": [
     "ssra.2s"
    ],
-   "bound_ns": 10.45,
-   "measured_ns": 12.4311,
-   "measured_cycles": 56.8
+   "bound_ns": 10.511,
+   "measured_ns": 12.3161,
+   "measured_cycles": 55.95
   }
  },
  "zita_rev": {
   "cpp-scal-ieee": {
    "status": "ok",
-   "insts": 570,
-   "throughput": 66.25,
-   "throughput_class": "fp",
+   "insts": 522,
+   "throughput": 58.0,
+   "throughput_class": "issue",
    "recurrence": 19.0,
-   "bound_cycles": 66.25,
-   "limit": "fp",
+   "bound_cycles": 58.0,
+   "limit": "issue",
    "unknown": [],
-   "bound_ns": 14.498,
-   "measured_ns": 23.0455,
-   "measured_cycles": 105.31
+   "bound_ns": 12.767,
+   "measured_ns": 22.3773,
+   "measured_cycles": 101.66
   },
   "cpp-vec-ieee": {
    "status": "20 innermost loops"
@@ -3901,22 +3919,22 @@
    "bound_cycles": 52.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 11.435,
-   "measured_ns": 12.4981,
-   "measured_cycles": 57.11
+   "bound_ns": 11.501,
+   "measured_ns": 12.4606,
+   "measured_cycles": 56.61
   },
   "ocpp48-ieee": {
    "status": "ok",
-   "insts": 383,
+   "insts": 384,
    "throughput": 52.25,
    "throughput_class": "fp",
-   "recurrence": 13.0,
+   "recurrence": 15.0,
    "bound_cycles": 52.25,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 11.435,
-   "measured_ns": 12.2117,
-   "measured_cycles": 55.8
+   "bound_ns": 11.501,
+   "measured_ns": 12.1304,
+   "measured_cycles": 55.11
   },
   "onda": {
    "status": "ok",
@@ -3927,9 +3945,9 @@
    "bound_cycles": 34.5,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 7.55,
-   "measured_ns": 11.1017,
-   "measured_cycles": 50.73
+   "bound_ns": 7.594,
+   "measured_ns": 10.8701,
+   "measured_cycles": 49.38
   },
   "cmaj-cpp-ieee": {
    "status": "4 innermost loops"
@@ -3943,9 +3961,9 @@
    "bound_cycles": 35.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 7.824,
-   "measured_ns": 8.7285,
-   "measured_cycles": 39.88
+   "bound_ns": 7.869,
+   "measured_ns": 8.71,
+   "measured_cycles": 39.57
   },
   "flow-ieee": {
    "status": "ok",
@@ -3956,22 +3974,22 @@
    "bound_cycles": 45.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 10.012,
-   "measured_ns": 10.963,
-   "measured_cycles": 50.1
+   "bound_ns": 10.071,
+   "measured_ns": 10.9431,
+   "measured_cycles": 49.71
   },
   "cpp-scal-fm": {
    "status": "ok",
-   "insts": 500,
-   "throughput": 55.56,
-   "throughput_class": "issue",
-   "recurrence": 17.0,
-   "bound_cycles": 55.56,
-   "limit": "issue",
+   "insts": 471,
+   "throughput": 55.5,
+   "throughput_class": "st",
+   "recurrence": 25.0,
+   "bound_cycles": 55.5,
+   "limit": "st",
    "unknown": [],
-   "bound_ns": 12.159,
-   "measured_ns": 21.291,
-   "measured_cycles": 97.29
+   "bound_ns": 12.217,
+   "measured_ns": 21.8074,
+   "measured_cycles": 99.07
   },
   "cpp-vec-fm": {
    "status": "20 innermost loops"
@@ -3981,16 +3999,16 @@
   },
   "ocpp-fm": {
    "status": "ok",
-   "insts": 333,
-   "throughput": 37.0,
+   "insts": 334,
+   "throughput": 37.11,
    "throughput_class": "issue",
    "recurrence": 13.0,
-   "bound_cycles": 37.0,
+   "bound_cycles": 37.11,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 8.097,
-   "measured_ns": 10.8806,
-   "measured_cycles": 49.72
+   "bound_ns": 8.169,
+   "measured_ns": 10.8853,
+   "measured_cycles": 49.45
   },
   "best-fm": {
    "status": "ok",
@@ -4001,22 +4019,22 @@
    "bound_cycles": 24.56,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 5.375,
-   "measured_ns": 6.0401,
-   "measured_cycles": 27.6
+   "bound_ns": 5.406,
+   "measured_ns": 5.9259,
+   "measured_cycles": 26.92
   },
   "best48-fm": {
    "status": "ok",
-   "insts": 245,
-   "throughput": 27.22,
+   "insts": 244,
+   "throughput": 27.11,
    "throughput_class": "issue",
    "recurrence": 15.0,
-   "bound_cycles": 27.22,
+   "bound_cycles": 27.11,
    "limit": "issue",
    "unknown": [],
-   "bound_ns": 5.957,
-   "measured_ns": 6.8897,
-   "measured_cycles": 31.48
+   "bound_ns": 5.968,
+   "measured_ns": 6.7189,
+   "measured_cycles": 30.52
   },
   "onda-fm": {
    "status": "ok",
@@ -4027,9 +4045,9 @@
    "bound_cycles": 27.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 5.909,
-   "measured_ns": 10.5064,
-   "measured_cycles": 48.01
+   "bound_ns": 5.943,
+   "measured_ns": 10.3509,
+   "measured_cycles": 47.02
   },
   "cmaj-cpp-fm": {
    "status": "4 innermost loops"
@@ -4043,9 +4061,9 @@
    "bound_cycles": 31.0,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 6.784,
-   "measured_ns": 7.9653,
-   "measured_cycles": 36.4
+   "bound_ns": 6.824,
+   "measured_ns": 7.8099,
+   "measured_cycles": 35.48
   },
   "flow-fm": {
    "status": "ok",
@@ -4056,9 +4074,9 @@
    "bound_cycles": 33.75,
    "limit": "fp",
    "unknown": [],
-   "bound_ns": 7.386,
-   "measured_ns": 8.6425,
-   "measured_cycles": 39.49
+   "bound_ns": 7.429,
+   "measured_ns": 8.4811,
+   "measured_cycles": 38.53
   }
  }
 }

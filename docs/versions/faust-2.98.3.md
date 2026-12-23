@@ -14,7 +14,9 @@ page:
 | Onda, YUP (YDSP), Cmajor, Flow | 0.9.4, `a25ec06f`, 1.0.3209, `33d1e355` | unchanged |
 | clang, faustlibraries, LLVM of libfaust | Apple clang 21, `cd7555d`, LLVM 21.1.8 | unchanged |
 
-"Before" is the toolchain of the main results of the bench (`results/`, 22 December).
+"Before" is the toolchain of the main results of 22 December (commit b82a5c4). The "after" run has
+replaced them in `results/`; the certification-7 branch is described in
+[certification-7.md](certification-7.md).
 
 **In short.**
 

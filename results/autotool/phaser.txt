@@ -1,19 +1,19 @@
 fcautotool: faust = /Users/letz/Developpements/audio-dsl-bench/tools/faust-cert.sh
-fcautotool: c++ = /usr/bin/clang++ (Apple clang version 21.0.0 (clang-2100.4.1.1)) -O3 -ffast-math -fbracket-depth=1024 -mcpu=native
+fcautotool: c++ = /usr/bin/clang++ (Apple clang version 21.0.0 (clang-2100.5.3.3)) -O3 -ffast-math -fbracket-depth=1024 -mcpu=native
 fcautotool: timed in single precision  (--double to elect for a double build)
 fcautotool: jury = 19/28 candidates supported: ['al', 'cs2', 'cs2b', 'df', 'fu', 'gq', 'gqlz', 'gqsn', 'h2', 'h32', 'lb', 'ls', 'lz', 'lzh', 'rp', 'sn', 't1fu', 't4', 't4fu']
 fcautotool: shortlist by signature: 9/19 of the supported jury (--full races them all): ['df', 'lb', 'fu', 'al', 't1fu', 't4fu', 'h2', 'cs2', 'cs2b']
-  al        29.8100 ns  (-lang ocpp -ss 8)
-  fu        31.2780 ns  (-lang ocpp -ls-fuse -ls-sched model)
-  t4fu      31.3150 ns  (-lang ocpp -temp 4 -ls-fuse -ls-sched model)
-  df        31.3180 ns  (-lang ocpp)
-  t1fu      31.4040 ns  (-lang ocpp -temp 1 -ls-fuse -ls-sched model)
-  lb        31.5960 ns  (-lang ocpp -lsum)
-  cppmcd0   31.9650 ns  (-lang cpp -mcd 0)
-  cpp       32.9740 ns  (-lang cpp)
-  cs2b      33.6080 ns  (-lang ocpp -ss 12 -ls-R 32 -ls-U 8)
-  cs2       34.1870 ns  (-lang ocpp -ss 11 -ls-R 32 -ls-U 4)
-  h2        34.9340 ns  (-lang ocpp -ss 9 -ls-R 2 -ls-U 4)
-  cppvec    66.1210 ns  (-lang cpp -vec)
+  h2        31.8900 ns  (-lang ocpp -ss 9 -ls-R 2 -ls-U 4)
+  al        32.7120 ns  (-lang ocpp -ss 8)
+  cs2       32.7940 ns  (-lang ocpp -ss 11 -ls-R 32 -ls-U 4)
+  cs2b      32.8170 ns  (-lang ocpp -ss 12 -ls-R 32 -ls-U 8)
+  fu        33.6960 ns  (-lang ocpp -ls-fuse -ls-sched model)
+  df        33.7000 ns  (-lang ocpp)
+  t4fu      33.7150 ns  (-lang ocpp -temp 4 -ls-fuse -ls-sched model)
+  t1fu      33.8010 ns  (-lang ocpp -temp 1 -ls-fuse -ls-sched model)
+  lb        34.3040 ns  (-lang ocpp -lsum)
+  cppmcd0   34.4670 ns  (-lang cpp -mcd 0)
+  cpp       35.4140 ns  (-lang cpp)
+  cppvec    71.7080 ns  (-lang cpp -vec)
   -- 12 timed of 12 raced (0 build failures, 0 without a timing)
-fcautotool: winner al (29.8100 ns/frame, single precision) -- -lang ocpp -ss 8  [27.8 s]
+fcautotool: winner h2 (31.8900 ns/frame, single precision) -- -lang ocpp -ss 9 -ls-R 2 -ls-U 4  [28.2 s]

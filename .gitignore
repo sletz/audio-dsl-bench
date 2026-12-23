@@ -6,6 +6,7 @@ tools/faust-cert4
 tools/faust-cert7
 tools/faust-cert7-*
 tools/faust-ref
+tools/faust-ref-*
 tools/flowc
 tools/flowc.version
 sr48/

@@ -57,9 +57,9 @@ CATS = [
 ]
 VARIANTS = {'fir32', 'hoa_decoder', 'mixer16', 'frenchbell_x'}
 # the "all engines" table: columns grouped by language
-GROUPS = [('Faust 2.95.3', 'g-faust', [('cpp-scal-ieee', 'C++ IEEE'), ('cpp-scal-fm', 'C++ fast-math'), ('cpp-vec-fm', 'C++ -vec fast-math'),
+GROUPS = [('Faust, C++ and LLVM', 'g-faust', [('cpp-scal-ieee', 'C++ IEEE'), ('cpp-scal-fm', 'C++ fast-math'), ('cpp-vec-fm', 'C++ -vec fast-math'),
                                       ('cpp-vec-acc', 'C++ -vec + Accelerate'), ('llvm-scal', 'LLVM'), ('llvm48', 'LLVM, fixed SR')]),
-          ('Faust cert-7', 'g-faust', [('ocpp-ieee', 'ocpp IEEE'), ('ocpp48-ieee', 'ocpp IEEE, fixed SR'), ('ocpp-fm', 'ocpp fast-math'),
+          ('Faust, ocpp', 'g-faust', [('ocpp-ieee', 'ocpp IEEE'), ('ocpp48-ieee', 'ocpp IEEE, fixed SR'), ('ocpp-fm', 'ocpp fast-math'),
                                       ('best-fm', 'fcautotool pick'), ('best48-fm', 'pick, fixed SR')]),
           ('Onda', 'g-onda', [('onda', 'strict'), ('onda-fm', '--fast-math')]),
           ('Cmajor', 'g-cmaj', [('cmaj-cpp-ieee', 'C++ IEEE'), ('cmaj-cpp-fm', 'C++ fast-math'), ('cmaj-jit', 'JIT -O3'), ('cmaj-jit-fm', 'JIT -O4')]),
@@ -73,8 +73,7 @@ NEW = {'crybaby', 'moog_vcf', 'compressor', 'distortion', 'phaser', 'flanger', '
        'virtual_analog', 'diode_ladder', 'filter_bank', 'noise_gate', 'exciter', 'autopan', 'greyhole', 'tapiir', 'hoa_octo', 'flute'}
 IEEE = ['cpp-scal-ieee', 'cpp-vec-ieee', 'ocpp-ieee', 'ocpp48-ieee']
 FAST = ['cpp-scal-fm', 'cpp-vec-fm', 'cpp-vec-acc', 'llvm-scal', 'llvm-vec', 'llvm48', 'ocpp-fm', 'best-fm', 'best48-fm']
-IEEE_OLD = ['cpp-scal-ieee', 'cpp-vec-ieee']                                   # Faust 2.95.3
-FAST_OLD = ['cpp-scal-fm', 'cpp-vec-fm', 'cpp-vec-acc', 'llvm-scal', 'llvm-vec']
+IEEE_CPP = ['cpp-scal-ieee', 'cpp-vec-ieee']                                   # Faust without its ocpp backend
 
 
 def best(r, keys):
@@ -134,17 +133,17 @@ for cat, progs in CATS:
                    'xs': bs['faust'] / bs['cxx'], 'xf': bf['faust'] / bf['cxx'],
                    'lcxx': r['cxx-ieee'] / r['flow-ieee'], 'lcxxf': r['cxx-fm'] / r['flow-fm'],
                    'xcpp': r['cpp-scal-ieee'] / r['cxx-ieee'], 'xcmaj': r['cmaj-cpp-ieee'] / r['cxx-ieee'],
-                   'oso': best(r, IEEE_OLD) / r['onda'], 'jit': r['cmaj-jit'] / r['cmaj-cpp-ieee']})
+                   'oso': best(r, IEEE_CPP) / r['onda'], 'jit': r['cmaj-jit'] / r['cmaj-cpp-ieee']})
 G = lambda k, sel=lambda x: True: g([x[k] for x in st if sel(x)])
 ocpp_gain = g([R[n]['cpp-scal-ieee'] / R[n]['ocpp-ieee'] for _, p in CATS for n, _ in p if n not in VARIANTS and 'ocpp-ieee' in R[n]])
 best_gain = g([R[n]['cpp-scal-fm'] / R[n]['best-fm'] for _, p in CATS for n, _ in p if n not in VARIANTS and 'best-fm' in R[n]])
 
 # the fastest engine of all per program (the best measured so far), and the machine floor of the sample loops
-LABEL = {'cpp-scal-ieee': 'Faust C++', 'cpp-vec-ieee': 'Faust C++ -vec', 'ocpp-ieee': 'Faust cert-7 ocpp',
+LABEL = {'cpp-scal-ieee': 'Faust C++', 'cpp-vec-ieee': 'Faust C++ -vec', 'ocpp-ieee': 'Faust ocpp',
          'ocpp48-ieee': 'Faust ocpp, fixed SR', 'onda': 'onda', 'cmaj-cpp-ieee': 'Cmajor C++', 'cmaj-jit': 'Cmajor JIT',
          'ydsp': 'YDSP', 'flow-ieee': 'Flow', 'cxx-ieee': 'C++', 'cpp-scal-fm': 'Faust C++', 'cpp-vec-fm': 'Faust C++ -vec',
          'cpp-vec-acc': 'Faust -vec + Accelerate', 'llvm-scal': 'Faust LLVM', 'llvm-vec': 'Faust LLVM -vec',
-         'llvm48': 'Faust LLVM, fixed SR', 'ocpp-fm': 'Faust cert-7 ocpp', 'best-fm': 'Faust fcautotool pick',
+         'llvm48': 'Faust LLVM, fixed SR', 'ocpp-fm': 'Faust ocpp', 'best-fm': 'Faust fcautotool pick',
          'best48-fm': 'Faust pick, fixed SR', 'onda-fm': 'onda', 'cmaj-cpp-fm': 'Cmajor C++', 'cmaj-jit-fm': 'Cmajor JIT',
          'ydsp-fm': 'YDSP', 'flow-fm': 'Flow', 'cxx-fm': 'C++'}
 ALL_S = IEEE + ['onda'] + CMAJ_S + YDSP_S + ['cxx-ieee', 'flow-ieee']
@@ -233,7 +232,7 @@ for c, LSET in (('s', LANG_S), ('f', LANG_F)):
                 rs.append([n, round(ft, 4), eng(fk), round(lt, 4), eng(lk)])
         PBP['fixed'][l + c] = rs
 
-# parameters in motion (results/results_motion.tsv, run_all.sh pass 3): every engine and ocpp-nost (cert-7
+# parameters in motion (results/results_motion.tsv, run_all.sh pass 3): every engine and ocpp-nost (faust
 # -lang ocpp -nost -nomc) under the static, steps and moving scenarios of harness.cpp; strict builds at -ffp-contract=off.
 # Line: scenario tag engine median min mad maxabs relrms finite refrms witness_maxabs witness_relrms controls
 MOTION, MLINE = '', ''
@@ -279,7 +278,7 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
     big = sorted((n for n in mv if reg['static'][n] >= 1.5), key=lambda n: -reg['static'][n])
     fx = lambda x: f'{x:.2f}'
     lst = lambda ns, d: ', '.join(f'{n} ×{d[n]:.2f}' for n in ns)
-    HOA = (f'''On hoa_octo (×{fx(reg['moving']['hoa_octo'])}), the cost is the call memo: memoized one by one, the <code>cosf</code> and <code>sinf</code> of the same smoothed angle can no longer be fused by clang into one <code>__sincosf_stret</code>, so that while the angles move each sample makes 12 calls to <code>cosf</code> and 12 to <code>sinf</code> where the witness makes 12 to <code>__sincosf_stret</code>; built with <code>-nomc</code> alone, ocpp takes the witness's time again. Faust 2.98.1 emits the same calls; the memo of autopan splits its sine and cosine the same way.''' if 'hoa_octo' in mv else '')
+    HOA = (f'''On hoa_octo (×{fx(reg['moving']['hoa_octo'])}), the cost is the call memo: memoized one by one, the <code>cosf</code> and <code>sinf</code> of the same smoothed angle can no longer be fused by clang into one <code>__sincosf_stret</code>, so that while the angles move each sample makes 12 calls to <code>cosf</code> and 12 to <code>sinf</code> where the witness makes 12 to <code>__sincosf_stret</code>. The memo of autopan splits its sine and cosine the same way, but still gains there.''' if 'hoa_octo' in mv else '')
     # ocpp slower than the witness with nothing moving, but at its time under steps: the same code at two speeds
     placed = sorted((n for n in mv if reg['static'][n] < 0.8 and reg['steps'][n] >= 0.95), key=lambda n: reg['static'][n])
     PLACED = (' With fixed controls, ocpp is slower than the witness on ' + ', '.join(f"{n} (×{reg['static'][n]:.2f}, {t('static', n, 'ocpp'):.2f} ns, against {t('steps', n, 'ocpp'):.2f} ns under steps)" for n in placed)
@@ -300,8 +299,8 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
                 cells += rat(g(sp)) if sp else '<td>—</td>'
                 LSUM[lang, keys is kf, sc] = (g(sp), sum(x >= 1.05 for x in sp), len(sp)) if sp else None
         ps = [n for n in mv if has(n, ks)]
-        # how far the strict engines of the language stay from cpp-scal (Faust 2.95.3, moved the same way) while the
-        # controls move; not from the witness, which is cert-7 and differs from every port by cert-7's own rewrites
+        # how far the strict engines of the language stay from cpp-scal (moved the same way) while the
+        # controls move
         dev = max((M[sc][n][k]['rel'] for sc in ('steps', 'moving') for n in ps for k in ks if k in M[sc][n]), default=None)
         mvs = g([lt('moving', n, kf) / lt('static', n, kf) for n in mv if has(n, kf)]) if any(has(n, kf) for n in mv) else None
         lrows.append(f'<tr><th scope="row" class="g-{cl}">{lang}</th>{cells}<td>{len(ps)}</td>'
@@ -321,11 +320,11 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
                 PBP[sc][l + c] = rs
     MOTION = f'''<section>
   <h2>Parameters in motion</h2>
-  <p class="prose">The tables above keep every control at its default value: after the first block the smoothers have reached their target, and the settled regime and the call memo of cert-7 are in their best case. A third pass runs the Faust engines again under three scenarios, the same trajectory for every engine: <strong>static</strong>, nothing moves; <strong>steps</strong>, every slider and numerical entry moves by 5 % of its range for 1 s, then back, every 2 s; <strong>moving</strong>, it follows a raised cosine of the same amplitude with a 2 s period, updated before every block, so that the smoothers never settle. Buttons and check boxes stay at their default value. A witness, <code>ocpp-nost</code>, is cert-7 <code>-lang ocpp -nost -nomc</code>: the same code without the settled regime and the call memo. {len(mv)} of the {len(progs)} programs have controls to move. The other languages run the same trajectory: their ports receive, before each block, the controls whose value changed (onda in its parameter block, Cmajor as input events, YDSP as parameters, the C++ and Flow ports through assignments followed by one call of their <code>update()</code>), from the list of <code>dsp/NAME.params</code>; this control-rate work is timed with the block, as Faust's is.</p>
+  <p class="prose">The tables above keep every control at its default value: after the first block the smoothers have reached their target, and the settled regime and the call memo of Faust are in their best case. A third pass runs every engine again under three scenarios, the same trajectory for every engine: <strong>static</strong>, nothing moves; <strong>steps</strong>, every slider and numerical entry moves by 5 % of its range for 1 s, then back, every 2 s; <strong>moving</strong>, it follows a raised cosine of the same amplitude with a 2 s period, updated before every block, so that the smoothers never settle. Buttons and check boxes stay at their default value. A witness, <code>ocpp-nost</code>, is <code>faust -lang ocpp -nost -nomc</code>: the same code without the settled regime and the call memo. {len(mv)} of the {len(progs)} programs have controls to move. The other languages run the same trajectory: their ports receive, before each block, the controls whose value changed (onda in its parameter block, Cmajor as input events, YDSP as parameters, the C++ and Flow ports through assignments followed by one call of their <code>update()</code>), from the list of <code>dsp/NAME.params</code>; this control-rate work is timed with the block, as Faust's is.</p>
   <div class="kpis">
     <div class="kpi f"><span class="lang">Controls fixed</span><b>×{fx(gm(reg['static']))}</b><span>ocpp IEEE against the witness without the settled regime and the call memo, geometric mean over {len(mv)} programs; ×{fx(gm(reg['steps']))} with steps</span></div>
     <div class="kpi o"><span class="lang">Controls moving</span><b>×{fx(gm(reg['moving']))}</b><span>the same ratio when the smoothers never settle; {worst} ×{fx(reg['moving'][worst])}</span></div>
-    <div class="kpi x"><span class="lang">Moving / static</span><b>×{fx(bms)}</b><span>time of the best Faust fast-math build; ocpp IEEE ×{fx(oms)}, Faust 2.95.3 <code>-lang cpp</code> ×{fx(cms)}</span></div>
+    <div class="kpi x"><span class="lang">Moving / static</span><b>×{fx(bms)}</b><span>time of the best Faust fast-math build; ocpp IEEE ×{fx(oms)}, <code>-lang cpp</code> IEEE ×{fx(cms)}</span></div>
   </div>
   <p class="prose">With fixed controls the settled regime and the call memo make ocpp faster than the witness on {sum(1 for n in mv if reg['static'][n] >= 1.05)} programs, most on {lst(big, reg['static'])}. Moving controls take that gain back: ocpp is then at ×{fx(gm(reg['moving']))} of the witness on average, slower on {len(slow)} programs{(': ' + lst(slow, reg['moving'])) if slow else ''}. {HOA}{PLACED}</p>
   <p class="prose">Under the steps and moving trajectories, ocpp stays within {wit[wmax]:.1e} relative RMS of the witness ({wmax}), in IEEE: the settled regime and the memo do not change the output beyond float rounding while controls move, leave and regain their target.{(' Non-finite output: ' + ', '.join(f'{e} on {n} ({sc})' for sc, n, e in nonfinite) + '.') if nonfinite else ' Every output is finite.'}</p>
@@ -354,7 +353,7 @@ if os.path.exists(f"{B}/results/results_motion.tsv"):
       </tbody>
     </table>
   </div>
-  <p class="note">Geometric mean over the programs with controls that the language ports; best engine of the language in each mode (Cmajor: its generated C++ or its JIT). Best Faust IEEE: <code>-lang cpp</code> scalar and vector, ocpp and ocpp at a fixed rate, built at <code>-ffp-contract=off</code>. Fast-math moving / static: the time of the language's best fast-math engine when the controls never settle, against fixed controls (×{fx(bfs)} for the best Faust build). Last column: the larger relative RMS difference between the language's strict engines and Faust 2.95.3 <code>-lang cpp</code>, moved the same way, under steps and moving: it shows that the port follows the controls. The witness, which is cert-7, would add cert-7's own departures from the order of the operations (7e-3 on virtual_analog), the same for every port.</p>
+  <p class="note">Geometric mean over the programs with controls that the language ports; best engine of the language in each mode (Cmajor: its generated C++ or its JIT). Best Faust IEEE: <code>-lang cpp</code> scalar and vector, ocpp and ocpp at a fixed rate, built at <code>-ffp-contract=off</code>. Fast-math moving / static: the time of the language's best fast-math engine when the controls never settle, against fixed controls (×{fx(bfs)} for the best Faust build). Last column: the larger relative RMS difference between the language's strict engines and <code>faust -lang cpp</code>, moved the same way, under steps and moving: it shows that the port follows the controls. The largest is virtual_analog for every language: there Faust 2.98.3 itself departs by 7.6·10⁻³ from what the ports and Faust 2.95.3 compute. The fast-math ocpp builds leave the other engines on two physical models while the controls move: by 0.15 on the clarinet and 0.13 on the violin under steps, 0.05 and 0.04 under moving, relative RMS; the strict ocpp does not, and the cause is not known. On these two programs the best Faust fast-math build is one of them.</p>
 </section>'''
     MLINE = (f"; motion on {len(mv)} programs: ocpp-nost/ocpp static {fx(gm(reg['static']))} steps {fx(gm(reg['steps']))} "
              f"moving {fx(gm(reg['moving']))} (worst {worst} {fx(reg['moving'][worst])}), best Faust moving/static {fx(bms)}, "

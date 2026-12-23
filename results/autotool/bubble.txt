@@ -1,18 +1,18 @@
 fcautotool: faust = /Users/letz/Developpements/audio-dsl-bench/tools/faust-cert.sh
-fcautotool: c++ = /usr/bin/clang++ (Apple clang version 21.0.0 (clang-2100.4.1.1)) -O3 -ffast-math -fbracket-depth=1024 -mcpu=native
+fcautotool: c++ = /usr/bin/clang++ (Apple clang version 21.0.0 (clang-2100.5.3.3)) -O3 -ffast-math -fbracket-depth=1024 -mcpu=native
 fcautotool: timed in single precision  (--double to elect for a double build)
 fcautotool: jury = 19/28 candidates supported: ['al', 'cs2', 'cs2b', 'df', 'fu', 'gq', 'gqlz', 'gqsn', 'h2', 'h32', 'lb', 'ls', 'lz', 'lzh', 'rp', 'sn', 't1fu', 't4', 't4fu']
 fcautotool: shortlist by signature: 8/19 of the supported jury (--full races them all): ['df', 'lb', 'fu', 'al', 't4fu', 'h2', 'rp', 'cs2b']
-  h2        13.1370 ns  (-lang ocpp -ss 9 -ls-R 2 -ls-U 4)
-  cs2b      13.2970 ns  (-lang ocpp -ss 12 -ls-R 32 -ls-U 8)
-  al        14.2990 ns  (-lang ocpp -ss 8)
-  lb        15.0490 ns  (-lang ocpp -lsum)
-  df        15.1100 ns  (-lang ocpp)
-  cppmcd0   16.3830 ns  (-lang cpp -mcd 0)
-  t4fu      17.6900 ns  (-lang ocpp -temp 4 -ls-fuse -ls-sched model)
-  fu        18.1530 ns  (-lang ocpp -ls-fuse -ls-sched model)
-  rp        19.1710 ns  (-lang ocpp -rp)
-  cpp       22.5020 ns  (-lang cpp)
-  cppvec    24.1840 ns  (-lang cpp -vec)
+  h2        13.6100 ns  (-lang ocpp -ss 9 -ls-R 2 -ls-U 4)
+  cs2b      13.9170 ns  (-lang ocpp -ss 12 -ls-R 32 -ls-U 8)
+  al        14.9020 ns  (-lang ocpp -ss 8)
+  lb        15.0630 ns  (-lang ocpp -lsum)
+  df        15.6660 ns  (-lang ocpp)
+  cppmcd0   16.7720 ns  (-lang cpp -mcd 0)
+  fu        18.5960 ns  (-lang ocpp -ls-fuse -ls-sched model)
+  t4fu      18.7260 ns  (-lang ocpp -temp 4 -ls-fuse -ls-sched model)
+  rp        20.2360 ns  (-lang ocpp -rp)
+  cpp       22.7900 ns  (-lang cpp)
+  cppvec    25.3060 ns  (-lang cpp -vec)
   -- 11 timed of 11 raced (0 build failures, 0 without a timing)
-fcautotool: winner h2 (13.1370 ns/frame, single precision) -- -lang ocpp -ss 9 -ls-R 2 -ls-U 4  [27.3 s]
+fcautotool: winner h2 (13.6100 ns/frame, single precision) -- -lang ocpp -ss 9 -ls-R 2 -ls-U 4  [27.5 s]

@@ -5,7 +5,7 @@ timed on one harness, with the same input, block size and sample rate:
 
 | Language | What it is | How it is measured here |
 | --- | --- | --- |
-| [Faust](https://faust.grame.fr) | functional block-diagram language, compiled to C++, LLVM and others | 13 builds: C++ (`-scal`, `-vec`, Accelerate), LLVM JIT, and the `master-dev-certification-7` branch (`-lang ocpp`, options elected by `fcautotool`, fixed sample rate) |
+| [Faust](https://faust.grame.fr) | functional block-diagram language, compiled to C++, LLVM and others | Faust 2.98.3, 13 builds: C++ (`-lang cpp`, `-scal`, `-vec`, Accelerate), LLVM JIT, and the `-lang ocpp` backend (default options, options elected by `fcautotool`, fixed sample rate) |
 | [onda](https://github.com/onda-lang/onda) | DSP language with a Rust compiler and an LLVM backend | AOT object, strict and `--fast-math` |
 | [Cmajor](https://cmajor.dev) | C-like language with processors, graphs and endpoints | the C++ from `cmaj generate`, compiled by clang, and Cmajor's own LLVM JIT |
 | YDSP | the JIT-compiled DSP language of the [YUP](https://github.com/kunitoki/yup) framework (`yup_dsp_jit`), with Cmajor-style processors and a Faust-style graph algebra | its asmjit backend, strict and `fastMath` |
@@ -22,84 +22,94 @@ To run the same benchmark on x86-64 Linux, see the [Linux reproduction guide](to
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="report/languages-dark.svg">
-  <img alt="Speed of onda, Cmajor, YDSP, hand-written C++ and Flow relative to the best Faust build: one panel per language, one bar per program from x1, for 38 programs in seven categories, strict IEEE and fast-math, log scale. Geometric means, strict: onda x0.75, Cmajor x0.56, YDSP x0.51, C++ x0.75, Flow x0.74; fast-math: onda x0.57, Cmajor x0.44, YDSP x0.44, C++ x0.61, Flow x0.62. Faust is faster on most programs; the clearest wins over it are onda on additive64, noise_gate and tanh_drive, C++ and Flow on zita_rev and mixer16, Cmajor on tapiir, YDSP on moog_vcf and, with fastMath, tanh_drive." src="report/languages-light.svg">
+  <img alt="Speed of onda, Cmajor, YDSP, hand-written C++ and Flow relative to the best Faust build: one panel per language, one bar per program from x1, for 38 programs in seven categories, strict IEEE and fast-math, log scale. Geometric means, strict: onda x0.70, Cmajor x0.50, YDSP x0.47, C++ x0.70, Flow x0.69; fast-math: onda x0.55, Cmajor x0.40, YDSP x0.43, C++ x0.60, Flow x0.60. Faust is faster on most programs; the clearest wins over it are onda on noise_gate and moog_vcf, C++ and Flow on zita_rev, mixer16 and moog_vcf, Cmajor on noise_gate, YDSP on diffuser32 and moog_vcf." src="report/languages-light.svg">
 </picture>
 
 ## Results
 
 Geometric means; above ×1 the language (or the C++ port) is faster than Faust.
 
-| | best Faust, strict | best Faust, fast-math | Faust 2.95.3 alone, strict | Faust 2.95.3 alone, fast-math |
+| | best Faust, strict | best Faust, fast-math | Faust without ocpp, strict | Faust without ocpp, fast-math |
 | --- | ---: | ---: | ---: | ---: |
-| onda | ×0.75 | ×0.57 | ×1.22 | ×1.06 |
-| Cmajor (faster of its C++ and its JIT) | ×0.56 | ×0.44 | ×0.92 | ×0.81 |
-| YDSP | ×0.51 | ×0.44 | ×0.83 | ×0.81 |
-| C++, hand-written | ×0.75 | ×0.61 | ×1.23 | ×1.14 |
-| Flow | ×0.74 | ×0.62 | ×1.22 | ×1.15 |
+| onda | ×0.70 | ×0.55 | ×0.90 | ×0.81 |
+| Cmajor (faster of its C++ and its JIT) | ×0.50 | ×0.40 | ×0.65 | ×0.59 |
+| YDSP | ×0.47 | ×0.43 | ×0.61 | ×0.62 |
+| C++, hand-written | ×0.70 | ×0.60 | ×0.90 | ×0.87 |
+| Flow | ×0.69 | ×0.60 | ×0.89 | ×0.88 |
 
-Over the 38 programs. "Faust 2.95.3 alone" leaves out the certification-7 branch (C++ and
-LLVM, every option). On the 20 Faust examples alone, the best Faust is further ahead (onda
-×0.65 strict, C++ and Flow ×0.66, Cmajor ×0.54, YDSP ×0.43) than on the 18 programs written for
-the benchmark (onda ×0.87, C++ ×0.86, Flow ×0.84, Cmajor ×0.59, YDSP ×0.61): the examples smooth their
-parameters, which the settled regime of cert-7 computes once per block while they hold still.
+Over the 38 programs. "Faust without ocpp" leaves out the `-lang ocpp` backend and keeps `-lang cpp`,
+the default one, and LLVM, with every option. On the 20 Faust examples alone, the best Faust is
+further ahead of onda, C++, Flow and YDSP (×0.67, ×0.68, ×0.68 and ×0.45 strict) than on the 18
+programs written for the benchmark (×0.73, ×0.73, ×0.71 and ×0.50), but not of Cmajor (×0.54 against
+×0.46): the examples smooth their parameters, which the settled regime of Faust computes once per
+block while they hold still.
 
-Fastest engine per program, strict: Faust 21, onda 5, C++ 5, Flow 4, Cmajor 3, YDSP 0;
-fast-math: Faust 27, onda 4, C++ 4, Flow 2, YDSP 1, Cmajor 0. C++ and Flow, which compute the
-same operations, share their wins by small margins: together 9 in strict mode, 6 with fast-math.
+These results use Faust 2.98.3 for every Faust engine since 23 December 2026. Before, they mixed
+Faust 2.95.3 and the `master-dev-certification-7` branch, now merged: what changed from one to the
+other is measured in [docs/versions/faust-2.98.3.md](docs/versions/faust-2.98.3.md), and the
+history of the branch is in [docs/versions/certification-7.md](docs/versions/certification-7.md).
 
-**How far from the optimum.** Taking the fastest engine of all for each program would be ×1.12
-faster than the best Faust build in strict mode and ×1.07 with fast-math: no engine is best
-everywhere, Faust is not the fastest on 17 and 11 of the 38 programs. From below,
-`tools/loop_bound.py` computes the machine floor of the sample loops it can read (19 programs:
+Fastest engine per program, strict: Faust 24, C++ 7, onda 4, Flow 2, YDSP 1, Cmajor 0;
+fast-math: Faust 28, C++ 5, Flow 3, onda 2, Cmajor and YDSP 0. C++ and Flow, which compute the
+same operations, share their wins by small margins: together 9 in strict mode, 8 with fast-math.
+
+**How far from the optimum.** Taking the fastest engine of all for each program would be ×1.06
+faster than the best Faust build, in strict mode and with fast-math: no engine is best
+everywhere, Faust is not the fastest on 14 and 10 of the 38 programs. From below,
+`tools/loop_bound.py` computes the machine floor of the sample loops it can read (22 programs:
 no libm call, no split or nested loop), from latencies and issue rates measured on the M5 by
 `tools/m_latency.c`. In strict mode the fastest code runs within 0.9 to 1.15 of the floor of the
-leanest analysed instruction sequence on 9 of 18 programs (median ×1.08); with fast-math on 6 of
-19 (median ×1.10). Where the code is at the floor, a further gain needs fewer instructions or
+leanest analysed instruction sequence on 12 of 21 programs (median ×1.07); with fast-math on 9 of
+22 (median ×1.10). Where the code is at the floor, a further gain needs fewer instructions or
 shorter recurrences, a rewrite of the computation, not better scheduling.
 
-- **Faust** is fastest on filters, delay lines and reverbs, mostly through the certification-7
-  branch, which reorders operations and reads delay lines one sample ahead (dattorro: 2.7 ns for
+- **Faust** is fastest on most oscillators, filters and delay lines, mostly through its `-lang ocpp`
+  backend, which reorders operations and reads delay lines one sample ahead (dattorro: 2.75 ns for
   the options elected by fcautotool with fast-math, against 5.2 for the C++ and Flow ports and
-  10 to 17 ns for onda, Cmajor, YDSP and Faust 2.95.3). Its settled regime computes the smoothed parameters,
-  and what depends on them, once per block while they hold still: with the constant parameters
-  of the benchmark, hoa_octo takes 0.72 ns with fast-math against 14.7 for the C++ port; the
-  gain disappears while a parameter moves. In the motion pass (35 programs with controls), `ocpp`
-  is ×1.21 faster than the same code without the settled regime and the call memo when nothing
-  moves, ×1.04 under steps, ×0.98 when the controls never settle. The worst program is hoa_octo,
-  at ×0.51: its memo splits sine and cosine into separate calls that clang can no longer fuse.
-  The best Faust fast-math build takes ×1.35 the time it took with fixed controls; hoa_octo goes
-  from 0.65 to 24.6 ns. The other languages hardly slow down when the controls move (×1.05 to
-  ×1.08 with fast-math) and come closer: in strict mode, from fixed controls to controls that
-  never settle, onda goes from ×0.75 of the best Faust to ×0.89, C++ from ×0.75 to ×0.90, Flow
-  from ×0.74 to ×0.89, Cmajor from ×0.55 to ×0.67 and YDSP from ×0.51 to ×0.62.
-- **onda** wins as soon as it vectorizes (additive64 ×3.6 strict) and keeps its state in
-  registers (noise_gate ×1.9, tanh_drive ×1.7); it loses most where cert-7 settles the smoothed
-  parameters (hoa_octo, flute) or drops the `fmod` call (pitch_shifter), on dattorro and freeverb,
-  and with fast-math on the FIR and the delay-line programs (fir32c, tapiir, dattorro).
-- **Cmajor** is the fastest of all on tapiir (×1.9) and, level with onda, on diode_ladder (×1.12),
-  and level with Faust on phaser, in strict mode; its JIT is 8 % faster than its generated C++ on average. Its runtime runs
-  the processor one frame at a time and exchanges audio by copies: about 2 ns per sample, much
-  more with many channels (hoa_decoder ×0.11, mixer16 ×0.25).
-- **YDSP** is the fastest of all, with `fastMath`, on tanh_drive (×1.53); in strict mode it beats
-  the best Faust on moog_vcf (×1.07) and is level on diode_ladder (×1.01). Strict, it keeps
-  transcendentals on scalar libm, which costs it most, after the programs that cert-7 settles, on
-  autopan, filter_bank and phaser; its FIR (fir32c) and its delay matrices (tapiir, hoa_decoder)
-  are its weakest programs.
-- **C++**, written by hand, is 1.36 times faster than the generated C++ of Faust 2.95.3 and 1.57
-  times faster than Cmajor's, level with onda in strict mode (×1.01) and behind cert-7 `ocpp`
-  (×0.78). Alone or with the Flow port, it is the fastest of all on zita_rev (×1.4), mixer16
-  (×1.2, ×1.6 with fast-math), exciter, greyhole, moog_vcf and the violin (×1.1), and with
-  fast-math on karplus (×1.16). It loses where Faust rewrites the computation: hoa_octo (×0.08)
-  and the flute (×0.27), whose smoothed parameters cert-7 settles, pitch_shifter (×0.21), peq10
-  (×0.42), freeverb (×0.61) and frenchbell (×0.63), and with fast-math on the delay lines that
-  the elected options read ahead (tapiir, dattorro).
+  8.7 to 10.8 for onda, Cmajor, YDSP and `-lang cpp`). It writes sines and hyperbolic tangents as
+  polynomials that clang inlines and vectorizes: additive64 takes 31.9 ns in strict mode against
+  48.5 for onda and 160 for the C++ port, tanh_drive 0.59 against 1.01 and 1.56. Its settled regime
+  computes the smoothed parameters, and what depends on them, once per block while they hold still:
+  with the constant parameters of the benchmark, hoa_octo takes 0.64 ns with fast-math against 14.2
+  for the C++ port; the gain disappears while a parameter moves. In the motion pass (35 programs
+  with controls), `ocpp` is ×1.21 faster than the same code without the settled regime and the call
+  memo when nothing moves, ×1.06 under steps, ×0.99 when the controls never settle. The worst program
+  is hoa_octo, at ×0.51: its memo splits sine and cosine into separate calls that clang can no longer
+  fuse. The best Faust fast-math build takes ×1.30 the time it took with fixed controls; hoa_octo goes
+  from 0.64 to 20.1 ns. The other languages hardly slow down when the controls move (×1.02 to
+  ×1.06 with fast-math) and come closer: in strict mode, from fixed controls to controls that
+  never settle, onda goes from ×0.69 of the best Faust to ×0.81, C++ from ×0.69 to ×0.82, Flow
+  from ×0.68 to ×0.81, Cmajor from ×0.51 to ×0.61 and YDSP from ×0.47 to ×0.57.
+- **onda** wins where its state stays in registers (noise_gate ×2.1 strict, moog_vcf ×1.25, svf_mod
+  and diode_ladder ×1.09) and, with fast-math, on exciter (×1.24). It loses most where Faust settles
+  the smoothed parameters (hoa_octo, flute, virtual_analog) or drops the `fmod` call (pitch_shifter),
+  on dattorro, fm_pad and freeverb, and with fast-math on the FIR and the delay-line programs
+  (fir32c, tapiir, dattorro).
+- **Cmajor** beats the best Faust on noise_gate (×1.59, behind onda) and diode_ladder (×1.06), and is
+  level with it on svf_mod, in strict mode; its JIT is 6 % faster than its generated C++ on average.
+  Its runtime runs the processor one frame at a time and exchanges audio by copies: about 2 ns per
+  sample, much more with many channels (hoa_decoder ×0.13, mixer16 ×0.25).
+- **YDSP** is the fastest of all on diffuser32 in strict mode (×1.24); it beats the best Faust on
+  moog_vcf (×1.20) and is level on diode_ladder (×1.00). Strict, it keeps transcendentals on scalar
+  libm, which costs it most, with the programs that Faust settles, on additive64, tanh_drive, fm_pad
+  and autopan; with `fastMath`, tanh_drive falls from 3.07 to 0.93 ns. Its FIR (fir32c) and its
+  matrices (hoa_decoder) are also among its weakest programs.
+- **C++**, written by hand, is level with the C++ that `faust -lang cpp` generates (×0.98) and with
+  onda (×1.00) in strict mode, 1.58 times faster than Cmajor's, and behind `ocpp` (×0.73). Alone or
+  with the Flow port, it is the fastest of all on zita_rev (×1.4), mixer16 (×1.2, ×1.7 with
+  fast-math), exciter (×1.24), greyhole and the violin (×1.1), and with fast-math on moog_vcf (×1.36)
+  and karplus (×1.16). It loses where Faust rewrites the computation: hoa_octo (×0.08), the flute
+  (×0.28) and virtual_analog (×0.50), whose smoothed parameters Faust settles, additive64 (×0.20) and
+  tanh_drive (×0.38), whose sines and tangents it inlines, pitch_shifter (×0.20), peq10 (×0.41),
+  freeverb and frenchbell (×0.60), and with fast-math on the delay lines that the elected options
+  read ahead (tapiir, dattorro).
 - **Flow**, whose ports follow the C++ ones operation for operation and reach clang as C, is
   level with the C++ port on average (C++ takes 0.99 of Flow's time strict, 1.01 with
   fast-math), with the same output bit for bit in the strict build. It is slower in strict mode
   on zita_rev (×0.80 of the C++ port's speed), peq10 (×0.90) and frenchbell (×0.93), where the
   calls that flowc adds after every local array change how clang compiles the sample loop (see
   below). With fast-math it is faster than the C++ port on flanger (×1.21), peq10 (×1.15) and
-  diode_ladder (×1.14); the loops of flanger and diode_ladder have the same instructions in
+  diode_ladder (×1.13); the loops of flanger and diode_ladder have the same instructions in
   both, so the gap lies in how clang places and schedules them.
 
 ## Engines
@@ -109,10 +119,10 @@ channels), interleaved and shuffled. The name is the one printed by `bench` and 
 
 | Language | Engine | What runs |
 | --- | --- | --- |
-| Faust 2.95.3 | `cpp-scal`, `cpp-vec` | `faust -lang cpp`, `-scal` or `-vec -vs 32`, clang `-O3` with its default contract (FMA) or at `-ffp-contract=off` (the IEEE pass) |
+| Faust 2.98.3 | `cpp-scal`, `cpp-vec` | `faust -lang cpp`, `-scal` or `-vec -vs 32`, clang `-O3` with its default contract (FMA) or at `-ffp-contract=off` (the IEEE pass) |
 | | `cpp-scal-fm`, `cpp-vec-fm`, `cpp-vec-acc` | the same with `-ffast-math`; `cpp-vec-acc` adds `-fveclib=Accelerate` |
 | | `llvm-scal`, `llvm-vec`, `llvm48` | `libfaustwithllvm` JIT, `-scal` or `-vec`; `llvm48` with the sample rate fixed at 48 kHz |
-| Faust cert-7 | `ocpp`, `ocpp-fm`, `ocpp48` | faust of the `master-dev-certification-7` branch (2.94.1, 7db73ba19), `-lang ocpp`, strict or `-ffast-math`, `ocpp48` with a fixed sample rate |
+| | `ocpp`, `ocpp-fm`, `ocpp48` | `faust -lang ocpp`, strict or `-ffast-math`, `ocpp48` with a fixed sample rate |
 | | `best-fm`, `best48-fm` | the options elected by `fcautotool` (`results/autotool/`), compiled with `-ffast-math` |
 | onda | `onda`, `onda-fm` | AOT object (`--emit obj -b 256 --sr 48000`), strict or `--fast-math`, called through the raw ABI |
 | Cmajor | `cmaj-cpp`, `cmaj-cpp-fm` | the C++ class of `cmaj generate --target=cpp`, clang `-O3` (IEEE pass: `-ffp-contract=off`) or `-O3 -ffast-math` |
@@ -121,31 +131,9 @@ channels), interleaved and shuffled. The name is the one printed by `bench` and 
 | C++ | `cxx`, `cxx-fm` | the hand-written class of `dsp/NAME.cpp`, clang `-O3` (IEEE pass: `-ffp-contract=off`) or `-O3 -ffast-math` |
 | Flow | `flow`, `flow-fm` | `dsp/NAME.flow` and the allocation footer `tools/flow_abi.flow`, compiled by `flowc` in library mode (no run-time checks) to C, then clang `-O3` (IEEE pass: `-ffp-contract=off`) or `-O3 -ffast-math` |
 
-Faust LLVM marks every operation fast-math: its columns count as fast-math. The certification-7
-faust compiles all 38 programs, the violin and the flute included, which the certification-4
-branch rejected (its interval analysis could not bound the `de.fdelay4` index). At equal build,
-cert-7 and cert-4 are level on average (geometric means within 2 %), with large moves on single
-programs in both directions (peq10 `ocpp-fm` 2.3 times faster, distortion `ocpp48` IEEE 1.8 times
-slower). From commit 06dd38660 to 7db0ae9cd of the branch (integer narrowing, common sub-sums
-factored before the sums of products), the cert-7 engines are level on average (geometric means
-×1.01 to ×1.05, the untouched engines within 1 %), with gains on the physical models: karplus
-1.4 to 1.7 times faster on every cert-7 engine (`ocpp` IEEE 7.9 to 6.0 ns, `ocpp48` 7.7 to 4.9),
-the clarinet and the flute 1.1 to 1.2 times, the violin up to 1.3 times; fcautotool changes its pick
-on 11 programs, mostly near-ties. The floors of `tools/loop_bound.py` are the same, in cycles,
-for every program. From 7db0ae9cd to 7db73ba19 (the settled regime, on by default: the smoothers
-and what depends on them computed once per block while they are all settled; a costly call made
-again only when an argument changed; long FIRs in partial sums; `fmod` without its call when the
-dividend lies in [0, 2w)), the cert-7 engines are 1.2 to 1.4 times faster on average (geometric
-means ×0.72 to ×0.82, the untouched engines within 1 %). The settled regime and the call memo give
-the large gains, on the programs that smooth their parameters: hoa_octo `ocpp-fm` 15.9 to
-0.72 ns (the `cosf` of its smoothed angles), the flute 17.7 to 4.0, virtual_analog and distortion
-about 2 times. The benchmark holds its parameters constant, the steady state that these favour.
-`fmod` without its call makes pitch_shifter 5 times faster (8.8 to 1.7 ns), and the partial sums
-make the FIRs 4 times faster with fast-math (fir32c `ocpp-fm` 4.0 to 0.95 ns), not in strict
-mode. fcautotool changes its pick on 20 programs. Some
-ocpp sample loops are now printed twice, settled and not, and `tools/loop_bound.py` no longer
-analyses them (crybaby, dattorro, moog_vcf, the fir32 picks); the clock it measures went from
-4.31 to 4.59 GHz, which raises every ratio to the floor by 6 %.
+Faust LLVM marks every operation fast-math: its columns count as fast-math. The C++ backends of
+Faust 2.98.3 write `sin`, `cos` and `tanh` as polynomials with explicit fused multiply-adds, in the
+IEEE pass too; Faust LLVM and the other languages call libm or SLEEF.
 
 ## Programs
 
@@ -177,15 +165,19 @@ its detector. Four alternative onda writings (`fir32`, `hoa_decoder`, `mixer16`,
 are measured but kept out of the means; they have no Cmajor, YDSP, C++ or Flow version.
 
 Every engine's output is compared with Faust C++ over 4 s. In the IEEE pass, where neither side
-contracts multiply-adds, the strict onda, Cmajor, YDSP, C++ and Flow ports stay within 8·10⁻⁴
-relative RMS of Faust, the largest on additive64 (f32 phase drift); several are bit-exact. In the default pass,
+contracts multiply-adds, the strict onda, Cmajor, YDSP, C++ and Flow ports stay within 1.1·10⁻³
+relative RMS of Faust, the largest on the flute, except on virtual_analog; several are bit-exact. In the default pass,
 where clang fuses multiply-adds in the Faust reference, greyhole differs by 0.2 for every engine
 that does not fuse, Faust's own included: its prime-length smoothing recursion amplifies the last
-bit into slowly wandering delay lengths. Every certification-7 build differs by 7.5·10⁻³ on
-virtual_analog, in both passes, its strict `ocpp` included, where the other engines match Faust
-C++ (the certification-4 strict build was exact; its fast-math builds were wrong, at 0.88). With
+bit into slowly wandering delay lengths. On virtual_analog every port differs by 7.6·10⁻³,
+in both passes: there it is Faust that moved, its 2.95.3 matched the ports. With
 `-ffast-math`, clang reassociates the zero-delay-feedback loop of the C++ diode_ladder: 1.6·10⁻²
-(its strict build is at 3·10⁻⁶).
+(its strict build is at 3·10⁻⁶); fixing the sample rate moves the one of `ocpp` by 7·10⁻³.
+
+**Faust LLVM is wrong on two programs**, by 0.26 on the flute and 0.83 on virtual_analog: a defect
+of 2.98.3, whose fix is not in that release. Its times stay in the tables, but it is never the
+best Faust build there. While the controls move, the fast-math `ocpp` builds also leave the other
+engines, by up to 0.15 on the clarinet and 0.13 on the violin; the strict `ocpp` does not.
 
 ## What the ports taught
 
@@ -260,17 +252,14 @@ language. These measurements, taken while porting, decided the form of the ports
   (AMDGPU, etc.), which `build.rs` does not link.
   `llvm-objcopy` from LLVM 21 (`/opt/local/libexec/llvm-21/bin`) renames the symbols of the
   strict and fast-math objects, which export the same names.
-- **Faust**: `faust` and `/usr/local/lib/libfaustwithllvm.a` (with libz, libzstd, libxml2,
+- **Faust**: `/usr/local/lib/libfaustwithllvm.a` (with libz, libzstd, libxml2,
   libncurses from MacPorts in `/opt/local/lib`), and the libraries of the `../faustlibraries`
   checkout (`FAUSTLIB` in `build.sh`; the results were measured at faustlibraries `cd7555d`).
-  The `cpp-*` engines use `tools/faust-ref` (`FAUST_REF=...`
-otherwise), master-dev 2.95.3, the build of `libfaustwithllvm.a`, rebuilt by
-`BRANCH=0b21bae83 OUT=faust-ref tools/build-faust-cert.sh`, so that the reference does not follow
-whatever `faust` is installed. `tools/faust-cert7`, the faust of the
-  `master-dev-certification-7` branch at 7db73ba19, is not versioned: `BRANCH=7db73ba19
-  tools/build-faust-cert.sh` rebuilds it from `/Users/letz/faust` (`git archive`, the working
-  tree is not touched; without `BRANCH`, the head of the branch; `BRANCH=... OUT=...`
-  for another branch, then `CERT_BIN=...` to use it). `sr48/`, the
+  Every C++ engine uses `tools/faust-ref` (`FAUST_REF=...` otherwise), Faust 2.98.3, so that the
+  results do not follow whatever `faust` is installed. It is not versioned: `tools/build-faust-cert.sh`
+  rebuilds it at `e0f4770bd` from `/Users/letz/faust` (`git archive`, the working tree is not
+  touched). `BRANCH=... OUT=...` builds another revision under another name, and `CERT_BIN=...` then
+  uses it for the ocpp engines. `sr48/`, the
   libraries with `SR = 48000.0` in `platform.lib`, is recreated by `tools/make-sr48.sh`, which
   `build.sh` calls when it is missing.
 - **Cmajor** 1.0.3209: `cmaj` in the `PATH` (`CMAJ=...` otherwise), the API headers in
@@ -289,14 +278,14 @@ whatever `faust` is installed. `tools/faust-cert7`, the faust of the
   script exports that commit with `git archive` and bootstraps the self-hosted compiler from its
   checked-in C with `cc`, in about a minute. Since 2.0.0, Flow is not open source ("all rights
   reserved"): the compiler is built from its public repository and not redistributed here.
-- **Pinned copies**: the measurement of 22 December 2026 took the libraries, their `sr48` copy,
-  libfaust and the Faust headers from the November toolchain (`tools/toolchain.sh 2026-11`),
-  onda from the December one, and Cmajor from a build of 1.0.3209, because the faustlibraries
-  checkout, the installed libfaust and the installed Cmajor (1.0.3415) had moved on:
-  `T=$PWD/toolchains/2026-11 T12=$PWD/toolchains/2026-12 C=$PWD/../SoundStacks/cmajor/build/tools
-  ONDA=$T12/bin/onda ONDA_INCLUDE=$T12/include FAUSTLIB=$T/faustlibraries SR48DIR=$T/sr48
-  LIBFAUST=$T/lib/libfaustwithllvm.a FAUST_INC=-I$T/include
-  CMAJ=$C/command/cmaj CMAJ_DYLIB=$C/CmajDLL/libCmajPerformer.dylib ./run_all.sh`.
+- **Pinned copies**: the results are the `faust-2.98.3` run of the session of the same name
+  (23 December 2026, copied from `results/sessions/faust-2.98.3/faust-2.98.3/`), measured with the
+  compilers pinned in `toolchains/faust-2.98.3.env` rather than with the installed ones, which move
+  with other work. To measure them again (Cmajor is checked, not built: `CMAJ` and `CMAJ_DYLIB` name
+  a build of 1.0.3209):
+  `tools/toolchain.sh faust-2.98.3; SESSION=again RUNS=faust-2.98.3 MOTION=1 ./run_all.sh`.
+  The previous results (Faust 2.95.3 and certification-7) are in the commit b82a5c4, and the same
+  toolchain measured the same night as 2.98.3 in `results/sessions/faust-2.98.3/results-2026-12/`.
 
 ## Usage
 
@@ -328,6 +317,7 @@ python3 report/gen.py .                # then regenerate the report
 
 `loop_bound.py` reads the objects left in `build/` by the last pass (the strict ones are the
 `-ffp-contract=off` pass) and needs `llvm-objdump` (`OBJDUMP`, MacPorts LLVM 21 by default).
+`TOOLCHAIN=faust-2.98.3` reads those of a pinned toolchain, in `build/tc-faust-2.98.3/`.
 
 ### Parameters in motion
 
@@ -370,12 +360,10 @@ cd build/hoa_octo && BENCH_MOTION=steps BENCH_TRACE=trace.tsv ./bench ../../dsp/
 
 The trace of three programs shows when `ocpp` returns to the settled regime after a step: the
 first block whose time, and every later one's, stays within 15 % of the settled time. That takes
-64 to 95 blocks (0.34 to 0.51 s) on hoa_octo, 66 blocks (0.35 s) on flute, and 39 to 68 blocks
-(0.21 to 0.36 s) on autopan. During those blocks, `ocpp` costs as much as the witness on flute
-(19.2 against 18.9 ns). It costs more on hoa_octo (64 against 31 ns) and autopan (9.9 against
-7.3 ns), whose memos split the sine and cosine of one angle: the code of autopan makes 5 calls
-to `cosf` and 5 to `sinf`, where the witness makes 2 to `__sincosf_stret`. Neither the witness
-nor the LLVM engines change speed at a step.
+65 to 95 blocks (0.35 to 0.51 s) on hoa_octo, 66 blocks (0.35 s) on flute, and 35 to 54 blocks
+(0.19 to 0.29 s) on autopan. During those blocks, `ocpp` costs as much as the witness on flute
+(×0.97). It costs more on hoa_octo (×2.0 to ×2.2) and autopan (×1.2), whose memos split the sine and
+cosine of one angle into separate calls, where the witness makes one call to `__sincosf_stret`.
 
 ### Comparing compiler versions
 
@@ -416,8 +404,8 @@ the compilers and of the ports.
 | `tools/ydsp/` | YDSP engine: C interface over `yup_dsp_jit`, and the CMake project that builds it as a static library |
 | `report/gen.py`, `report/template.html` | Merge the two passes (`results/results.json`) and generate the HTML report |
 | `report/readme_chart.py` | The README chart, `report/languages-light.svg` and `report/languages-dark.svg` |
-| `tools/faust-cert.sh`, `tools/faust-cert-sr48.sh` | cert-7 faust with the faustlibraries libraries, or with `sr48/` |
-| `tools/build-faust-cert.sh`, `tools/make-sr48.sh` | Recreate the generated, unversioned items (`tools/faust-cert7`, `tools/faust-ref`, `sr48/`) |
+| `tools/faust-cert.sh`, `tools/faust-cert-sr48.sh` | faust of the ocpp engines with the faustlibraries libraries, or with `sr48/` |
+| `tools/build-faust-cert.sh`, `tools/make-sr48.sh` | Recreate the generated, unversioned items (`tools/faust-ref`, `sr48/`) |
 | `tools/autotune_all.sh` | Elects the options of each program with `fcautotool` |
 | `toolchains/NAME.env`, `tools/toolchain.sh` | Pinned compiler versions, and the script that builds them in `toolchains/NAME/` |
 | `sources/NAME.env`, `tools/sources.sh` | Pinned port revisions per language, assembled in `build/sources/NAME/dsp/` |
@@ -435,6 +423,11 @@ the compilers and of the ports.
   C++ class (`initialise(0, 48000)`), YDSP (`prepare(48000, 256)`), the C++ ports
   (`prepare(48000)`) and the Flow ports (`dsp_prepare(s, 48000)`) get it at run time, except
   the fixed-SR Faust builds.
+- The Cmajor JIT treats a parameter as a constant when the host never asks for its endpoint's
+  handle, which must be done before linking. The harness asks for all of them since the commit
+  2a09539 (22 December 2026), as a host that moves them must; the results before it timed programs
+  with frozen parameters (tapiir 3.3 ns instead of 7.8, noise 1.5 instead of 4.0, karplus 14.3
+  instead of 5.9).
 - Cmajor exchanges audio by copies (`setInputFrames`, `advance`, `copyOutputFrames`): they are
   part of its measured time. The other engines process the harness buffers in place.
 - clang contracts into FMA by default; the strict columns use the `-ffp-contract=off` pass.
@@ -446,7 +439,7 @@ the compilers and of the ports.
 - The time of a compiled object can depend on its address. The `ocpp` object of frenchbell
   (2304 bytes) takes 11.4 to 11.9 ns per sample at most addresses, but 17.8 to 30 ns when its
   address modulo 16 KB falls between 14144 and 15103 (in a test program; 14336 to 14848 in
-  the bench, on every cert-7 engine). Moving the input and output buffers does not move that
+  the bench, on every ocpp engine; measured with certification-7). Moving the input and output buffers does not move that
   window. With the address left to malloc, it changed from one process to the next, and 5 of
   16 runs of frenchbell drew the slow time, while the rounds of each run agreed (MAD < 1 %).
   The harness therefore places every C++ class generated by Faust in its own block aligned on

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Elects the best Faust options for every kernel with fcautotool (faust of the ocpp* engines).
 # TOOLCHAIN=NAME uses toolchains/NAME/ and writes the AUTOTOOL directory of toolchains/NAME.env;
-# otherwise tools/faust-cert7 and results/autotool (AUTOTOOL_DIR=... with CERT_BIN=... for another build).
+# otherwise tools/faust-ref and results/autotool (AUTOTOOL_DIR=... with CERT_BIN=... for another build).
 set -u
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${AUTOTOOL_DIR:-$HERE/results/autotool}"

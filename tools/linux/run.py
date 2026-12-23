@@ -256,7 +256,7 @@ def main():
     parser.add_argument("--libfaust", type=Path, required=True, help="shared libfaust with LLVM")
     parser.add_argument("--faust-include", type=Path, required=True, help="directory containing faust/")
     parser.add_argument("--faust-libraries", type=Path, required=True, help="directory containing stdfaust.lib")
-    parser.add_argument("--cert", type=Path, help="certification-branch Faust (upstream uses cert-7)")
+    parser.add_argument("--cert", type=Path, help="Faust of the ocpp engines (may be the same binary as --faust)")
     parser.add_argument("--cmajor", type=Path, help="Cmajor CLI (default: cmaj on PATH when Cmajor is enabled)")
     parser.add_argument("--cmajor-include", type=Path, help="directory containing the cmajor/ and choc/ headers")
     parser.add_argument("--cmajor-library", type=Path, help="libCmajPerformer.so for Cmajor JIT")

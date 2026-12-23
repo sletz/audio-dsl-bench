@@ -20,8 +20,8 @@ The strict build uses strict arithmetic (0.9.2's default, `--strict-math` later)
 build passes `--fast-math`.
 
 From the benchmark checkout, put the dependencies in `build/toolchains/` or substitute
-existing checkouts. The Faust and faustlibraries revisions match the upstream report and
-`fcautotool` picks.
+existing checkouts. The Faust (2.98.3) and faustlibraries revisions match the macOS report and its
+`fcautotool` picks; Faust 2.98.3 has not been measured on Linux yet.
 
 ```bash
 deps="$PWD/build/toolchains"
@@ -34,8 +34,7 @@ tar -xJf "$deps/onda-0.9.2-linux-x64.tar.xz" -C "$deps"
 export PATH="$deps/onda-0.9.2-linux-x64/bin:$PATH"
 
 git clone https://github.com/grame-cncm/faust "$deps/onda-faust-main"
-git -C "$deps/onda-faust-main" checkout --detach 0b21bae83
-git -C "$deps/onda-faust-main" worktree add --detach "$deps/onda-faust-cert7" 7db73ba19
+git -C "$deps/onda-faust-main" checkout --detach e0f4770bd
 git clone https://github.com/grame-cncm/faustlibraries "$deps/onda-faust-libraries"
 git -C "$deps/onda-faust-libraries" checkout --detach cd7555d
 git clone https://github.com/kunitoki/yup "$deps/yup"
@@ -48,9 +47,6 @@ cmake -S "$deps/onda-faust-main/build" -B "$deps/onda-faust-main-cmake" -G Ninja
   '-DOLDCPP_BACKEND=COMPILER DYNAMIC' -DINCLUDE_OSC=OFF -DINCLUDE_HTTP=OFF \
   -DINCLUDE_EMCC=OFF -DINCLUDE_WASM_GLUE=OFF
 cmake --build "$deps/onda-faust-main-cmake" --target faust dynamiclib --parallel 6
-
-make -C "$deps/onda-faust-cert7/build" cmake BACKENDS=regular.cmake TARGETS=regular.cmake
-make -C "$deps/onda-faust-cert7/build" faust BUILDOPT='--parallel 6'
 
 cmake -S tools/ydsp -B build/linux-ydsp -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DYUP_ROOT="$deps/yup"
@@ -92,7 +88,7 @@ git -C "$cmajor/source" -c submodule.3rdParty/choc.url=https://github.com/Trackt
 
 Choose an available performance core for `--cpu`. The Linux results used CPU 12.
 `--libmvec` adds a Faust vector build using glibc's vector functions, analogous
-to the Accelerate variant on macOS. `--cert` adds the cert-7 C++ builds and reuses the
+to the Accelerate variant on macOS. `--cert` adds the `-lang ocpp` builds, here with the same Faust, and reuses the
 upstream `fcautotool` selections. Omitting either option leaves out that group.
 The Cmajor include and library options enable both Cmajor backends. The CLI defaults
 to `cmaj` on the path when `--cmajor` is omitted.
@@ -103,7 +99,7 @@ python3 tools/linux/run.py \
   --faust-include "$deps/onda-faust-main/architecture" \
   --libfaust "$deps/onda-faust-main/build/lib/libfaust.so" \
   --faust-libraries "$deps/onda-faust-libraries" \
-  --cert "$deps/onda-faust-cert7/build/bin/faust" \
+  --cert "$deps/onda-faust-main/build/bin/faust" \
   --cmajor "$cmajor/linux/x64/cmaj" \
   --cmajor-include "$cmajor/source/include" \
   --cmajor-library "$cmajor/linux/x64/libCmajPerformer.so" \
@@ -129,7 +125,7 @@ Check each workload's `build.log` and `run.log` for compiler or JIT diagnostics.
 The Linux and macOS figures are not directly comparable. On Linux, the best Faust build is
 chosen among more builds: strict adds `cpp48-scal` and `cpp48-vec` to the four of the macOS
 IEEE columns, and fast-math adds the `cpp48-*-fm` builds and `llvm48-vec`, with
-`cpp-vec-libmvec` in place of Accelerate. The cert-7 option sets used by `--cert` were elected
+`cpp-vec-libmvec` in place of Accelerate. The option sets used by `--cert` were elected
 by `fcautotool` on an Apple M5, not on the x86-64 machine.
 
 Append workload names to run a subset. `--ir NAME` writes Onda MIR and optimized LLVM
