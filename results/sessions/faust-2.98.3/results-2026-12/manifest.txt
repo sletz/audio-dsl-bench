@@ -1,0 +1,12 @@
+toolchain results-2026-12 (toolchains/results-2026-12.env)
+faust-ref   0b21bae83  FAUST Version 2.95.3
+faust-cert  7db73ba19  FAUST Version 2.94.1
+libfaust    LLVM 21.1.8
+faustlib    cd7555d11
+onda        dbd9ae834  Onda 0.9.4
+yup         a25ec06fc
+flow        33d1e3558  2.0.0
+cmaj        1.0.3209
+fcautotool  /usr/local/bin/fcautotool 45d7aee40812
+clang       Apple clang version 21.0.0 (clang-2100.5.3.3)
+sources     dsp/ of the working tree at 55dc40870

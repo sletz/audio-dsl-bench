@@ -57,3 +57,4 @@ The `best-fm` engine depends on an fcautotool election made with the toolchain's
 | --- | --- | --- |
 | `compilers-2026-12` | November and December 2026 compilers, November ports | [compilers-2026-12.md](compilers-2026-12.md) |
 | `onda-pr2` | Onda ports of PR #2, with both toolchains | [onda-pr2.md](onda-pr2.md) |
+| `faust-2.98.3` | Faust 2.98.3 against the Faust of the main results, controls fixed and in motion | [faust-2.98.3.md](faust-2.98.3.md) |
