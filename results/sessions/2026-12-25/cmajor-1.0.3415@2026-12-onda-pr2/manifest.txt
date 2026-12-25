@@ -1,0 +1,21 @@
+toolchain cmajor-1.0.3415 (toolchains/cmajor-1.0.3415.env)
+faust-ref   e0f4770bd  FAUST Version 2.98.3
+faust-cert  e0f4770bd  FAUST Version 2.98.3
+libfaust    LLVM 21.1.8
+faustlib    cd7555d11
+onda        dbd9ae834  Onda 0.9.4
+yup         a25ec06fc
+flow        33d1e3558  2.0.0
+cmaj        1.0.3415
+fcautotool  /usr/local/bin/fcautotool 45d7aee40812
+clang       Apple clang version 21.0.0 (clang-2100.5.3.3)
+sources     2026-12-onda-pr2 (sources/2026-12-onda-pr2.env)
+src-faust   2a095391c  files d43de081b897  (2a09539)
+src-onda    7fa7df8d5  files 09cbaa8837df  (7fa7df8d5)
+src-cmaj    2a095391c  files c933704a92c5  (2a09539)
+src-ydsp    2a095391c  files 52adfd26acfc  (2a09539)
+src-cxx     2a095391c  files f39ade55ae90  (2a09539)
+src-flow    2a095391c  files 6dcef533582b  (2a09539)
+src-params  2a095391c  files 598dc319c1be  (2a09539)
+bench       1e31cb396  files c5e09266a196
+machine     Apple M5, Mac17,2, macOS 26.7.4 (25G429)

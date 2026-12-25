@@ -33,10 +33,11 @@ programs on x86-64 Linux.
   inside an f32 expression is a C `double` in flowc's output, so they use typed `const`s.
 - **Pinned versions.** Onda 0.9.4 (processor ABI 7, `toolchains/2026-12/bin/onda`), Faust 2.98.3
   `e0f4770bd` for every Faust engine (`tools/faust-ref`), faustlibraries `cd7555d`,
-  Cmajor 1.0.3209 (its `cmaj` and `libCmajPerformer.dylib`: `CMAJ` and `CMAJ_DYLIB` when the
+  Cmajor 1.0.3415 (its `cmaj` and `libCmajPerformer.dylib`: `CMAJ` and `CMAJ_DYLIB` when the
   installed one is another version), Flow `33d1e355` (2.0.0, `tools/flowc`). Changing one means updating `README.md` and `tools/linux/README.md`, and
   remeasuring. `results/autotool/` was elected with that Faust. The main results
-  are a copy of the `faust-2.98.3` run of the session of that name.
+  are a copy of the `cmajor-1.0.3415@2026-12-onda-pr2` run of the session `2026-12-25`. The Linux guide still
+  names Cmajor 1.0.3209, with which it was written.
 - **Unversioned build products.** `tools/faust-ref`, `tools/flowc` and `sr48/`
   are rebuilt by `tools/build-faust-cert.sh`, `tools/build-flow.sh` and `tools/make-sr48.sh`; `toolchains/NAME/` by
   `tools/toolchain.sh NAME`; `build/` is scratch.

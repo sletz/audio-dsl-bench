@@ -52,6 +52,7 @@ the results, the report, the ports, the bench and the manifests of the compilers
 | tag | commit | compilers | ports | session |
 | --- | --- | --- | --- | --- |
 | `results/2026-12-23` | `dd8461c` | `toolchains/faust-2.98.3.env` | `sources/2026-12.env` | `faust-2.98.3` |
+| `results/2026-12-26` | the tagged commit | `toolchains/cmajor-1.0.3415.env` | `sources/2026-12-onda-pr2.env` | `2026-12-25` |
 
 ```bash
 git show results/2026-12-23                 # what was measured, and with what
@@ -88,3 +89,4 @@ The `best-fm` engine depends on an fcautotool election made with the toolchain's
 | `compilers-2026-12` | November and December 2026 compilers, November ports | [compilers-2026-12.md](compilers-2026-12.md) |
 | `onda-pr2` | Onda ports of PR #2, with both toolchains | [onda-pr2.md](onda-pr2.md) |
 | `faust-2.98.3` | Faust 2.98.3 against the Faust of the previous main results, controls fixed and in motion | [faust-2.98.3.md](faust-2.98.3.md) |
+| `2026-12-25` | Onda ports of PR #2 against the former ones, with Faust 2.98.3 and Cmajor 1.0.3415, controls fixed and in motion | [2026-12-25.md](2026-12-25.md) |
