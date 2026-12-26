@@ -29,12 +29,12 @@ function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i3
     # declared once: a local array declared in the loop costs a call per sample (flowc's stack profiling)
     let mut v: array<f32, 7> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     for i in 0 to n step 1 {
-        for j in 0 to 7 {
+        for j in 0 to 7 step 1 {
             v[j] = x[j][i]
         }
-        for k in 0 to 8 {
+        for k in 0 to 8 step 1 {
             let mut acc: f32 = 0.0
-            for j in 0 to 7 {
+            for j in 0 to 7 step 1 {
                 acc = acc + M[k * 7 + j] * v[j]
             }
             y[k][i] = acc

@@ -47,7 +47,7 @@ function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
         s.gain[l] = 1.0
         s.delay[l] = DELAY_DEFAULTS[l]
     }
-    for m in 0 to 2 {
+    for m in 0 to 2 step 1 {
         for j in 0 to NUM_LINES step 1 {
             s.out_tap[m][j] = 0.1
         }
@@ -87,7 +87,7 @@ function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i3
         ig[2 * l + 1] = s.in_gain[l][1]
         g[l] = s.gain[l]
     }
-    for m in 0 to 2 {
+    for m in 0 to 2 step 1 {
         for j in 0 to NUM_LINES step 1 {
             ot[6 * m + j] = s.out_tap[m][j]
         }
@@ -116,7 +116,7 @@ function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i3
         yv[3] = nv[3]
         yv[4] = nv[4]
         yv[5] = nv[5]
-        for m in 0 to 2 {
+        for m in 0 to 2 step 1 {
             let mut acc: f32 = oi[2 * m] * x0 + oi[2 * m + 1] * x1
             for j in 0 to NUM_LINES step 1 {
                 acc = acc + ot[6 * m + j] * yv[j]

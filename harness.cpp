@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <sstream>
 #include <map>
 #include <memory>
 #include <new>
@@ -66,6 +67,7 @@ dsp* make_cxx_strict();  // nullptr when the program has no hand-written C++ por
 dsp* make_cxx_fast();
 dsp* make_flow_strict();  // nullptr when the program has no Flow port (dsp/NAME.flow)
 dsp* make_flow_fast();
+dsp* make_flow_mlir();  // nullptr too without mlir-opt
 #endif
 
 #ifdef CMAJ_SRC
@@ -422,6 +424,8 @@ int main(int argc, char** argv) {
     // Flow (dsp/NAME.flow), flowc to C in library mode, clang strict and -ffast-math
     add_faust("flow", make_flow_strict());
     add_faust("flow-fm", make_flow_fast());
+    // the same port through flowc's MLIR backend, strict only
+    add_faust("flow-mlir", make_flow_mlir());
 #endif
     // YUP's YDSP JIT (asmjit), strict and with its default fastMath
     add_faust("ydsp", make_ydsp(0));
@@ -449,6 +453,17 @@ int main(int argc, char** argv) {
         auto* registered = factory.get();
         factories.push_back(std::move(factory));
         add_faust(label.c_str(), registered->createDSPInstance());
+    }
+
+    // BENCH_ENGINES="cpp-,ocpp,flow-mlir" keeps only the engines whose name starts with one of these prefixes
+    // (the reference cpp-scal, and ocpp-nost for the motion pass, must be among them)
+    if (const char* only = std::getenv("BENCH_ENGINES"); only && *only) {
+        std::vector<std::string> prefixes;
+        std::stringstream list(only);
+        for (std::string p; std::getline(list, p, ',');) if (!p.empty()) prefixes.push_back(p);
+        engines.erase(std::remove_if(engines.begin(), engines.end(), [&](const auto& e) {
+            return std::none_of(prefixes.begin(), prefixes.end(), [&](const std::string& p) { return e->name.compare(0, p.size(), p) == 0; });
+        }), engines.end());
     }
 
     // The controls of the motion pass: dsp/NAME.params, their default value and range read from the sliders of

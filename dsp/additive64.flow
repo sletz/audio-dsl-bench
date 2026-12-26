@@ -24,7 +24,7 @@ struct Dsp {
 
 function update(s: ptr<Dsp>) -> void {
     # (k + 1) / sr * freq, the grouping Faust's code uses (its (k+1)/sr is a constant)
-    for k in 0 to 64 {
+    for k in 0 to 64 step 1 {
         s.inc[k] = (k + 1) as f32 / s.sample_rate * s.freq
     }
 }
@@ -32,7 +32,7 @@ function update(s: ptr<Dsp>) -> void {
 function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
     s.freq = 110.0
     s.sample_rate = sample_rate
-    for k in 0 to 64 {
+    for k in 0 to 64 step 1 {
         s.amp[k] = ONE / (k + 1) as f32
     }
     update(s)
@@ -41,12 +41,12 @@ function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
 function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
     let o: ptr<f32> = outs[0]
     let mut p: array<f32, 64>
-    for k in 0 to 64 {
+    for k in 0 to 64 step 1 {
         p[k] = s.phase[k]
     }
     for i in 0 to n step 1 {
         let mut acc: f32 = 0.0
-        for k in 0 to 64 {
+        for k in 0 to 64 step 1 {
             # wrap (p + inc), written as Faust's code computes it
             let q: f32 = s.inc[k] - floorf(s.inc[k] + p[k]) + p[k]
             p[k] = q
@@ -54,7 +54,7 @@ function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i3
         }
         o[i] = acc * GAIN
     }
-    for k in 0 to 64 {
+    for k in 0 to 64 step 1 {
         s.phase[k] = p[k]
     }
 }

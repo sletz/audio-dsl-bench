@@ -79,6 +79,11 @@ programs on x86-64 Linux.
   `static`, `steps`, `moving`; "Parameters in motion" in the README); `MOTION=0` skips it,
   `MOTION_ONLY=1` runs it alone, and a session runs it only with `MOTION=1`. `ocpp-nost` exists
   only in that pass, so it is in none of the engine lists below.
+- `BENCH_ENGINES="cpp-,ocpp,best,llvm,flow-mlir"` times only the engines whose name starts with one of these
+  prefixes (keep `cpp-` and `ocpp`, the references). Such a session lacks the other engines: it cannot become the main results.
+- `flow-mlir` (the Flow ports through Flow's MLIR backend, strict only, without `fdn8`) is built when `MLIR_BIN` holds
+  `mlir-opt`: by default, and in a toolchain that sets it (`flow-mlir.env`). It is in no engine list of the report or of
+  `tools/linux/`. An edit of a Flow port for it must leave the machine code of the C engines unchanged.
 
 ## Where things are listed
 

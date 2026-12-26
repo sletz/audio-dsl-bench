@@ -129,6 +129,9 @@ ver() { [ -x "$1" ] && "$1" --version | head -1 || echo "(not built)"; }
   if [ -n "${FLOW_REV:-}" ]; then
     echo "flow        $(git -C "$FLOW_REPO" rev-parse --short=9 "$FLOW_REV^{commit}")  $(cut -d' ' -f2 "$T/bin/flowc.version" 2>/dev/null || echo "(not built)")"
   fi
+  if [ -n "${MLIR_BIN:-}" ]; then
+    echo "mlir        $("$MLIR_BIN/mlir-opt" --version 2>/dev/null | sed -n 's/.*LLVM version //p' || true)"
+  fi
   echo "cmaj        $CMAJ_HAVE"
   echo "fcautotool  $(command -v fcautotool) $(shasum "$(command -v fcautotool)" | cut -c1-12)"
   echo "clang       $(clang++ --version | head -1)"

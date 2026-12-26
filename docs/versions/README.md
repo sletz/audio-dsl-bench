@@ -90,3 +90,4 @@ The `best-fm` engine depends on an fcautotool election made with the toolchain's
 | `onda-pr2` | Onda ports of PR #2, with both toolchains | [onda-pr2.md](onda-pr2.md) |
 | `faust-2.98.3` | Faust 2.98.3 against the Faust of the previous main results, controls fixed and in motion | [faust-2.98.3.md](faust-2.98.3.md) |
 | `2026-12-25` | Onda ports of PR #2 against the former ones, with Faust 2.98.3 and Cmajor 1.0.3415, controls fixed and in motion | [2026-12-25.md](2026-12-25.md) |
+| `2026-12-26-flow-mlir` | One run: the Flow ports through the MLIR backend of Flow, against the Faust engines only | [2026-12-26-flow-mlir.md](2026-12-26-flow-mlir.md) |

@@ -52,13 +52,13 @@ function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i3
     let y0: ptr<f32> = outs[0]
     let mut s1: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
     let mut s2: array<f32, 8> = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-    for k in 0 to 8 {
+    for k in 0 to 8 step 1 {
         s1[k] = s.w1[k]
         s2[k] = s.w2[k]
     }
     for i in 0 to n step 1 {
         let mut x: f32 = x0[i]
-        for k in 0 to 8 {
+        for k in 0 to 8 step 1 {
             let w: f32 = x + (-s.a1 * s1[k] - s.a2 * s2[k])
             x = s.b0 * w + s.b1 * s1[k] + s.b2 * s2[k]
             s2[k] = s1[k]
@@ -66,7 +66,7 @@ function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i3
         }
         y0[i] = x
     }
-    for k in 0 to 8 {
+    for k in 0 to 8 step 1 {
         s.w1[k] = s1[k]
         s.w2[k] = s2[k]
     }

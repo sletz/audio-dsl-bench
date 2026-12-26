@@ -18,6 +18,8 @@
 #   port effect:     SESSION=onda-pr2 RUNS="2026-12@2026-11 2026-12@onda-pr2"           (same compilers)
 # TOOLCHAINS="A B" is RUNS="A B". The fcautotool election of a toolchain (results/elections/NAME/) is
 # made separately by TOOLCHAIN=NAME tools/autotune_all.sh.
+# BENCH_ENGINES="cpp-,ocpp,best,llvm,flow-mlir" times only the engines whose name starts with one of these prefixes
+# (harness.cpp), for a session on a few engines: its results lack the others and cannot feed the report.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"
 KERNELS=${KERNELS:-"sine fm_pad additive64 noise tanh_drive biquad8 peq10 svf_mod fir32c fir32 hoa_decoder_x hoa_decoder mixer16_x mixer16 freeverb fdn8 diffuser32 zita_rev clarinet violin frenchbell frenchbell_x crybaby moog_vcf compressor distortion phaser flanger pitch_shifter dattorro karplus bubble virtual_analog diode_ladder filter_bank noise_gate exciter autopan greyhole tapiir hoa_octo flute"}
@@ -53,6 +55,7 @@ if [ -n "$RUNS" ]; then
         "$(git diff --quiet HEAD -- dsp || echo ', modified')" >> "$RD/$r/manifest.txt"
     fi
     { bench_line; machine_line; } >> "$RD/$r/manifest.txt"
+    [ -z "${BENCH_ENGINES:-}" ] || printf 'engines     %s\n' "$BENCH_ENGINES" >> "$RD/$r/manifest.txt"
   done
 else
   RD=${RESULTS_DIR:-results}   # another directory (e.g. a run with another faust build, CERT_BIN=...) skips the report

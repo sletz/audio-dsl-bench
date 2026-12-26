@@ -14,13 +14,13 @@ extern {
 const NUM_INPUTS: i32 = 2
 const NUM_OUTPUTS: i32 = 2
 
-const TDEL: array<f32, 8> = [7350.0, 10099.0, 6136.0, 12331.0, 8386.0, 9231.0, 6000.0, 10560.0]
+const TDEL: array<f32, 8> = [7350.0 as f32, 10099.0 as f32, 6136.0 as f32, 12331.0 as f32, 8386.0 as f32, 9231.0 as f32, 6000.0 as f32, 10560.0 as f32]
 const IN_LEN: i32 = 1920      # input delay rdel - 20 = 40 ms
 const AP_LEN: array<i32, 8> = [977, 1172, 1517, 1312, 1099, 1406, 646, 918]
 const AP_OFF: array<i32, 8> = [0, 977, 2149, 3666, 4978, 6077, 7483, 8129]
 const FB_LEN: array<i32, 8> = [6372, 8926, 4618, 11018, 7286, 7824, 5353, 9641]
 const FB_OFF: array<i32, 8> = [0, 6372, 15298, 19916, 30934, 38220, 46044, 51397]
-const AP_G: array<f32, 8> = [0.6, -0.6, 0.6, -0.6, 0.6, -0.6, 0.6, -0.6]
+const AP_G: array<f32, 8> = [0.6 as f32, -0.6 as f32, 0.6 as f32, -0.6 as f32, 0.6 as f32, -0.6 as f32, 0.6 as f32, -0.6 as f32]
 
 const ZERO: f32 = 0.0
 const ONE: f32 = 1.0

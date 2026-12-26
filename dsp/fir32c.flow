@@ -17,7 +17,7 @@ struct Dsp {
 }
 
 function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
-    for i in 0 to 32 {
+    for i in 0 to 32 step 1 {
         let fi: f32 = (i + 1) as f32
         s.c[i] = sinf(OMEGA * fi) / fi
     }
@@ -34,7 +34,7 @@ function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i3
         s.h[w] = v
         let hp: ptr<f32> = &s.h[w + 32]
         let mut acc: f32 = 0.0
-        for j in 0 to 32 {
+        for j in 0 to 32 step 1 {
             acc = acc + s.c[j] * hp[0 - j]
         }
         y[i] = acc

@@ -143,6 +143,7 @@ channels), interleaved and shuffled. The name is the one printed by `bench` and 
 | YDSP | `ydsp`, `ydsp-fm` | YUP's JIT for the host CPU (NEON, 4 lanes), `fastMath` false or true (its default) |
 | C++ | `cxx`, `cxx-fm` | the hand-written class of `dsp/NAME.cpp`, clang `-O3` (IEEE pass: `-ffp-contract=off`) or `-O3 -ffast-math` |
 | Flow | `flow`, `flow-fm` | `dsp/NAME.flow` and the allocation footer `tools/flow_abi.flow`, compiled by `flowc` in library mode (no run-time checks) to C, then clang `-O3` (IEEE pass: `-ffp-contract=off`) or `-O3 -ffast-math` |
+| | `flow-mlir` | the same port through Flow's MLIR backend, `mlir-opt`, `mlir-translate` and clang, strict only; not in the report, measured in the session [`2026-12-26-flow-mlir`](docs/versions/2026-12-26-flow-mlir.md) |
 
 Faust LLVM marks every operation fast-math: its columns count as fast-math. The C++ backends of
 Faust 2.98.3 write `sin`, `cos` and `tanh` as polynomials with explicit fused multiply-adds, in the
@@ -294,6 +295,8 @@ language. These measurements, taken while porting, decided the form of the ports
   script exports that commit with `git archive` and bootstraps the self-hosted compiler from its
   checked-in C with `cc`, in about a minute. Since 2.0.0, Flow is not open source ("all rights
   reserved"): the compiler is built from its public repository and not redistributed here.
+  The `flow-mlir` engine also needs `mlir-opt` and `mlir-translate` of LLVM 22 (`sudo port install
+  mlir-22`, or `MLIR_BIN=...`); without them it is left out.
 - **Pinned copies**: the results are the `cmajor-1.0.3415@2026-12-onda-pr2` run of the session
   `2026-12-25` (copied from `results/sessions/2026-12-25/`), measured with the compilers pinned in
   `toolchains/cmajor-1.0.3415.env` rather than with the installed ones, which move with other work. To measure them again (Cmajor is checked, not built: `CMAJ` and `CMAJ_DYLIB` name

@@ -11,7 +11,7 @@ if [ -n "${TOOLCHAIN:-}" ]; then
   T="$HERE/toolchains/$TOOLCHAIN"
   [ -f "$T/manifest.txt" ] || { echo "build.sh: toolchain $TOOLCHAIN missing, run tools/toolchain.sh $TOOLCHAIN" >&2; exit 1; }
   # shellcheck disable=SC1090
-  . "$HERE/toolchains/$TOOLCHAIN.env"
+  MLIR_BIN=""; . "$HERE/toolchains/$TOOLCHAIN.env"
   ONDA="$T/bin/onda"; ONDA_INCLUDE="$T/include"; FAUSTLIB="$T/faustlibraries"; SR48DIR="$T/sr48"
   FAUST_REF="$T/bin/faust-ref"; FAUST_CERT_BIN="$T/bin/faust-cert"; LIBFAUST="$T/lib/libfaustwithllvm.a"
   FAUST_INC="-I$T/include"; YDSP_LIB="$T/lib/libydsp_engine.a"; AUTOTOOL_DIR="$HERE/$AUTOTOOL"
@@ -49,6 +49,9 @@ YUP_ROOT="${YUP_ROOT:-/Users/letz/Developpements/yup}"
 YDSP_LIB="$HERE/build/_ydsp/libydsp_engine.a"
 # Flow compiler at a pinned commit, built by tools/build-flow.sh (not versioned)
 FLOWC="${FLOWC:-$HERE/tools/flowc}"
+# mlir-opt and mlir-translate for the flow-mlir engine (port install mlir-22); a toolchain names them in its
+# manifest (MLIR_BIN), without them the engine is left out
+MLIR_BIN="${MLIR_BIN-/opt/local/libexec/llvm-22/bin}"
 AUTOTOOL_DIR="${AUTOTOOL_DIR:-$HERE/results/autotool}"
 BUILD="$HERE/build"
 # generated prerequisites (not versioned)
@@ -269,6 +272,43 @@ for v in strict fast; do
   fi
   $CXX -O2 -I"$HERE/tools" -c Flow_$v.cpp -o Flow_$v.o
 done
+
+# The same port through Flow's MLIR backend: flowc writes MLIR, lowered with the passes of `flow mlir-lower`
+# (tools/flow_cli/mlir_tools.flow of the Flow checkout), then compiled by the clang of the C engines, with the flags
+# of the strict variant. The backend has no fast-math, so there is no -fm engine. One attribute that LLVM 22 writes
+# on intrinsic declarations is removed: clang 21 cannot parse it.
+# It also rebuilds a constant table on the stack at each access, freed only when the function returns: the 64 accesses
+# per sample of fdn8 take 8.4 MB for a block of 256 samples, more than the stack, so fdn8 is left out.
+FLOW_MLIR_OK=""
+if [ -n "$FLOW_OK" ] && [ "$N" != fdn8 ] && [ -x "$MLIR_BIN/mlir-opt" ] && [ -x "$MLIR_BIN/mlir-translate" ]; then
+  if env -u FLOWC_BUNDLE FLOWC_TYPECHECK=1 FLOWC_CHECKS=0 FLOWC_LENIENT=0 FLOWC_LIBRARY=1 FLOWC_EMIT=mlir \
+       FLOWC_IN=flow_port.flow FLOWC_OUT=flow_port.mlir "$FLOWC" > flow_mlir.log 2>&1 &&
+     "$MLIR_BIN/mlir-opt" --convert-linalg-to-loops --convert-vector-to-scf --convert-math-to-llvm --convert-scf-to-cf \
+       --memref-expand --convert-vector-to-llvm --convert-arith-to-llvm --convert-index-to-llvm --convert-cf-to-llvm \
+       --convert-func-to-llvm --finalize-memref-to-llvm --reconcile-unrealized-casts flow_port.mlir \
+       -o flow_port.lowered.mlir >> flow_mlir.log 2>&1 &&
+     "$MLIR_BIN/mlir-translate" --mlir-to-llvmir flow_port.lowered.mlir -o flow_port.raw.ll >> flow_mlir.log 2>&1; then
+    FLOW_MLIR_OK=1
+  else
+    echo "build.sh: flow mlir: $(grep -m1 -i -E 'error|unsupported' flow_mlir.log | cut -c1-160)" >&2
+  fi
+fi
+if [ -n "$FLOW_MLIR_OK" ]; then
+  sed '/^attributes /s/ nocreateundeforpoison//' flow_port.raw.ll > flow_port.ll
+  # flowc writes a * b + c as llvm.fmuladd, which clang fuses even with -ffp-contract=off: the IEEE pass splits it
+  case "${STRICT_EXTRA:-}" in *-ffp-contract=off*)
+    perl -i -pe 's/^(\s*)%(\w+) = (?:tail )?call (float|double) \@llvm\.fmuladd\.f\d+\(\w+ ([^,]+), \w+ ([^,]+), \w+ ([^)]+)\).*/$1%mul.$2 = fmul $3 $4, $5\n$1%$2 = fadd $3 %mul.$2, $6/' flow_port.ll
+    if grep -q 'call.*@llvm.fmuladd' flow_port.ll; then echo "build.sh: flow mlir: fmuladd left in the IEEE pass" >&2; exit 1; fi ;;
+  esac
+  clang -mcpu=native -O3 ${STRICT_EXTRA:-} -w -c flow_port.ll -o flowc_mlir.raw.o
+  $OBJCOPY $(for e in $FLOW_ENTRIES; do printf -- '--keep-global-symbol=_%s ' $e; done) flowc_mlir.raw.o flowc_mlir.local.o
+  $OBJCOPY $(for e in $FLOW_ENTRIES; do printf -- '--redefine-sym _%s=_flow_%s_mlir ' $e $e; done) flowc_mlir.local.o flowc_mlir.o
+  FLOW_OBJS="$FLOW_OBJS flowc_mlir.o"
+  printf '#include "ext_dsp.h"\nFLOW_ENGINE(mlir)\n' > Flow_mlir.cpp
+else
+  printf '#include <faust/dsp/dsp.h>\ndsp* make_flow_mlir() { return nullptr; }\n' > Flow_mlir.cpp
+fi
+$CXX -O2 -I"$HERE/tools" -c Flow_mlir.cpp -o Flow_mlir.o
 
 $CXX -O2 -I. -I"$HERE/tools" -I"$HERE/tools/ydsp" -I"$ONDA_INCLUDE" -I/usr/local/include -DCMAJ_SRC=\"$CMAJ_SRC\" -DYDSP_SRC=\"$YDSP_SRC\" -DFAUSTLIB=\"$FAUSTLIB\" -DSR48DIR=\"$SR48DIR\" -c "$HERE/harness.cpp" -o harness.o
 $CXX -o bench harness.o Faust_*.o Cmaj_*.o Cxx_*.o Flow_*.o $FLOW_OBJS onda_strict.o onda_fast.o "$HERE/build/_common/cmaj_jit.o" \
