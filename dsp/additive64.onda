@@ -1,22 +1,46 @@
+# 64-partial harmonic additive synthesizer (flat SIMD loop + 8-lane vector reduction).
 params:
   freq = 110.0 {20.0, 200.0}
 
 init:
   phase: f32[64]
   amp: f32[64]
+  harm: f32[64]
   for k in 0..64:
-    amp[k] = 1.0 / f32(k + 1)
+    h = f32(k + 1)
+    harm[k] = h
+    amp[k] = 1.0 / h
 
 block:
   inc = freq / SR
+  incs: f32[64]
+  y: f32[64]
+  for k in 0..64:
+    incs[k] = inc * harm[k]
   sample:
-    partials: f32[64]
     for k in 0..64:
-      p = phase[k] + inc * f32(k + 1)
+      p = phase[k] + incs[k]
       p -= floor(p)
       phase[k] = p
-      partials[k] = sin(TWO_PI * p) * amp[k]
-    acc = 0.0
-    for k in 0..64:
-      acc += partials[k]
-    out1 = acc * 0.1
+      y[k] = sin(TWO_PI * p) * amp[k]
+    a0 = 0.0
+    a1 = 0.0
+    a2 = 0.0
+    a3 = 0.0
+    a4 = 0.0
+    a5 = 0.0
+    a6 = 0.0
+    a7 = 0.0
+    for g in 0..8:
+      b = g * 8
+      a0 += y[b]
+      a1 += y[b + 1]
+      a2 += y[b + 2]
+      a3 += y[b + 3]
+      a4 += y[b + 4]
+      a5 += y[b + 5]
+      a6 += y[b + 6]
+      a7 += y[b + 7]
+    s0 = (a0 + a1) + (a2 + a3)
+    s1 = (a4 + a5) + (a6 + a7)
+    out1 = (s0 + s1) * 0.1

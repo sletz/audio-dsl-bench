@@ -1,10 +1,6 @@
 # pm.violin_ui_MIDI of Faust's physmodels.lib (examples/physicalModeling/violinMIDI.dsp) ported
-# to Onda, gate held at 1 like violin.dsp. Bowed string: two string segments (nut to bow, bow to
-# bridge), each a pair of fractional delay lines read by 4th-order Lagrange interpolation
-# (de.fdelay4); nut and bridge reflections (pm.bridgeFilter); bow table; body resonance
-# (fi.resonbp at 500 Hz, TPT state variable filter).
-
-include "common/float_limits.onda"
+# to Onda, sharing write index and pre-factored Lagrange weights across each string segment pair.
+outs 2
 
 params:
   freq = 440.0 {50.0, 1000.0}
@@ -19,101 +15,166 @@ params:
   outGain = 0.5 {0.0, 1.0}
   gate = 1.0 {0.0, 1.0}
 
-import common/waveguide
+const C = 340.0
+const NMAX: i32 = 427
+const RHO_BRIDGE = pow(0.001, 1.0 / (320.0 * 2.0))
+const RHO_NUT = pow(0.001, 1.0 / (320.0 * 18.0))
 
-use waveguide
+const def sine_table() -> f32[65536]:
+  t: f32[65536]
+  for i in 0..65536:
+    t[i] = sin(f32(i) * TWO_PI / 65536.0)
+  return t
 
-const C = 340.0  # pm.speedOfSound
-const RHO_BRIDGE = pow(0.001, 1.0 / (320.0 * 2.0))  # pm.bridgeFilter(0.2, 0.9): t60 = 2 s
-const RHO_NUT = pow(0.001, 1.0 / (320.0 * 18.0))  # pm.bridgeFilter(0.6, 0.1): t60 = 18 s
+const SINE: f32[65536] = sine_table()
+
+struct Smooth:
+  e = 0.0
+  xp = 0.0
+
+  def tick(self, x: f32, pole: f32):
+    self.e = pole * (self.e + (self.xp - x))
+    self.xp = x
+    return x + self.e
+
+def dot5(buf: f32[2048], base: i32, id: i32, w0: f32, w1: f32, w2: f32, w3: f32, w4: f32) -> f32:
+  x0 = buf[(base - min(NMAX, max(0, id))) & 2047]
+  x1 = buf[(base - min(NMAX, max(0, id + 1))) & 2047]
+  x2 = buf[(base - min(NMAX, max(0, id + 2))) & 2047]
+  x3 = buf[(base - min(NMAX, max(0, id + 3))) & 2047]
+  x4 = buf[(base - min(NMAX, max(0, id + 4))) & 2047]
+  return ((w0 * x0 + w1 * x1) + (w2 * x2 + w3 * x3)) + w4 * x4
 
 init:
-  cursor = 0 {Capacity, wrap}
   bendSmooth = Smooth()
   gatePrev = 0.0
   env = Smooth()
   pos = Smooth()
   press = Smooth()
-  phase = 0  # os.osc phasor: 30-bit integer part ...
-  phaseFrac = 0  # ... and 24-bit fraction
-  bridgeToBow = Line()  # bow-to-bridge segment, wave going to the bow
-  bowToBridge = Line()  # bow-to-bridge segment, wave going to the bridge
-  bowToNut = Line()  # nut-to-bow segment, wave going to the nut
-  nutToBow = Line()  # nut-to-bow segment, wave going to the bow
-  fromBridge = 0.0  # waves reaching the bow, previous sample
+  phase = 0
+  phaseFrac = 0
+  bridgeToBow: f32[2048]
+  bowToBridge: f32[2048]
+  bowToNut: f32[2048]
+  nutToBow: f32[2048]
+  w = 0 {2048, wrap}
+  fromBridge = 0.0
   fromNut = 0.0
-  atNut: f32[4]  # wave reaching the nut, history (pm.bridgeFilter taps)
+  n1 = 0.0
+  n2 = 0.0
+  n3 = 0.0
   atNutIn = 0.0
-  atBridge: f32[4]  # wave reaching the bridge, history
+  b1 = 0.0
+  b2 = 0.0
+  b3 = 0.0
   atBridgeIn = 0.0
-  s1 = 0.0  # body resonance (fi.resonbp(500, 2, 1))
+  s1 = 0.0
   s2 = 0.0
   g = tan(max(0.0, min(PI * 500.0 / SR, 1.5676547)))
-  gc = g * min(float_limits::MaxFinite, 1.0 / (g * (g + 0.5) + 1.0))
+  gc = g * (1.0 / (g * (g + 0.5) + 1.0))
   gk = -0.5 - g
+  dScale = 0.0014705883 * SR
+  cOverSR12 = 12.0 * C / SR
+  smoo = 1.0 - 44.1 / SR
+  bC0 = -RHO_BRIDGE * 0.6
+  bC1 = -RHO_BRIDGE * 0.2
+  nC0 = -RHO_NUT * 0.8
+  nC1 = -RHO_NUT * 0.1
 
 block:
-  ratio = pow(2.0, (1.0 / 12.0) * bend)
+  ratio = pow(2.0, 0.083333336 * bend)
   gt = min(1.0, gate + sustain)
   vg = 0.01 * vibratoGain
-  inc = f32(1 << 30) * (1.0 / SR) * vibratoFrequency  # 2^30 * f / SR
+  inc = 1073741824.0 * (1.0 / SR) * vibratoFrequency
   incInt = i32(floor(inc))
   incFrac = i32(16777216.0 * (inc - floor(inc)))
   target = gain * gt
   tau = 0.001 * envAttack
   envPole = 0.0
-  if abs(tau) >= float_limits::Epsilon:
+  if abs(tau) >= 0.00000011920929:
     envPole = exp(-((1.0 / SR) / tau))
-  smoo = 1.0 - 44.1 / SR  # si.smoo
-  if gt != gatePrev && gt != 0.0:
-    bendSmooth.e = 0.0
-    bendSmooth.xp = ratio
-  gatePrev = gt
+  kLen = C / freq
   sample:
-    cursor += 1
-    # bridge reflection: -pm.bridgeFilter(0.2, 0.9)
-    bridgeToBow.write(cursor, -RHO_BRIDGE * (0.6 * atBridge[2] + 0.2 * (atBridge[1] + atBridge[3])))
-    # pitch: bend (si.polySmooth), vibrato (os.osc), envelope (bow velocity)
-    bendRatio = bendSmooth.tick(ratio, 0.999)
+    w += 1
+    bridgeToBow[w] = bC0 * b2 + bC1 * (b1 + b3)
+
+    hold = 0.0
+    if gt == gatePrev || gt == 0.0:
+      hold = 0.999
+    gatePrev = gt
+    bendRatio = bendSmooth.tick(ratio, hold)
     vib = SINE[(phase >> 6) >> 8]
     phaseFrac += incFrac
     phase = (incInt + phase + (phaseFrac >> 24)) & 1073741823
     phaseFrac &= 16777215
     velocity = env.tick(target, envPole)
-    stringLength = C / freq / (bendRatio * (1.0 + vg * vib * velocity)) - 12.0 * C / SR
+    stringLength = kLen / (bendRatio * (1.0 + vg * vib * velocity)) - cOverSR12
     p = pos.tick(position, smoo)
-    lower = DelayTap()
-    lower.prepare((1.0 / 680.0) * SR * stringLength * ((1.0 - position) - pos.e))
-    upper = DelayTap()
-    upper.prepare((1.0 / 680.0) * SR * stringLength * p)
-    reachBow = bridgeToBow.read(lower, cursor - 1)
-    reachNut = bowToNut.read(upper, cursor - 1)
-    # nut reflection: -pm.bridgeFilter(0.6, 0.1)
-    atNut[0] = atNutIn
-    nutToBow.write(cursor, -RHO_NUT * (0.8 * atNut[2] + 0.1 * (atNut[1] + atNut[3])))
-    reachBowFromNut = nutToBow.read(upper, cursor - 2)
-    # bow: velocity difference through the bow table
+    scaledLen = dScale * stringLength
+
+    # Lower segment (bow <-> bridge) tap & Lagrange weights (shared by bridgeToBow & bowToBridge)
+    dLo = scaledLen * ((1.0 - position) - pos.e)
+    loDmo = dLo - 1.499995
+    loId = i32(min(f32(NMAX), max(-4.0, loDmo)))
+    lfd = dLo - floor(loDmo)
+    la = lfd - 1.0
+    lb = lfd - 2.0
+    lc = lfd - 3.0
+    le = lfd - 4.0
+    lce = lc * le
+    lbce = lb * lce
+    lw0 = 0.041666668 * la * lbce
+    lw1 = -0.16666667 * lfd * lbce
+    lw2 = 0.25 * (lfd * la) * lce
+    lw3 = -0.16666667 * ((lfd * la) * lb) * le
+    lw4 = 0.041666668 * ((lfd * la) * (lb * lc))
+
+    # Upper segment (bow <-> nut) tap & Lagrange weights (shared by bowToNut & nutToBow)
+    dHi = scaledLen * p
+    hiDmo = dHi - 1.499995
+    hiId = i32(min(f32(NMAX), max(-4.0, hiDmo)))
+    hfd = dHi - floor(hiDmo)
+    ha = hfd - 1.0
+    hb = hfd - 2.0
+    hc = hfd - 3.0
+    he = hfd - 4.0
+    hce = hc * he
+    hbce = hb * hce
+    hw0 = 0.041666668 * ha * hbce
+    hw1 = -0.16666667 * hfd * hbce
+    hw2 = 0.25 * (hfd * ha) * hce
+    hw3 = -0.16666667 * ((hfd * ha) * hb) * he
+    hw4 = 0.041666668 * ((hfd * ha) * (hb * hc))
+
+    wm1 = w - 1
+    reachBow = dot5(bridgeToBow, wm1, loId, lw0, lw1, lw2, lw3, lw4)
+    reachNut = dot5(bowToNut, wm1, hiId, hw0, hw1, hw2, hw3, hw4)
+    nutToBow[w] = nC0 * n2 + nC1 * (n1 + n3)
+    reachBowFromNut = dot5(nutToBow, w - 2, hiId, hw0, hw1, hw2, hw3, hw4)
+
     dv = velocity - (fromBridge + fromNut)
     slope = 5.0 - 4.0 * press.tick(pressure, smoo)
-    bow = 0.75 + abs(dv * slope)
-    bow_squared = bow * bow
-    f = dv * min(1.0, 1.0 / (bow_squared * bow_squared))
-    bowToNut.write(cursor, fromBridge + f)
-    bowToBridge.write(cursor, fromNut + f)
-    reachBridge = bowToBridge.read(lower, cursor)
-    # body resonance on the wave reaching the bridge
-    atBridge[0] = atBridgeIn
-    v1 = s1 + gc * (atBridge[1] + gk * s1 - s2)
+    tBow = 0.75 + abs(dv * slope)
+    tBow2 = tBow * tBow
+    f = dv / max(1.0, tBow2 * tBow2)
+    bowToNut[w] = fromBridge + f
+    bowToBridge[w] = fromNut + f
+    reachBridge = dot5(bowToBridge, w, loId, lw0, lw1, lw2, lw3, lw4)
+
+    v1 = s1 + gc * (b1 + gk * s1 - s2)
     s1 = 2.0 * v1 - s1
     s2 = 2.0 * (s2 + g * v1) - s2
     out = outGain * v1
     out1 = out
     out2 = out
-    # one-sample state updates
+
     fromBridge = reachBow
     fromNut = reachBowFromNut
+    n3 = n2
+    n2 = n1
+    n1 = atNutIn
     atNutIn = reachNut
+    b3 = b2
+    b2 = b1
+    b1 = atBridgeIn
     atBridgeIn = reachBridge
-    for k in 0..3:
-      atNut[3 - k] = atNut[2 - k]
-      atBridge[3 - k] = atBridge[2 - k]
