@@ -1,14 +1,9 @@
-# dm.filterbank_demo = dm.mth_octave_filterbank_demo(1) (examples/filtering/filterBank.dsp), after
-# filter_bank.dsp: fi.mth_octave_filterbank_default(1, 10000, 10), each band through its fader
-# (dB, si.smoo), summed; no bypass. Analyzer (an.mth_octave_analyzer_tpt_df): a dyadic tree of
-# 5th-order Butterworth highpass/lowpass splits at 10000 * 2^(n-9) Hz, n = 9 ... 1, each a
-# first-order section and two second-order ones (a1 = 1.618034, 0.618034); as in single-precision
-# Faust (fi.tpt_df_fmin = 2304 Hz) the splits below 2304 Hz are trapezoidal (tf1s, svf.lp/hp) and
-# the others direct form (tf1s_df, tf2s_df). Delay equalizer: band i goes through the allpasses
-# fi.highpass_plus_lowpass(5, fc(j)) (tf2s(1,-1.618,1,1.618,1) or its direct form), j = 1 ... 8-i.
-# All state is scalar and the network is written out in full.
-
-include "common/float_limits.onda"
+# dm.filterbank_demo = dm.mth_octave_filterbank_demo(1) (examples/filtering/filterBank.dsp):
+# 10-band octave Butterworth analyzer (9 dyadic splits at 10000 * 2^(n-9) Hz) + delay-equalizer
+# allpasses grouped by frequency into SIMD-parallel arrays + smoothed dB band faders.
+# The 9 lowpass stages form the serial dyadic spine; all 3 DF highpass branches (hp9..hp7)
+# run in parallel (4-wide), and all 6 TPT-SVF highpass branches (hp6..hp1) run in parallel (8-wide).
+ins 1
 
 params:
   band1 = -10.0 {-70.0, 10.0}
@@ -23,281 +18,93 @@ params:
   band10 = -10.0 {-70.0, 10.0}
 
 init:
-  # previous input of hp9 and lp9 (tf1s_df)
-  xp9 = 0.0
-  # hp(10000 Hz), direct form: tf1 output, two biquad states
-  hp9y1 = 0.0
-  hp9a1 = 0.0
-  hp9a2 = 0.0
-  hp9b1 = 0.0
-  hp9b2 = 0.0
-  # lp(10000 Hz), direct form: tf1 output, two biquad states
-  lp9y1 = 0.0
-  lp9a1 = 0.0
-  lp9a2 = 0.0
-  lp9b1 = 0.0
-  lp9b2 = 0.0
-  # previous input of hp8 and lp8 (tf1s_df)
-  xp8 = 0.0
-  # hp(5000 Hz), direct form: tf1 output, two biquad states
-  hp8y1 = 0.0
-  hp8a1 = 0.0
-  hp8a2 = 0.0
-  hp8b1 = 0.0
-  hp8b2 = 0.0
-  # lp(5000 Hz), direct form: tf1 output, two biquad states
-  lp8y1 = 0.0
-  lp8a1 = 0.0
-  lp8a2 = 0.0
-  lp8b1 = 0.0
-  lp8b2 = 0.0
-  # previous input of hp7 and lp7 (tf1s_df)
-  xp7 = 0.0
-  # hp(2500 Hz), direct form: tf1 output, two biquad states
-  hp7y1 = 0.0
-  hp7a1 = 0.0
-  hp7a2 = 0.0
-  hp7b1 = 0.0
-  hp7b2 = 0.0
-  # lp(2500 Hz), direct form: tf1 output, two biquad states
-  lp7y1 = 0.0
-  lp7a1 = 0.0
-  lp7a2 = 0.0
-  lp7b1 = 0.0
-  lp7b2 = 0.0
-  # hp(1250 Hz), TPT: tf1s state, two svf states
-  hp6s = 0.0
-  hp6a1 = 0.0
-  hp6a2 = 0.0
-  hp6b1 = 0.0
-  hp6b2 = 0.0
-  # lp(1250 Hz), TPT: tf1s state, two svf states
-  lp6s = 0.0
-  lp6a1 = 0.0
-  lp6a2 = 0.0
-  lp6b1 = 0.0
-  lp6b2 = 0.0
-  # hp(625 Hz), TPT: tf1s state, two svf states
-  hp5s = 0.0
-  hp5a1 = 0.0
-  hp5a2 = 0.0
-  hp5b1 = 0.0
-  hp5b2 = 0.0
-  # lp(625 Hz), TPT: tf1s state, two svf states
-  lp5s = 0.0
-  lp5a1 = 0.0
-  lp5a2 = 0.0
-  lp5b1 = 0.0
-  lp5b2 = 0.0
-  # hp(312.5 Hz), TPT: tf1s state, two svf states
-  hp4s = 0.0
-  hp4a1 = 0.0
-  hp4a2 = 0.0
-  hp4b1 = 0.0
-  hp4b2 = 0.0
-  # lp(312.5 Hz), TPT: tf1s state, two svf states
-  lp4s = 0.0
-  lp4a1 = 0.0
-  lp4a2 = 0.0
-  lp4b1 = 0.0
-  lp4b2 = 0.0
-  # hp(156.25 Hz), TPT: tf1s state, two svf states
-  hp3s = 0.0
-  hp3a1 = 0.0
-  hp3a2 = 0.0
-  hp3b1 = 0.0
-  hp3b2 = 0.0
-  # lp(156.25 Hz), TPT: tf1s state, two svf states
-  lp3s = 0.0
-  lp3a1 = 0.0
-  lp3a2 = 0.0
-  lp3b1 = 0.0
-  lp3b2 = 0.0
-  # hp(78.125 Hz), TPT: tf1s state, two svf states
-  hp2s = 0.0
-  hp2a1 = 0.0
-  hp2a2 = 0.0
-  hp2b1 = 0.0
-  hp2b2 = 0.0
-  # lp(78.125 Hz), TPT: tf1s state, two svf states
-  lp2s = 0.0
-  lp2a1 = 0.0
-  lp2a2 = 0.0
-  lp2b1 = 0.0
-  lp2b2 = 0.0
-  # hp(39.0625 Hz), TPT: tf1s state, two svf states
-  hp1s = 0.0
-  hp1a1 = 0.0
-  hp1a2 = 0.0
-  hp1b1 = 0.0
-  hp1b2 = 0.0
-  # lp(39.0625 Hz), TPT: tf1s state, two svf states
-  lp1s = 0.0
-  lp1a1 = 0.0
-  lp1a2 = 0.0
-  lp1b1 = 0.0
-  lp1b2 = 0.0
-  # band 0 allpass at 39.0625 Hz, TPT (tf2s states)
-  p0_1s1 = 0.0
-  p0_1s0 = 0.0
-  # band 0 allpass at 78.125 Hz, TPT (tf2s states)
-  p0_2s1 = 0.0
-  p0_2s0 = 0.0
-  # band 0 allpass at 156.25 Hz, TPT (tf2s states)
-  p0_3s1 = 0.0
-  p0_3s0 = 0.0
-  # band 0 allpass at 312.5 Hz, TPT (tf2s states)
-  p0_4s1 = 0.0
-  p0_4s0 = 0.0
-  # band 0 allpass at 625 Hz, TPT (tf2s states)
-  p0_5s1 = 0.0
-  p0_5s0 = 0.0
-  # band 0 allpass at 1250 Hz, TPT (tf2s states)
-  p0_6s1 = 0.0
-  p0_6s0 = 0.0
-  # band 0 allpass at 2500 Hz, direct form
-  p0_7w1 = 0.0
-  p0_7w2 = 0.0
-  # band 0 allpass at 5000 Hz, direct form
-  p0_8w1 = 0.0
-  p0_8w2 = 0.0
-  # band 1 allpass at 39.0625 Hz, TPT (tf2s states)
-  p1_1s1 = 0.0
-  p1_1s0 = 0.0
-  # band 1 allpass at 78.125 Hz, TPT (tf2s states)
-  p1_2s1 = 0.0
-  p1_2s0 = 0.0
-  # band 1 allpass at 156.25 Hz, TPT (tf2s states)
-  p1_3s1 = 0.0
-  p1_3s0 = 0.0
-  # band 1 allpass at 312.5 Hz, TPT (tf2s states)
-  p1_4s1 = 0.0
-  p1_4s0 = 0.0
-  # band 1 allpass at 625 Hz, TPT (tf2s states)
-  p1_5s1 = 0.0
-  p1_5s0 = 0.0
-  # band 1 allpass at 1250 Hz, TPT (tf2s states)
-  p1_6s1 = 0.0
-  p1_6s0 = 0.0
-  # band 1 allpass at 2500 Hz, direct form
-  p1_7w1 = 0.0
-  p1_7w2 = 0.0
-  # band 2 allpass at 39.0625 Hz, TPT (tf2s states)
-  p2_1s1 = 0.0
-  p2_1s0 = 0.0
-  # band 2 allpass at 78.125 Hz, TPT (tf2s states)
-  p2_2s1 = 0.0
-  p2_2s0 = 0.0
-  # band 2 allpass at 156.25 Hz, TPT (tf2s states)
-  p2_3s1 = 0.0
-  p2_3s0 = 0.0
-  # band 2 allpass at 312.5 Hz, TPT (tf2s states)
-  p2_4s1 = 0.0
-  p2_4s0 = 0.0
-  # band 2 allpass at 625 Hz, TPT (tf2s states)
-  p2_5s1 = 0.0
-  p2_5s0 = 0.0
-  # band 2 allpass at 1250 Hz, TPT (tf2s states)
-  p2_6s1 = 0.0
-  p2_6s0 = 0.0
-  # band 3 allpass at 39.0625 Hz, TPT (tf2s states)
-  p3_1s1 = 0.0
-  p3_1s0 = 0.0
-  # band 3 allpass at 78.125 Hz, TPT (tf2s states)
-  p3_2s1 = 0.0
-  p3_2s0 = 0.0
-  # band 3 allpass at 156.25 Hz, TPT (tf2s states)
-  p3_3s1 = 0.0
-  p3_3s0 = 0.0
-  # band 3 allpass at 312.5 Hz, TPT (tf2s states)
-  p3_4s1 = 0.0
-  p3_4s0 = 0.0
-  # band 3 allpass at 625 Hz, TPT (tf2s states)
-  p3_5s1 = 0.0
-  p3_5s0 = 0.0
-  # band 4 allpass at 39.0625 Hz, TPT (tf2s states)
-  p4_1s1 = 0.0
-  p4_1s0 = 0.0
-  # band 4 allpass at 78.125 Hz, TPT (tf2s states)
-  p4_2s1 = 0.0
-  p4_2s0 = 0.0
-  # band 4 allpass at 156.25 Hz, TPT (tf2s states)
-  p4_3s1 = 0.0
-  p4_3s0 = 0.0
-  # band 4 allpass at 312.5 Hz, TPT (tf2s states)
-  p4_4s1 = 0.0
-  p4_4s0 = 0.0
-  # band 5 allpass at 39.0625 Hz, TPT (tf2s states)
-  p5_1s1 = 0.0
-  p5_1s0 = 0.0
-  # band 5 allpass at 78.125 Hz, TPT (tf2s states)
-  p5_2s1 = 0.0
-  p5_2s0 = 0.0
-  # band 5 allpass at 156.25 Hz, TPT (tf2s states)
-  p5_3s1 = 0.0
-  p5_3s0 = 0.0
-  # band 6 allpass at 39.0625 Hz, TPT (tf2s states)
-  p6_1s1 = 0.0
-  p6_1s0 = 0.0
-  # band 6 allpass at 78.125 Hz, TPT (tf2s states)
-  p6_2s1 = 0.0
-  p6_2s0 = 0.0
-  # band 7 allpass at 39.0625 Hz, TPT (tf2s states)
-  p7_1s1 = 0.0
-  p7_1s0 = 0.0
-  band_errors: f32[10]
-  previous_bands: f32[10]
+  # TPT-SVF coefficients for stages 6..1 (1250 Hz down to 39.0625 Hz) in 8-wide arrays
+  # (lanes 0..5 = stages 6..1, lanes 6..7 padded with zero).
+  t_svf: f32[8]
+  r_svf: f32[8]
+  gkA_svf: f32[8]
+  rA_svf: f32[8]
+  gkB_svf: f32[8]
+  rB_svf: f32[8]
+  w_svf = [3926.9908, 1963.4954, 981.7477, 490.87385, 245.43693, 122.71846, 0.0, 0.0]
+  for k in 0..8:
+    tk = tan(max(0.0, min(w_svf[k] / SR, 1.5676547)))
+    t_svf[k] = tk
+    r_svf[k] = 1.0 / (1.0 + tk)
+    gkA = tk + 1.618034
+    gkA_svf[k] = gkA
+    rA_svf[k] = 1.0 / (1.0 + tk * gkA)
+    gkB = tk + 0.618034
+    gkB_svf[k] = gkB
+    rB_svf[k] = 1.0 / (1.0 + tk * gkB)
 
-block:
-  t1 = tan(max(0.0, min(122.71846 / SR, 1.5676547)))  # tan(PI*fc/SR), fc = 39.0625 Hz
-  r1 = min(float_limits::MaxFinite, 1.0 / (1.0 + t1))
-  gkA1 = t1 + 1.618034
-  rA1 = min(float_limits::MaxFinite, 1.0 / (1.0 + t1 * gkA1))
-  gkB1 = t1 + 0.618034
-  rB1 = min(float_limits::MaxFinite, 1.0 / (1.0 + t1 * gkB1))
-  ga1 = 1.618034 * t1
-  ra1 = min(float_limits::MaxFinite, 1.0 / (1.0 + ga1 * (1.0 + ga1 * 0.38196602)))
-  t2 = tan(max(0.0, min(245.43693 / SR, 1.5676547)))  # tan(PI*fc/SR), fc = 78.125 Hz
-  r2 = min(float_limits::MaxFinite, 1.0 / (1.0 + t2))
-  gkA2 = t2 + 1.618034
-  rA2 = min(float_limits::MaxFinite, 1.0 / (1.0 + t2 * gkA2))
-  gkB2 = t2 + 0.618034
-  rB2 = min(float_limits::MaxFinite, 1.0 / (1.0 + t2 * gkB2))
-  ga2 = 1.618034 * t2
-  ra2 = min(float_limits::MaxFinite, 1.0 / (1.0 + ga2 * (1.0 + ga2 * 0.38196602)))
-  t3 = tan(max(0.0, min(490.87385 / SR, 1.5676547)))  # tan(PI*fc/SR), fc = 156.25 Hz
-  r3 = min(float_limits::MaxFinite, 1.0 / (1.0 + t3))
-  gkA3 = t3 + 1.618034
-  rA3 = min(float_limits::MaxFinite, 1.0 / (1.0 + t3 * gkA3))
-  gkB3 = t3 + 0.618034
-  rB3 = min(float_limits::MaxFinite, 1.0 / (1.0 + t3 * gkB3))
-  ga3 = 1.618034 * t3
-  ra3 = min(float_limits::MaxFinite, 1.0 / (1.0 + ga3 * (1.0 + ga3 * 0.38196602)))
-  t4 = tan(max(0.0, min(981.7477 / SR, 1.5676547)))  # tan(PI*fc/SR), fc = 312.5 Hz
-  r4 = min(float_limits::MaxFinite, 1.0 / (1.0 + t4))
-  gkA4 = t4 + 1.618034
-  rA4 = min(float_limits::MaxFinite, 1.0 / (1.0 + t4 * gkA4))
-  gkB4 = t4 + 0.618034
-  rB4 = min(float_limits::MaxFinite, 1.0 / (1.0 + t4 * gkB4))
-  ga4 = 1.618034 * t4
-  ra4 = min(float_limits::MaxFinite, 1.0 / (1.0 + ga4 * (1.0 + ga4 * 0.38196602)))
-  t5 = tan(max(0.0, min(1963.4954 / SR, 1.5676547)))  # tan(PI*fc/SR), fc = 625 Hz
-  r5 = min(float_limits::MaxFinite, 1.0 / (1.0 + t5))
-  gkA5 = t5 + 1.618034
-  rA5 = min(float_limits::MaxFinite, 1.0 / (1.0 + t5 * gkA5))
-  gkB5 = t5 + 0.618034
-  rB5 = min(float_limits::MaxFinite, 1.0 / (1.0 + t5 * gkB5))
-  ga5 = 1.618034 * t5
-  ra5 = min(float_limits::MaxFinite, 1.0 / (1.0 + ga5 * (1.0 + ga5 * 0.38196602)))
-  t6 = tan(max(0.0, min(3926.9908 / SR, 1.5676547)))  # tan(PI*fc/SR), fc = 1250 Hz
-  r6 = min(float_limits::MaxFinite, 1.0 / (1.0 + t6))
-  gkA6 = t6 + 1.618034
-  rA6 = min(float_limits::MaxFinite, 1.0 / (1.0 + t6 * gkA6))
-  gkB6 = t6 + 0.618034
-  rB6 = min(float_limits::MaxFinite, 1.0 / (1.0 + t6 * gkB6))
+  # Scalar aliases for the serial lowpass spine (stages 6..1) and allpasses fc1..fc6
+  t6 = t_svf[0]
+  r6 = r_svf[0]
+  gkA6 = gkA_svf[0]
+  rA6 = rA_svf[0]
+  gkB6 = gkB_svf[0]
+  rB6 = rB_svf[0]
   ga6 = 1.618034 * t6
-  ra6 = min(float_limits::MaxFinite, 1.0 / (1.0 + ga6 * (1.0 + ga6 * 0.38196602)))
-  t7 = tan(max(0.0, min(7853.9816 / SR, 1.5676547)))  # tan(PI*fc/SR), fc = 2500 Hz
+  ra6 = 1.0 / (1.0 + ga6 * (1.0 + ga6 * 0.38196602))
+
+  t5 = t_svf[1]
+  r5 = r_svf[1]
+  gkA5 = gkA_svf[1]
+  rA5 = rA_svf[1]
+  gkB5 = gkB_svf[1]
+  rB5 = rB_svf[1]
+  ga5 = 1.618034 * t5
+  ra5 = 1.0 / (1.0 + ga5 * (1.0 + ga5 * 0.38196602))
+
+  t4 = t_svf[2]
+  r4 = r_svf[2]
+  gkA4 = gkA_svf[2]
+  rA4 = rA_svf[2]
+  gkB4 = gkB_svf[2]
+  rB4 = rB_svf[2]
+  ga4 = 1.618034 * t4
+  ra4 = 1.0 / (1.0 + ga4 * (1.0 + ga4 * 0.38196602))
+
+  t3 = t_svf[3]
+  r3 = r_svf[3]
+  gkA3 = gkA_svf[3]
+  rA3 = rA_svf[3]
+  gkB3 = gkB_svf[3]
+  rB3 = rB_svf[3]
+  ga3 = 1.618034 * t3
+  ra3 = 1.0 / (1.0 + ga3 * (1.0 + ga3 * 0.38196602))
+
+  t2 = t_svf[4]
+  r2 = r_svf[4]
+  gkA2 = gkA_svf[4]
+  rA2 = rA_svf[4]
+  gkB2 = gkB_svf[4]
+  rB2 = rB_svf[4]
+  ga2 = 1.618034 * t2
+  ra2 = 1.0 / (1.0 + ga2 * (1.0 + ga2 * 0.38196602))
+
+  t1 = t_svf[5]
+  r1 = r_svf[5]
+  gkA1 = gkA_svf[5]
+  rA1 = rA_svf[5]
+  gkB1 = gkB_svf[5]
+  rB1 = rB_svf[5]
+  ga1 = 1.618034 * t1
+  ra1 = 1.0 / (1.0 + ga1 * (1.0 + ga1 * 0.38196602))
+
+  # Direct-form coefficients for stages 9, 8, 7 (10000, 5000, 2500 Hz) in 4-wide arrays
+  # (lanes 0..2 = stages 9, 8, 7, lane 3 padded).
+  dhp_b: f32[4]
+  dhp_af: f32[4]
+  dhp_a1A: f32[4]
+  dhp_a2A: f32[4]
+  dhp_hpA: f32[4]
+  dhp_a1B: f32[4]
+  dhp_a2B: f32[4]
+  dhp_hpB: f32[4]
+
+  t7 = tan(max(0.0, min(7853.9816 / SR, 1.5676547)))
   c7 = 1.0 / t7
   csq7 = c7 * c7
   d7 = 1.0 + c7
@@ -314,7 +121,8 @@ block:
   a2B7 = (1.0 - 0.618034 * c7 + csq7) / dB7
   lpB7 = 1.0 / dB7
   hpB7 = csq7 / dB7
-  t8 = tan(max(0.0, min(15707.963 / SR, 1.5676547)))  # tan(PI*fc/SR), fc = 5000 Hz
+
+  t8 = tan(max(0.0, min(15707.963 / SR, 1.5676547)))
   c8 = 1.0 / t8
   csq8 = c8 * c8
   d8 = 1.0 + c8
@@ -331,7 +139,8 @@ block:
   a2B8 = (1.0 - 0.618034 * c8 + csq8) / dB8
   lpB8 = 1.0 / dB8
   hpB8 = csq8 / dB8
-  t9 = tan(max(0.0, min(31415.927 / SR, 1.5676547)))  # tan(PI*fc/SR), fc = 10000 Hz
+
+  t9 = tan(max(0.0, min(31415.927 / SR, 1.5676547)))
   c9 = 1.0 / t9
   csq9 = c9 * c9
   d9 = 1.0 + c9
@@ -348,486 +157,437 @@ block:
   a2B9 = (1.0 - 0.618034 * c9 + csq9) / dB9
   lpB9 = 1.0 / dB9
   hpB9 = csq9 / dB9
-  smoo = 1.0 - 44.1 / SR  # si.smoo pole
-  # Apply parameter jumps once, then decay the ten independent errors.
-  bands: f32[10] = [band1, band2, band3, band4, band5, band6, band7, band8, band9, band10]
-  # Settled bands share block-rate conversions.
-  block_gains: f32[10]
-  settled = smoo >= 0.0
-  for i in 0..10:
-    band_errors[i] += min(float_limits::MaxFinite, previous_bands[i] - bands[i])
-    previous_bands[i] = bands[i]
-    settled = settled && bands[i] + band_errors[i] == bands[i]
-    block_gains[i] = pow(10.0, 0.05 * bands[i])
-  sample:
-    # analyzer: band i is hp(9-i) of the lowpassed signal, the dc band is lp(1)
-    x = in1
-    # hp(10000 Hz): tf1s_df, then tf2s_df with a1 = 1.618034 and a1 = 0.618034
-    hp9y1 = hp9b * (x - xp9) - a9f * hp9y1
-    hp9aw = hp9y1 - (a1A9 * hp9a1 + a2A9 * hp9a2)
-    hp9ay = hpA9 * (hp9a2 + (hp9aw - 2.0 * hp9a1))
-    hp9a2 = hp9a1
-    hp9a1 = hp9aw
-    hp9bw = hp9ay - (a1B9 * hp9b1 + a2B9 * hp9b2)
-    hp9by = hpB9 * (hp9b2 + (hp9bw - 2.0 * hp9b1))
-    hp9b2 = hp9b1
-    hp9b1 = hp9bw
-    # lp(10000 Hz): tf1s_df, then tf2s_df with a1 = 1.618034 and a1 = 0.618034
-    lp9y1 = lp9b * (x + xp9) - a9f * lp9y1
-    lp9aw = lp9y1 - (a1A9 * lp9a1 + a2A9 * lp9a2)
-    lp9ay = lpA9 * (lp9a2 + lp9aw + 2.0 * lp9a1)
-    lp9a2 = lp9a1
-    lp9a1 = lp9aw
-    lp9bw = lp9ay - (a1B9 * lp9b1 + a2B9 * lp9b2)
-    lp9by = lpB9 * (lp9b2 + lp9bw + 2.0 * lp9b1)
-    lp9b2 = lp9b1
-    lp9b1 = lp9bw
-    xp9 = x
-    # hp(5000 Hz): tf1s_df, then tf2s_df with a1 = 1.618034 and a1 = 0.618034
-    hp8y1 = hp8b * (lp9by - xp8) - a8f * hp8y1
-    hp8aw = hp8y1 - (a1A8 * hp8a1 + a2A8 * hp8a2)
-    hp8ay = hpA8 * (hp8a2 + (hp8aw - 2.0 * hp8a1))
-    hp8a2 = hp8a1
-    hp8a1 = hp8aw
-    hp8bw = hp8ay - (a1B8 * hp8b1 + a2B8 * hp8b2)
-    hp8by = hpB8 * (hp8b2 + (hp8bw - 2.0 * hp8b1))
-    hp8b2 = hp8b1
-    hp8b1 = hp8bw
-    # lp(5000 Hz): tf1s_df, then tf2s_df with a1 = 1.618034 and a1 = 0.618034
-    lp8y1 = lp8b * (lp9by + xp8) - a8f * lp8y1
-    lp8aw = lp8y1 - (a1A8 * lp8a1 + a2A8 * lp8a2)
-    lp8ay = lpA8 * (lp8a2 + lp8aw + 2.0 * lp8a1)
-    lp8a2 = lp8a1
-    lp8a1 = lp8aw
-    lp8bw = lp8ay - (a1B8 * lp8b1 + a2B8 * lp8b2)
-    lp8by = lpB8 * (lp8b2 + lp8bw + 2.0 * lp8b1)
-    lp8b2 = lp8b1
-    lp8b1 = lp8bw
-    xp8 = lp9by
-    # hp(2500 Hz): tf1s_df, then tf2s_df with a1 = 1.618034 and a1 = 0.618034
-    hp7y1 = hp7b * (lp8by - xp7) - a7f * hp7y1
-    hp7aw = hp7y1 - (a1A7 * hp7a1 + a2A7 * hp7a2)
-    hp7ay = hpA7 * (hp7a2 + (hp7aw - 2.0 * hp7a1))
-    hp7a2 = hp7a1
-    hp7a1 = hp7aw
-    hp7bw = hp7ay - (a1B7 * hp7b1 + a2B7 * hp7b2)
-    hp7by = hpB7 * (hp7b2 + (hp7bw - 2.0 * hp7b1))
-    hp7b2 = hp7b1
-    hp7b1 = hp7bw
-    # lp(2500 Hz): tf1s_df, then tf2s_df with a1 = 1.618034 and a1 = 0.618034
-    lp7y1 = lp7b * (lp8by + xp7) - a7f * lp7y1
-    lp7aw = lp7y1 - (a1A7 * lp7a1 + a2A7 * lp7a2)
-    lp7ay = lpA7 * (lp7a2 + lp7aw + 2.0 * lp7a1)
-    lp7a2 = lp7a1
-    lp7a1 = lp7aw
-    lp7bw = lp7ay - (a1B7 * lp7b1 + a2B7 * lp7b2)
-    lp7by = lpB7 * (lp7b2 + lp7bw + 2.0 * lp7b1)
-    lp7b2 = lp7b1
-    lp7b1 = lp7bw
-    xp7 = lp8by
-    # hp(1250 Hz): tf1s, then svf.hp with k = 1.618034 and k = 0.618034
-    hp6u = (lp7by - hp6s) * r6
-    hp6v = t6 * hp6u + hp6s
-    hp6s = hp6v + t6 * hp6u
-    hp6ah = (hp6u - gkA6 * hp6a1 - hp6a2) * rA6
-    hp6av1 = t6 * hp6ah + hp6a1
-    hp6av2 = t6 * hp6av1 + hp6a2
-    hp6a1 = hp6av1 + t6 * hp6ah
-    hp6a2 = hp6av2 + t6 * hp6av1
-    hp6ay = hp6u - 1.618034 * hp6av1 - hp6av2
-    hp6bh = (hp6ay - gkB6 * hp6b1 - hp6b2) * rB6
-    hp6bv1 = t6 * hp6bh + hp6b1
-    hp6bv2 = t6 * hp6bv1 + hp6b2
-    hp6b1 = hp6bv1 + t6 * hp6bh
-    hp6b2 = hp6bv2 + t6 * hp6bv1
-    hp6by = hp6ay - 0.618034 * hp6bv1 - hp6bv2
-    # lp(1250 Hz): tf1s, then svf.lp with k = 1.618034 and k = 0.618034
-    lp6u = (lp7by - lp6s) * r6
-    lp6v = t6 * lp6u + lp6s
-    lp6s = lp6v + t6 * lp6u
-    lp6ah = (lp6v - gkA6 * lp6a1 - lp6a2) * rA6
-    lp6av1 = t6 * lp6ah + lp6a1
-    lp6av2 = t6 * lp6av1 + lp6a2
-    lp6a1 = lp6av1 + t6 * lp6ah
-    lp6a2 = lp6av2 + t6 * lp6av1
-    lp6bh = (lp6av2 - gkB6 * lp6b1 - lp6b2) * rB6
-    lp6bv1 = t6 * lp6bh + lp6b1
-    lp6bv2 = t6 * lp6bv1 + lp6b2
-    lp6b1 = lp6bv1 + t6 * lp6bh
-    lp6b2 = lp6bv2 + t6 * lp6bv1
-    # hp(625 Hz): tf1s, then svf.hp with k = 1.618034 and k = 0.618034
-    hp5u = (lp6bv2 - hp5s) * r5
-    hp5v = t5 * hp5u + hp5s
-    hp5s = hp5v + t5 * hp5u
-    hp5ah = (hp5u - gkA5 * hp5a1 - hp5a2) * rA5
-    hp5av1 = t5 * hp5ah + hp5a1
-    hp5av2 = t5 * hp5av1 + hp5a2
-    hp5a1 = hp5av1 + t5 * hp5ah
-    hp5a2 = hp5av2 + t5 * hp5av1
-    hp5ay = hp5u - 1.618034 * hp5av1 - hp5av2
-    hp5bh = (hp5ay - gkB5 * hp5b1 - hp5b2) * rB5
-    hp5bv1 = t5 * hp5bh + hp5b1
-    hp5bv2 = t5 * hp5bv1 + hp5b2
-    hp5b1 = hp5bv1 + t5 * hp5bh
-    hp5b2 = hp5bv2 + t5 * hp5bv1
-    hp5by = hp5ay - 0.618034 * hp5bv1 - hp5bv2
-    # lp(625 Hz): tf1s, then svf.lp with k = 1.618034 and k = 0.618034
-    lp5u = (lp6bv2 - lp5s) * r5
-    lp5v = t5 * lp5u + lp5s
-    lp5s = lp5v + t5 * lp5u
-    lp5ah = (lp5v - gkA5 * lp5a1 - lp5a2) * rA5
-    lp5av1 = t5 * lp5ah + lp5a1
-    lp5av2 = t5 * lp5av1 + lp5a2
-    lp5a1 = lp5av1 + t5 * lp5ah
-    lp5a2 = lp5av2 + t5 * lp5av1
-    lp5bh = (lp5av2 - gkB5 * lp5b1 - lp5b2) * rB5
-    lp5bv1 = t5 * lp5bh + lp5b1
-    lp5bv2 = t5 * lp5bv1 + lp5b2
-    lp5b1 = lp5bv1 + t5 * lp5bh
-    lp5b2 = lp5bv2 + t5 * lp5bv1
-    # hp(312.5 Hz): tf1s, then svf.hp with k = 1.618034 and k = 0.618034
-    hp4u = (lp5bv2 - hp4s) * r4
-    hp4v = t4 * hp4u + hp4s
-    hp4s = hp4v + t4 * hp4u
-    hp4ah = (hp4u - gkA4 * hp4a1 - hp4a2) * rA4
-    hp4av1 = t4 * hp4ah + hp4a1
-    hp4av2 = t4 * hp4av1 + hp4a2
-    hp4a1 = hp4av1 + t4 * hp4ah
-    hp4a2 = hp4av2 + t4 * hp4av1
-    hp4ay = hp4u - 1.618034 * hp4av1 - hp4av2
-    hp4bh = (hp4ay - gkB4 * hp4b1 - hp4b2) * rB4
-    hp4bv1 = t4 * hp4bh + hp4b1
-    hp4bv2 = t4 * hp4bv1 + hp4b2
-    hp4b1 = hp4bv1 + t4 * hp4bh
-    hp4b2 = hp4bv2 + t4 * hp4bv1
-    hp4by = hp4ay - 0.618034 * hp4bv1 - hp4bv2
-    # lp(312.5 Hz): tf1s, then svf.lp with k = 1.618034 and k = 0.618034
-    lp4u = (lp5bv2 - lp4s) * r4
-    lp4v = t4 * lp4u + lp4s
-    lp4s = lp4v + t4 * lp4u
-    lp4ah = (lp4v - gkA4 * lp4a1 - lp4a2) * rA4
-    lp4av1 = t4 * lp4ah + lp4a1
-    lp4av2 = t4 * lp4av1 + lp4a2
-    lp4a1 = lp4av1 + t4 * lp4ah
-    lp4a2 = lp4av2 + t4 * lp4av1
-    lp4bh = (lp4av2 - gkB4 * lp4b1 - lp4b2) * rB4
-    lp4bv1 = t4 * lp4bh + lp4b1
-    lp4bv2 = t4 * lp4bv1 + lp4b2
-    lp4b1 = lp4bv1 + t4 * lp4bh
-    lp4b2 = lp4bv2 + t4 * lp4bv1
-    # hp(156.25 Hz): tf1s, then svf.hp with k = 1.618034 and k = 0.618034
-    hp3u = (lp4bv2 - hp3s) * r3
-    hp3v = t3 * hp3u + hp3s
-    hp3s = hp3v + t3 * hp3u
-    hp3ah = (hp3u - gkA3 * hp3a1 - hp3a2) * rA3
-    hp3av1 = t3 * hp3ah + hp3a1
-    hp3av2 = t3 * hp3av1 + hp3a2
-    hp3a1 = hp3av1 + t3 * hp3ah
-    hp3a2 = hp3av2 + t3 * hp3av1
-    hp3ay = hp3u - 1.618034 * hp3av1 - hp3av2
-    hp3bh = (hp3ay - gkB3 * hp3b1 - hp3b2) * rB3
-    hp3bv1 = t3 * hp3bh + hp3b1
-    hp3bv2 = t3 * hp3bv1 + hp3b2
-    hp3b1 = hp3bv1 + t3 * hp3bh
-    hp3b2 = hp3bv2 + t3 * hp3bv1
-    hp3by = hp3ay - 0.618034 * hp3bv1 - hp3bv2
-    # lp(156.25 Hz): tf1s, then svf.lp with k = 1.618034 and k = 0.618034
-    lp3u = (lp4bv2 - lp3s) * r3
-    lp3v = t3 * lp3u + lp3s
-    lp3s = lp3v + t3 * lp3u
-    lp3ah = (lp3v - gkA3 * lp3a1 - lp3a2) * rA3
-    lp3av1 = t3 * lp3ah + lp3a1
-    lp3av2 = t3 * lp3av1 + lp3a2
-    lp3a1 = lp3av1 + t3 * lp3ah
-    lp3a2 = lp3av2 + t3 * lp3av1
-    lp3bh = (lp3av2 - gkB3 * lp3b1 - lp3b2) * rB3
-    lp3bv1 = t3 * lp3bh + lp3b1
-    lp3bv2 = t3 * lp3bv1 + lp3b2
-    lp3b1 = lp3bv1 + t3 * lp3bh
-    lp3b2 = lp3bv2 + t3 * lp3bv1
-    # hp(78.125 Hz): tf1s, then svf.hp with k = 1.618034 and k = 0.618034
-    hp2u = (lp3bv2 - hp2s) * r2
-    hp2v = t2 * hp2u + hp2s
-    hp2s = hp2v + t2 * hp2u
-    hp2ah = (hp2u - gkA2 * hp2a1 - hp2a2) * rA2
-    hp2av1 = t2 * hp2ah + hp2a1
-    hp2av2 = t2 * hp2av1 + hp2a2
-    hp2a1 = hp2av1 + t2 * hp2ah
-    hp2a2 = hp2av2 + t2 * hp2av1
-    hp2ay = hp2u - 1.618034 * hp2av1 - hp2av2
-    hp2bh = (hp2ay - gkB2 * hp2b1 - hp2b2) * rB2
-    hp2bv1 = t2 * hp2bh + hp2b1
-    hp2bv2 = t2 * hp2bv1 + hp2b2
-    hp2b1 = hp2bv1 + t2 * hp2bh
-    hp2b2 = hp2bv2 + t2 * hp2bv1
-    hp2by = hp2ay - 0.618034 * hp2bv1 - hp2bv2
-    # lp(78.125 Hz): tf1s, then svf.lp with k = 1.618034 and k = 0.618034
-    lp2u = (lp3bv2 - lp2s) * r2
-    lp2v = t2 * lp2u + lp2s
-    lp2s = lp2v + t2 * lp2u
-    lp2ah = (lp2v - gkA2 * lp2a1 - lp2a2) * rA2
-    lp2av1 = t2 * lp2ah + lp2a1
-    lp2av2 = t2 * lp2av1 + lp2a2
-    lp2a1 = lp2av1 + t2 * lp2ah
-    lp2a2 = lp2av2 + t2 * lp2av1
-    lp2bh = (lp2av2 - gkB2 * lp2b1 - lp2b2) * rB2
-    lp2bv1 = t2 * lp2bh + lp2b1
-    lp2bv2 = t2 * lp2bv1 + lp2b2
-    lp2b1 = lp2bv1 + t2 * lp2bh
-    lp2b2 = lp2bv2 + t2 * lp2bv1
-    # hp(39.0625 Hz): tf1s, then svf.hp with k = 1.618034 and k = 0.618034
-    hp1u = (lp2bv2 - hp1s) * r1
-    hp1v = t1 * hp1u + hp1s
-    hp1s = hp1v + t1 * hp1u
-    hp1ah = (hp1u - gkA1 * hp1a1 - hp1a2) * rA1
-    hp1av1 = t1 * hp1ah + hp1a1
-    hp1av2 = t1 * hp1av1 + hp1a2
-    hp1a1 = hp1av1 + t1 * hp1ah
-    hp1a2 = hp1av2 + t1 * hp1av1
-    hp1ay = hp1u - 1.618034 * hp1av1 - hp1av2
-    hp1bh = (hp1ay - gkB1 * hp1b1 - hp1b2) * rB1
-    hp1bv1 = t1 * hp1bh + hp1b1
-    hp1bv2 = t1 * hp1bv1 + hp1b2
-    hp1b1 = hp1bv1 + t1 * hp1bh
-    hp1b2 = hp1bv2 + t1 * hp1bv1
-    hp1by = hp1ay - 0.618034 * hp1bv1 - hp1bv2
-    # lp(39.0625 Hz): tf1s, then svf.lp with k = 1.618034 and k = 0.618034
-    lp1u = (lp2bv2 - lp1s) * r1
-    lp1v = t1 * lp1u + lp1s
-    lp1s = lp1v + t1 * lp1u
-    lp1ah = (lp1v - gkA1 * lp1a1 - lp1a2) * rA1
-    lp1av1 = t1 * lp1ah + lp1a1
-    lp1av2 = t1 * lp1av1 + lp1a2
-    lp1a1 = lp1av1 + t1 * lp1ah
-    lp1a2 = lp1av2 + t1 * lp1av1
-    lp1bh = (lp1av2 - gkB1 * lp1b1 - lp1b2) * rB1
-    lp1bv1 = t1 * lp1bh + lp1b1
-    lp1bv2 = t1 * lp1bv1 + lp1b2
-    lp1b1 = lp1bv1 + t1 * lp1bh
-    lp1b2 = lp1bv2 + t1 * lp1bv1
-    # band 0: delay-equalizing allpasses at fc(1) ... fc(8) (highpass_plus_lowpass, order 5)
-    p0_1u = (hp9by - p0_1s1 - 0.38196602 * (ga1 * p0_1s1 + p0_1s0)) * ra1
-    p0_1v1 = ga1 * p0_1u + p0_1s1
-    p0_1v0 = ga1 * p0_1v1 + p0_1s0
-    p0_1y = p0_1u - p0_1v1 + 0.38196602 * p0_1v0
-    p0_1s1 = 2.0 * p0_1v1 - p0_1s1
-    p0_1s0 = 2.0 * p0_1v0 - p0_1s0
-    p0_2u = (p0_1y - p0_2s1 - 0.38196602 * (ga2 * p0_2s1 + p0_2s0)) * ra2
-    p0_2v1 = ga2 * p0_2u + p0_2s1
-    p0_2v0 = ga2 * p0_2v1 + p0_2s0
-    p0_2y = p0_2u - p0_2v1 + 0.38196602 * p0_2v0
-    p0_2s1 = 2.0 * p0_2v1 - p0_2s1
-    p0_2s0 = 2.0 * p0_2v0 - p0_2s0
-    p0_3u = (p0_2y - p0_3s1 - 0.38196602 * (ga3 * p0_3s1 + p0_3s0)) * ra3
-    p0_3v1 = ga3 * p0_3u + p0_3s1
-    p0_3v0 = ga3 * p0_3v1 + p0_3s0
-    p0_3y = p0_3u - p0_3v1 + 0.38196602 * p0_3v0
-    p0_3s1 = 2.0 * p0_3v1 - p0_3s1
-    p0_3s0 = 2.0 * p0_3v0 - p0_3s0
-    p0_4u = (p0_3y - p0_4s1 - 0.38196602 * (ga4 * p0_4s1 + p0_4s0)) * ra4
-    p0_4v1 = ga4 * p0_4u + p0_4s1
-    p0_4v0 = ga4 * p0_4v1 + p0_4s0
-    p0_4y = p0_4u - p0_4v1 + 0.38196602 * p0_4v0
-    p0_4s1 = 2.0 * p0_4v1 - p0_4s1
-    p0_4s0 = 2.0 * p0_4v0 - p0_4s0
-    p0_5u = (p0_4y - p0_5s1 - 0.38196602 * (ga5 * p0_5s1 + p0_5s0)) * ra5
-    p0_5v1 = ga5 * p0_5u + p0_5s1
-    p0_5v0 = ga5 * p0_5v1 + p0_5s0
-    p0_5y = p0_5u - p0_5v1 + 0.38196602 * p0_5v0
-    p0_5s1 = 2.0 * p0_5v1 - p0_5s1
-    p0_5s0 = 2.0 * p0_5v0 - p0_5s0
-    p0_6u = (p0_5y - p0_6s1 - 0.38196602 * (ga6 * p0_6s1 + p0_6s0)) * ra6
-    p0_6v1 = ga6 * p0_6u + p0_6s1
-    p0_6v0 = ga6 * p0_6v1 + p0_6s0
-    p0_6y = p0_6u - p0_6v1 + 0.38196602 * p0_6v0
-    p0_6s1 = 2.0 * p0_6v1 - p0_6s1
-    p0_6s0 = 2.0 * p0_6v0 - p0_6s0
-    p0_7w = p0_6y - (a1A7 * p0_7w1 + a2A7 * p0_7w2)
-    p0_7y = p0_7w2 + (a1A7 * p0_7w1 + a2A7 * p0_7w)
-    p0_7w2 = p0_7w1
-    p0_7w1 = p0_7w
-    p0_8w = p0_7y - (a1A8 * p0_8w1 + a2A8 * p0_8w2)
-    p0_8y = p0_8w2 + (a1A8 * p0_8w1 + a2A8 * p0_8w)
-    p0_8w2 = p0_8w1
-    p0_8w1 = p0_8w
-    # band 1: delay-equalizing allpasses at fc(1) ... fc(7) (highpass_plus_lowpass, order 5)
-    p1_1u = (hp8by - p1_1s1 - 0.38196602 * (ga1 * p1_1s1 + p1_1s0)) * ra1
-    p1_1v1 = ga1 * p1_1u + p1_1s1
-    p1_1v0 = ga1 * p1_1v1 + p1_1s0
-    p1_1y = p1_1u - p1_1v1 + 0.38196602 * p1_1v0
-    p1_1s1 = 2.0 * p1_1v1 - p1_1s1
-    p1_1s0 = 2.0 * p1_1v0 - p1_1s0
-    p1_2u = (p1_1y - p1_2s1 - 0.38196602 * (ga2 * p1_2s1 + p1_2s0)) * ra2
-    p1_2v1 = ga2 * p1_2u + p1_2s1
-    p1_2v0 = ga2 * p1_2v1 + p1_2s0
-    p1_2y = p1_2u - p1_2v1 + 0.38196602 * p1_2v0
-    p1_2s1 = 2.0 * p1_2v1 - p1_2s1
-    p1_2s0 = 2.0 * p1_2v0 - p1_2s0
-    p1_3u = (p1_2y - p1_3s1 - 0.38196602 * (ga3 * p1_3s1 + p1_3s0)) * ra3
-    p1_3v1 = ga3 * p1_3u + p1_3s1
-    p1_3v0 = ga3 * p1_3v1 + p1_3s0
-    p1_3y = p1_3u - p1_3v1 + 0.38196602 * p1_3v0
-    p1_3s1 = 2.0 * p1_3v1 - p1_3s1
-    p1_3s0 = 2.0 * p1_3v0 - p1_3s0
-    p1_4u = (p1_3y - p1_4s1 - 0.38196602 * (ga4 * p1_4s1 + p1_4s0)) * ra4
-    p1_4v1 = ga4 * p1_4u + p1_4s1
-    p1_4v0 = ga4 * p1_4v1 + p1_4s0
-    p1_4y = p1_4u - p1_4v1 + 0.38196602 * p1_4v0
-    p1_4s1 = 2.0 * p1_4v1 - p1_4s1
-    p1_4s0 = 2.0 * p1_4v0 - p1_4s0
-    p1_5u = (p1_4y - p1_5s1 - 0.38196602 * (ga5 * p1_5s1 + p1_5s0)) * ra5
-    p1_5v1 = ga5 * p1_5u + p1_5s1
-    p1_5v0 = ga5 * p1_5v1 + p1_5s0
-    p1_5y = p1_5u - p1_5v1 + 0.38196602 * p1_5v0
-    p1_5s1 = 2.0 * p1_5v1 - p1_5s1
-    p1_5s0 = 2.0 * p1_5v0 - p1_5s0
-    p1_6u = (p1_5y - p1_6s1 - 0.38196602 * (ga6 * p1_6s1 + p1_6s0)) * ra6
-    p1_6v1 = ga6 * p1_6u + p1_6s1
-    p1_6v0 = ga6 * p1_6v1 + p1_6s0
-    p1_6y = p1_6u - p1_6v1 + 0.38196602 * p1_6v0
-    p1_6s1 = 2.0 * p1_6v1 - p1_6s1
-    p1_6s0 = 2.0 * p1_6v0 - p1_6s0
-    p1_7w = p1_6y - (a1A7 * p1_7w1 + a2A7 * p1_7w2)
-    p1_7y = p1_7w2 + (a1A7 * p1_7w1 + a2A7 * p1_7w)
-    p1_7w2 = p1_7w1
-    p1_7w1 = p1_7w
-    # band 2: delay-equalizing allpasses at fc(1) ... fc(6) (highpass_plus_lowpass, order 5)
-    p2_1u = (hp7by - p2_1s1 - 0.38196602 * (ga1 * p2_1s1 + p2_1s0)) * ra1
-    p2_1v1 = ga1 * p2_1u + p2_1s1
-    p2_1v0 = ga1 * p2_1v1 + p2_1s0
-    p2_1y = p2_1u - p2_1v1 + 0.38196602 * p2_1v0
-    p2_1s1 = 2.0 * p2_1v1 - p2_1s1
-    p2_1s0 = 2.0 * p2_1v0 - p2_1s0
-    p2_2u = (p2_1y - p2_2s1 - 0.38196602 * (ga2 * p2_2s1 + p2_2s0)) * ra2
-    p2_2v1 = ga2 * p2_2u + p2_2s1
-    p2_2v0 = ga2 * p2_2v1 + p2_2s0
-    p2_2y = p2_2u - p2_2v1 + 0.38196602 * p2_2v0
-    p2_2s1 = 2.0 * p2_2v1 - p2_2s1
-    p2_2s0 = 2.0 * p2_2v0 - p2_2s0
-    p2_3u = (p2_2y - p2_3s1 - 0.38196602 * (ga3 * p2_3s1 + p2_3s0)) * ra3
-    p2_3v1 = ga3 * p2_3u + p2_3s1
-    p2_3v0 = ga3 * p2_3v1 + p2_3s0
-    p2_3y = p2_3u - p2_3v1 + 0.38196602 * p2_3v0
-    p2_3s1 = 2.0 * p2_3v1 - p2_3s1
-    p2_3s0 = 2.0 * p2_3v0 - p2_3s0
-    p2_4u = (p2_3y - p2_4s1 - 0.38196602 * (ga4 * p2_4s1 + p2_4s0)) * ra4
-    p2_4v1 = ga4 * p2_4u + p2_4s1
-    p2_4v0 = ga4 * p2_4v1 + p2_4s0
-    p2_4y = p2_4u - p2_4v1 + 0.38196602 * p2_4v0
-    p2_4s1 = 2.0 * p2_4v1 - p2_4s1
-    p2_4s0 = 2.0 * p2_4v0 - p2_4s0
-    p2_5u = (p2_4y - p2_5s1 - 0.38196602 * (ga5 * p2_5s1 + p2_5s0)) * ra5
-    p2_5v1 = ga5 * p2_5u + p2_5s1
-    p2_5v0 = ga5 * p2_5v1 + p2_5s0
-    p2_5y = p2_5u - p2_5v1 + 0.38196602 * p2_5v0
-    p2_5s1 = 2.0 * p2_5v1 - p2_5s1
-    p2_5s0 = 2.0 * p2_5v0 - p2_5s0
-    p2_6u = (p2_5y - p2_6s1 - 0.38196602 * (ga6 * p2_6s1 + p2_6s0)) * ra6
-    p2_6v1 = ga6 * p2_6u + p2_6s1
-    p2_6v0 = ga6 * p2_6v1 + p2_6s0
-    p2_6y = p2_6u - p2_6v1 + 0.38196602 * p2_6v0
-    p2_6s1 = 2.0 * p2_6v1 - p2_6s1
-    p2_6s0 = 2.0 * p2_6v0 - p2_6s0
-    # band 3: delay-equalizing allpasses at fc(1) ... fc(5) (highpass_plus_lowpass, order 5)
-    p3_1u = (hp6by - p3_1s1 - 0.38196602 * (ga1 * p3_1s1 + p3_1s0)) * ra1
-    p3_1v1 = ga1 * p3_1u + p3_1s1
-    p3_1v0 = ga1 * p3_1v1 + p3_1s0
-    p3_1y = p3_1u - p3_1v1 + 0.38196602 * p3_1v0
-    p3_1s1 = 2.0 * p3_1v1 - p3_1s1
-    p3_1s0 = 2.0 * p3_1v0 - p3_1s0
-    p3_2u = (p3_1y - p3_2s1 - 0.38196602 * (ga2 * p3_2s1 + p3_2s0)) * ra2
-    p3_2v1 = ga2 * p3_2u + p3_2s1
-    p3_2v0 = ga2 * p3_2v1 + p3_2s0
-    p3_2y = p3_2u - p3_2v1 + 0.38196602 * p3_2v0
-    p3_2s1 = 2.0 * p3_2v1 - p3_2s1
-    p3_2s0 = 2.0 * p3_2v0 - p3_2s0
-    p3_3u = (p3_2y - p3_3s1 - 0.38196602 * (ga3 * p3_3s1 + p3_3s0)) * ra3
-    p3_3v1 = ga3 * p3_3u + p3_3s1
-    p3_3v0 = ga3 * p3_3v1 + p3_3s0
-    p3_3y = p3_3u - p3_3v1 + 0.38196602 * p3_3v0
-    p3_3s1 = 2.0 * p3_3v1 - p3_3s1
-    p3_3s0 = 2.0 * p3_3v0 - p3_3s0
-    p3_4u = (p3_3y - p3_4s1 - 0.38196602 * (ga4 * p3_4s1 + p3_4s0)) * ra4
-    p3_4v1 = ga4 * p3_4u + p3_4s1
-    p3_4v0 = ga4 * p3_4v1 + p3_4s0
-    p3_4y = p3_4u - p3_4v1 + 0.38196602 * p3_4v0
-    p3_4s1 = 2.0 * p3_4v1 - p3_4s1
-    p3_4s0 = 2.0 * p3_4v0 - p3_4s0
-    p3_5u = (p3_4y - p3_5s1 - 0.38196602 * (ga5 * p3_5s1 + p3_5s0)) * ra5
-    p3_5v1 = ga5 * p3_5u + p3_5s1
-    p3_5v0 = ga5 * p3_5v1 + p3_5s0
-    p3_5y = p3_5u - p3_5v1 + 0.38196602 * p3_5v0
-    p3_5s1 = 2.0 * p3_5v1 - p3_5s1
-    p3_5s0 = 2.0 * p3_5v0 - p3_5s0
-    # band 4: delay-equalizing allpasses at fc(1) ... fc(4) (highpass_plus_lowpass, order 5)
-    p4_1u = (hp5by - p4_1s1 - 0.38196602 * (ga1 * p4_1s1 + p4_1s0)) * ra1
-    p4_1v1 = ga1 * p4_1u + p4_1s1
-    p4_1v0 = ga1 * p4_1v1 + p4_1s0
-    p4_1y = p4_1u - p4_1v1 + 0.38196602 * p4_1v0
-    p4_1s1 = 2.0 * p4_1v1 - p4_1s1
-    p4_1s0 = 2.0 * p4_1v0 - p4_1s0
-    p4_2u = (p4_1y - p4_2s1 - 0.38196602 * (ga2 * p4_2s1 + p4_2s0)) * ra2
-    p4_2v1 = ga2 * p4_2u + p4_2s1
-    p4_2v0 = ga2 * p4_2v1 + p4_2s0
-    p4_2y = p4_2u - p4_2v1 + 0.38196602 * p4_2v0
-    p4_2s1 = 2.0 * p4_2v1 - p4_2s1
-    p4_2s0 = 2.0 * p4_2v0 - p4_2s0
-    p4_3u = (p4_2y - p4_3s1 - 0.38196602 * (ga3 * p4_3s1 + p4_3s0)) * ra3
-    p4_3v1 = ga3 * p4_3u + p4_3s1
-    p4_3v0 = ga3 * p4_3v1 + p4_3s0
-    p4_3y = p4_3u - p4_3v1 + 0.38196602 * p4_3v0
-    p4_3s1 = 2.0 * p4_3v1 - p4_3s1
-    p4_3s0 = 2.0 * p4_3v0 - p4_3s0
-    p4_4u = (p4_3y - p4_4s1 - 0.38196602 * (ga4 * p4_4s1 + p4_4s0)) * ra4
-    p4_4v1 = ga4 * p4_4u + p4_4s1
-    p4_4v0 = ga4 * p4_4v1 + p4_4s0
-    p4_4y = p4_4u - p4_4v1 + 0.38196602 * p4_4v0
-    p4_4s1 = 2.0 * p4_4v1 - p4_4s1
-    p4_4s0 = 2.0 * p4_4v0 - p4_4s0
-    # band 5: delay-equalizing allpasses at fc(1) ... fc(3) (highpass_plus_lowpass, order 5)
-    p5_1u = (hp4by - p5_1s1 - 0.38196602 * (ga1 * p5_1s1 + p5_1s0)) * ra1
-    p5_1v1 = ga1 * p5_1u + p5_1s1
-    p5_1v0 = ga1 * p5_1v1 + p5_1s0
-    p5_1y = p5_1u - p5_1v1 + 0.38196602 * p5_1v0
-    p5_1s1 = 2.0 * p5_1v1 - p5_1s1
-    p5_1s0 = 2.0 * p5_1v0 - p5_1s0
-    p5_2u = (p5_1y - p5_2s1 - 0.38196602 * (ga2 * p5_2s1 + p5_2s0)) * ra2
-    p5_2v1 = ga2 * p5_2u + p5_2s1
-    p5_2v0 = ga2 * p5_2v1 + p5_2s0
-    p5_2y = p5_2u - p5_2v1 + 0.38196602 * p5_2v0
-    p5_2s1 = 2.0 * p5_2v1 - p5_2s1
-    p5_2s0 = 2.0 * p5_2v0 - p5_2s0
-    p5_3u = (p5_2y - p5_3s1 - 0.38196602 * (ga3 * p5_3s1 + p5_3s0)) * ra3
-    p5_3v1 = ga3 * p5_3u + p5_3s1
-    p5_3v0 = ga3 * p5_3v1 + p5_3s0
-    p5_3y = p5_3u - p5_3v1 + 0.38196602 * p5_3v0
-    p5_3s1 = 2.0 * p5_3v1 - p5_3s1
-    p5_3s0 = 2.0 * p5_3v0 - p5_3s0
-    # band 6: delay-equalizing allpasses at fc(1) ... fc(2) (highpass_plus_lowpass, order 5)
-    p6_1u = (hp3by - p6_1s1 - 0.38196602 * (ga1 * p6_1s1 + p6_1s0)) * ra1
-    p6_1v1 = ga1 * p6_1u + p6_1s1
-    p6_1v0 = ga1 * p6_1v1 + p6_1s0
-    p6_1y = p6_1u - p6_1v1 + 0.38196602 * p6_1v0
-    p6_1s1 = 2.0 * p6_1v1 - p6_1s1
-    p6_1s0 = 2.0 * p6_1v0 - p6_1s0
-    p6_2u = (p6_1y - p6_2s1 - 0.38196602 * (ga2 * p6_2s1 + p6_2s0)) * ra2
-    p6_2v1 = ga2 * p6_2u + p6_2s1
-    p6_2v0 = ga2 * p6_2v1 + p6_2s0
-    p6_2y = p6_2u - p6_2v1 + 0.38196602 * p6_2v0
-    p6_2s1 = 2.0 * p6_2v1 - p6_2s1
-    p6_2s0 = 2.0 * p6_2v0 - p6_2s0
-    # band 7: delay-equalizing allpasses at fc(1) ... fc(1) (highpass_plus_lowpass, order 5)
-    p7_1u = (hp2by - p7_1s1 - 0.38196602 * (ga1 * p7_1s1 + p7_1s0)) * ra1
-    p7_1v1 = ga1 * p7_1u + p7_1s1
-    p7_1v0 = ga1 * p7_1v1 + p7_1s0
-    p7_1y = p7_1u - p7_1v1 + 0.38196602 * p7_1v0
-    p7_1s1 = 2.0 * p7_1v1 - p7_1s1
-    p7_1s0 = 2.0 * p7_1v0 - p7_1s0
-    gains: f32[10]
-    for i in 0..10:
-      band_errors[i] *= smoo
-      gains[i] = block_gains[i]
-      if !settled:
-        gains[i] = pow(10.0, 0.05 * (bands[i] + band_errors[i]))
-    y = p0_8y * gains[9] + p1_7y * gains[8] + p2_6y * gains[7] + p3_5y * gains[6] + p4_4y * gains[5] + p5_3y * gains[4] + p6_2y * gains[3] + p7_1y * gains[2] + hp1by * gains[1] + lp1bv2 * gains[0]
-    out1 = y
+
+  dhp_b[0] = hp9b
+  dhp_b[1] = hp8b
+  dhp_b[2] = hp7b
+  dhp_b[3] = 0.0
+  dhp_af[0] = a9f
+  dhp_af[1] = a8f
+  dhp_af[2] = a7f
+  dhp_af[3] = 0.0
+  dhp_a1A[0] = a1A9
+  dhp_a1A[1] = a1A8
+  dhp_a1A[2] = a1A7
+  dhp_a1A[3] = 0.0
+  dhp_a2A[0] = a2A9
+  dhp_a2A[1] = a2A8
+  dhp_a2A[2] = a2A7
+  dhp_a2A[3] = 0.0
+  dhp_hpA[0] = hpA9
+  dhp_hpA[1] = hpA8
+  dhp_hpA[2] = hpA7
+  dhp_hpA[3] = 0.0
+  dhp_a1B[0] = a1B9
+  dhp_a1B[1] = a1B8
+  dhp_a1B[2] = a1B7
+  dhp_a1B[3] = 0.0
+  dhp_a2B[0] = a2B9
+  dhp_a2B[1] = a2B8
+  dhp_a2B[2] = a2B7
+  dhp_a2B[3] = 0.0
+  dhp_hpB[0] = hpB9
+  dhp_hpB[1] = hpB8
+  dhp_hpB[2] = hpB7
+  dhp_hpB[3] = 0.0
+
+  smoo = 1.0 - 44.1 / SR
+
+  # Serial lowpass spine states (DF stages 9..7, TPT-SVF stages 6..1)
+  xp9 = 0.0
+  lp9y1 = 0.0
+  lp9a1 = 0.0
+  lp9a2 = 0.0
+  lp9b1 = 0.0
+  lp9b2 = 0.0
+
+  xp8 = 0.0
+  lp8y1 = 0.0
+  lp8a1 = 0.0
+  lp8a2 = 0.0
+  lp8b1 = 0.0
+  lp8b2 = 0.0
+
+  xp7 = 0.0
+  lp7y1 = 0.0
+  lp7a1 = 0.0
+  lp7a2 = 0.0
+  lp7b1 = 0.0
+  lp7b2 = 0.0
+
+  lp6s = 0.0
+  lp6a1 = 0.0
+  lp6a2 = 0.0
+  lp6b1 = 0.0
+  lp6b2 = 0.0
+
+  lp5s = 0.0
+  lp5a1 = 0.0
+  lp5a2 = 0.0
+  lp5b1 = 0.0
+  lp5b2 = 0.0
+
+  lp4s = 0.0
+  lp4a1 = 0.0
+  lp4a2 = 0.0
+  lp4b1 = 0.0
+  lp4b2 = 0.0
+
+  lp3s = 0.0
+  lp3a1 = 0.0
+  lp3a2 = 0.0
+  lp3b1 = 0.0
+  lp3b2 = 0.0
+
+  lp2s = 0.0
+  lp2a1 = 0.0
+  lp2a2 = 0.0
+  lp2b1 = 0.0
+  lp2b2 = 0.0
+
+  lp1s = 0.0
+  lp1a1 = 0.0
+  lp1a2 = 0.0
+  lp1b1 = 0.0
+  lp1b2 = 0.0
+
+  # Parallel 4-wide DF highpass bank (stages 9, 8, 7)
+  dhp_xp: f32[4]
+  dhp_y1: f32[4]
+  dhp_a1: f32[4]
+  dhp_a2: f32[4]
+  dhp_b1: f32[4]
+  dhp_b2: f32[4]
+
+  # Parallel 8-wide TPT-SVF highpass bank (stages 6..1 in lanes 0..5)
+  hp_s: f32[8]
+  hp_a1: f32[8]
+  hp_a2: f32[8]
+  hp_b1: f32[8]
+  hp_b2: f32[8]
+
+  # Delay-equalizing allpasses grouped by cutoff frequency for full SIMD vectorization:
+  # fc1 (bands 0..7 -> 8-wide), fc2 (0..6 -> 8-wide), fc3 (0..5 -> 8-wide),
+  # fc4 (0..4 -> 8-wide), fc5 (0..3 -> 4-wide), fc6 (0..2 -> 4-wide),
+  # fc7 (0..1 -> 2-wide DF), fc8 (band 0 -> scalar DF).
+  ap1_s1: f32[8]
+  ap1_s0: f32[8]
+  ap2_s1: f32[8]
+  ap2_s0: f32[8]
+  ap3_s1: f32[8]
+  ap3_s0: f32[8]
+  ap4_s1: f32[8]
+  ap4_s0: f32[8]
+  ap5_s1: f32[4]
+  ap5_s0: f32[4]
+  ap6_s1: f32[4]
+  ap6_s0: f32[4]
+  ap7_w1: f32[2]
+  ap7_w2: f32[2]
+  ap8_w1 = 0.0
+  ap8_w2 = 0.0
+
+  # Scalar si.smoo states for the 10 band faders (enables settled-smoother hoisting)
+  e0 = 0.0
+  xq0 = 0.0
+  e1 = 0.0
+  xq1 = 0.0
+  e2 = 0.0
+  xq2 = 0.0
+  e3 = 0.0
+  xq3 = 0.0
+  e4 = 0.0
+  xq4 = 0.0
+  e5 = 0.0
+  xq5 = 0.0
+  e6 = 0.0
+  xq6 = 0.0
+  e7 = 0.0
+  xq7 = 0.0
+  e8 = 0.0
+  xq8 = 0.0
+  e9 = 0.0
+  xq9 = 0.0
+
+sample:
+  x = in1
+  # Serial lowpass spine: DF stages 9, 8, 7
+  lp9y1 = lp9b * (x + xp9) - a9f * lp9y1
+  lp9aw = lp9y1 - (a1A9 * lp9a1 + a2A9 * lp9a2)
+  lp9ay = lpA9 * ((lp9a2 + lp9aw) + 2.0 * lp9a1)
+  lp9a2 = lp9a1
+  lp9a1 = lp9aw
+  lp9bw = lp9ay - (a1B9 * lp9b1 + a2B9 * lp9b2)
+  lp9by = lpB9 * ((lp9b2 + lp9bw) + 2.0 * lp9b1)
+  lp9b2 = lp9b1
+  lp9b1 = lp9bw
+  xp9 = x
+
+  lp8y1 = lp8b * (lp9by + xp8) - a8f * lp8y1
+  lp8aw = lp8y1 - (a1A8 * lp8a1 + a2A8 * lp8a2)
+  lp8ay = lpA8 * ((lp8a2 + lp8aw) + 2.0 * lp8a1)
+  lp8a2 = lp8a1
+  lp8a1 = lp8aw
+  lp8bw = lp8ay - (a1B8 * lp8b1 + a2B8 * lp8b2)
+  lp8by = lpB8 * ((lp8b2 + lp8bw) + 2.0 * lp8b1)
+  lp8b2 = lp8b1
+  lp8b1 = lp8bw
+  xp8 = lp9by
+
+  lp7y1 = lp7b * (lp8by + xp7) - a7f * lp7y1
+  lp7aw = lp7y1 - (a1A7 * lp7a1 + a2A7 * lp7a2)
+  lp7ay = lpA7 * ((lp7a2 + lp7aw) + 2.0 * lp7a1)
+  lp7a2 = lp7a1
+  lp7a1 = lp7aw
+  lp7bw = lp7ay - (a1B7 * lp7b1 + a2B7 * lp7b2)
+  lp7by = lpB7 * ((lp7b2 + lp7bw) + 2.0 * lp7b1)
+  lp7b2 = lp7b1
+  lp7b1 = lp7bw
+  xp7 = lp8by
+
+  # Serial lowpass spine: TPT-SVF stages 6..1
+  lp6u = (lp7by - lp6s) * r6
+  lp6v = t6 * lp6u + lp6s
+  lp6s = lp6v + t6 * lp6u
+  lp6ah = (lp6v - gkA6 * lp6a1 - lp6a2) * rA6
+  lp6av1 = t6 * lp6ah + lp6a1
+  lp6av2 = t6 * lp6av1 + lp6a2
+  lp6a1 = lp6av1 + t6 * lp6ah
+  lp6a2 = lp6av2 + t6 * lp6av1
+  lp6bh = (lp6av2 - gkB6 * lp6b1 - lp6b2) * rB6
+  lp6bv1 = t6 * lp6bh + lp6b1
+  lp6bv2 = t6 * lp6bv1 + lp6b2
+  lp6b1 = lp6bv1 + t6 * lp6bh
+  lp6b2 = lp6bv2 + t6 * lp6bv1
+
+  lp5u = (lp6bv2 - lp5s) * r5
+  lp5v = t5 * lp5u + lp5s
+  lp5s = lp5v + t5 * lp5u
+  lp5ah = (lp5v - gkA5 * lp5a1 - lp5a2) * rA5
+  lp5av1 = t5 * lp5ah + lp5a1
+  lp5av2 = t5 * lp5av1 + lp5a2
+  lp5a1 = lp5av1 + t5 * lp5ah
+  lp5a2 = lp5av2 + t5 * lp5av1
+  lp5bh = (lp5av2 - gkB5 * lp5b1 - lp5b2) * rB5
+  lp5bv1 = t5 * lp5bh + lp5b1
+  lp5bv2 = t5 * lp5bv1 + lp5b2
+  lp5b1 = lp5bv1 + t5 * lp5bh
+  lp5b2 = lp5bv2 + t5 * lp5bv1
+
+  lp4u = (lp5bv2 - lp4s) * r4
+  lp4v = t4 * lp4u + lp4s
+  lp4s = lp4v + t4 * lp4u
+  lp4ah = (lp4v - gkA4 * lp4a1 - lp4a2) * rA4
+  lp4av1 = t4 * lp4ah + lp4a1
+  lp4av2 = t4 * lp4av1 + lp4a2
+  lp4a1 = lp4av1 + t4 * lp4ah
+  lp4a2 = lp4av2 + t4 * lp4av1
+  lp4bh = (lp4av2 - gkB4 * lp4b1 - lp4b2) * rB4
+  lp4bv1 = t4 * lp4bh + lp4b1
+  lp4bv2 = t4 * lp4bv1 + lp4b2
+  lp4b1 = lp4bv1 + t4 * lp4bh
+  lp4b2 = lp4bv2 + t4 * lp4bv1
+
+  lp3u = (lp4bv2 - lp3s) * r3
+  lp3v = t3 * lp3u + lp3s
+  lp3s = lp3v + t3 * lp3u
+  lp3ah = (lp3v - gkA3 * lp3a1 - lp3a2) * rA3
+  lp3av1 = t3 * lp3ah + lp3a1
+  lp3av2 = t3 * lp3av1 + lp3a2
+  lp3a1 = lp3av1 + t3 * lp3ah
+  lp3a2 = lp3av2 + t3 * lp3av1
+  lp3bh = (lp3av2 - gkB3 * lp3b1 - lp3b2) * rB3
+  lp3bv1 = t3 * lp3bh + lp3b1
+  lp3bv2 = t3 * lp3bv1 + lp3b2
+  lp3b1 = lp3bv1 + t3 * lp3bh
+  lp3b2 = lp3bv2 + t3 * lp3bv1
+
+  lp2u = (lp3bv2 - lp2s) * r2
+  lp2v = t2 * lp2u + lp2s
+  lp2s = lp2v + t2 * lp2u
+  lp2ah = (lp2v - gkA2 * lp2a1 - lp2a2) * rA2
+  lp2av1 = t2 * lp2ah + lp2a1
+  lp2av2 = t2 * lp2av1 + lp2a2
+  lp2a1 = lp2av1 + t2 * lp2ah
+  lp2a2 = lp2av2 + t2 * lp2av1
+  lp2bh = (lp2av2 - gkB2 * lp2b1 - lp2b2) * rB2
+  lp2bv1 = t2 * lp2bh + lp2b1
+  lp2bv2 = t2 * lp2bv1 + lp2b2
+  lp2b1 = lp2bv1 + t2 * lp2bh
+  lp2b2 = lp2bv2 + t2 * lp2bv1
+
+  lp1u = (lp2bv2 - lp1s) * r1
+  lp1v = t1 * lp1u + lp1s
+  lp1s = lp1v + t1 * lp1u
+  lp1ah = (lp1v - gkA1 * lp1a1 - lp1a2) * rA1
+  lp1av1 = t1 * lp1ah + lp1a1
+  lp1av2 = t1 * lp1av1 + lp1a2
+  lp1a1 = lp1av1 + t1 * lp1ah
+  lp1a2 = lp1av2 + t1 * lp1av1
+  lp1bh = (lp1av2 - gkB1 * lp1b1 - lp1b2) * rB1
+  lp1bv1 = t1 * lp1bh + lp1b1
+  lp1bv2 = t1 * lp1bv1 + lp1b2
+  lp1b1 = lp1bv1 + t1 * lp1bh
+  lp1b2 = lp1bv2 + t1 * lp1bv1
+
+  # Parallel 4-wide DF highpass bank (stages 9, 8, 7)
+  dhp_in = [x, lp9by, lp8by, 0.0]
+  dhp_out: f32[4]
+  for k in 0..4:
+    xi = dhp_in[k]
+    y1 = dhp_b[k] * (xi - dhp_xp[k]) - dhp_af[k] * dhp_y1[k]
+    dhp_xp[k] = xi
+    dhp_y1[k] = y1
+    a1 = dhp_a1[k]
+    a2 = dhp_a2[k]
+    aw = y1 - (dhp_a1A[k] * a1 + dhp_a2A[k] * a2)
+    ay = dhp_hpA[k] * ((a2 + aw) - 2.0 * a1)
+    dhp_a2[k] = a1
+    dhp_a1[k] = aw
+    b1 = dhp_b1[k]
+    b2 = dhp_b2[k]
+    bw = ay - (dhp_a1B[k] * b1 + dhp_a2B[k] * b2)
+    dhp_out[k] = dhp_hpB[k] * ((b2 + bw) - 2.0 * b1)
+    dhp_b2[k] = b1
+    dhp_b1[k] = bw
+
+  # Parallel 8-wide TPT-SVF highpass bank (stages 6..1 in lanes 0..5)
+  hp_in = [lp7by, lp6bv2, lp5bv2, lp4bv2, lp3bv2, lp2bv2, 0.0, 0.0]
+  hp_out: f32[8]
+  for k in 0..8:
+    tk = t_svf[k]
+    sk = hp_s[k]
+    u = (hp_in[k] - sk) * r_svf[k]
+    hp_s[k] = (tk * u + sk) + tk * u
+    a1 = hp_a1[k]
+    a2 = hp_a2[k]
+    ah = (u - gkA_svf[k] * a1 - a2) * rA_svf[k]
+    av1 = tk * ah + a1
+    av2 = tk * av1 + a2
+    hp_a1[k] = av1 + tk * ah
+    hp_a2[k] = av2 + tk * av1
+    ay = u - 1.618034 * av1 - av2
+    b1 = hp_b1[k]
+    b2 = hp_b2[k]
+    bh = (ay - gkB_svf[k] * b1 - b2) * rB_svf[k]
+    bv1 = tk * bh + b1
+    bv2 = tk * bv1 + b2
+    hp_b1[k] = bv1 + tk * bh
+    hp_b2[k] = bv2 + tk * bv1
+    hp_out[k] = ay - 0.618034 * bv1 - bv2
+
+  # SIMD-grouped delay-equalizer allpasses across bands 0..7:
+  b = [dhp_out[0], dhp_out[1], dhp_out[2], hp_out[0], hp_out[1], hp_out[2], hp_out[3], hp_out[4]]
+  # fc1: all 8 bands 0..7
+  y1: f32[8]
+  for i in 0..8:
+    s1 = ap1_s1[i]
+    s0 = ap1_s0[i]
+    u = (b[i] - s1 - 0.38196602 * (ga1 * s1 + s0)) * ra1
+    v1 = ga1 * u + s1
+    v0 = ga1 * v1 + s0
+    y1[i] = u - v1 + 0.38196602 * v0
+    ap1_s1[i] = 2.0 * v1 - s1
+    ap1_s0[i] = 2.0 * v0 - s0
+  # fc2: bands 0..6 (lane 7 unused)
+  y2: f32[8]
+  for i in 0..8:
+    s1 = ap2_s1[i]
+    s0 = ap2_s0[i]
+    u = (y1[i] - s1 - 0.38196602 * (ga2 * s1 + s0)) * ra2
+    v1 = ga2 * u + s1
+    v0 = ga2 * v1 + s0
+    y2[i] = u - v1 + 0.38196602 * v0
+    ap2_s1[i] = 2.0 * v1 - s1
+    ap2_s0[i] = 2.0 * v0 - s0
+  # fc3: bands 0..5
+  y3: f32[8]
+  for i in 0..8:
+    s1 = ap3_s1[i]
+    s0 = ap3_s0[i]
+    u = (y2[i] - s1 - 0.38196602 * (ga3 * s1 + s0)) * ra3
+    v1 = ga3 * u + s1
+    v0 = ga3 * v1 + s0
+    y3[i] = u - v1 + 0.38196602 * v0
+    ap3_s1[i] = 2.0 * v1 - s1
+    ap3_s0[i] = 2.0 * v0 - s0
+  # fc4: bands 0..4
+  y4: f32[8]
+  for i in 0..8:
+    s1 = ap4_s1[i]
+    s0 = ap4_s0[i]
+    u = (y3[i] - s1 - 0.38196602 * (ga4 * s1 + s0)) * ra4
+    v1 = ga4 * u + s1
+    v0 = ga4 * v1 + s0
+    y4[i] = u - v1 + 0.38196602 * v0
+    ap4_s1[i] = 2.0 * v1 - s1
+    ap4_s0[i] = 2.0 * v0 - s0
+  # fc5: bands 0..3
+  y5: f32[4]
+  for i in 0..4:
+    s1 = ap5_s1[i]
+    s0 = ap5_s0[i]
+    u = (y4[i] - s1 - 0.38196602 * (ga5 * s1 + s0)) * ra5
+    v1 = ga5 * u + s1
+    v0 = ga5 * v1 + s0
+    y5[i] = u - v1 + 0.38196602 * v0
+    ap5_s1[i] = 2.0 * v1 - s1
+    ap5_s0[i] = 2.0 * v0 - s0
+  # fc6: bands 0..2
+  y6: f32[4]
+  for i in 0..4:
+    s1 = ap6_s1[i]
+    s0 = ap6_s0[i]
+    u = (y5[i] - s1 - 0.38196602 * (ga6 * s1 + s0)) * ra6
+    v1 = ga6 * u + s1
+    v0 = ga6 * v1 + s0
+    y6[i] = u - v1 + 0.38196602 * v0
+    ap6_s1[i] = 2.0 * v1 - s1
+    ap6_s0[i] = 2.0 * v0 - s0
+  # fc7: bands 0..1 (direct form)
+  y7: f32[2]
+  for i in 0..2:
+    w1 = ap7_w1[i]
+    w2 = ap7_w2[i]
+    w = y6[i] - (a1A7 * w1 + a2A7 * w2)
+    y7[i] = w2 + (a1A7 * w1 + a2A7 * w)
+    ap7_w2[i] = w1
+    ap7_w1[i] = w
+  # fc8: band 0 (direct form)
+  p0_8w = y7[0] - (a1A8 * ap8_w1 + a2A8 * ap8_w2)
+  p0_8y = ap8_w2 + (a1A8 * ap8_w1 + a2A8 * p0_8w)
+  ap8_w2 = ap8_w1
+  ap8_w1 = p0_8w
+
+  # Band faders (si.smoo + db2linear): band10 (highest = band 0) down to band1 (lowest = DC lp1)
+  e0 = smoo * ((xq0 - band10) + e0)
+  xq0 = band10
+  e1 = smoo * ((xq1 - band9) + e1)
+  xq1 = band9
+  e2 = smoo * ((xq2 - band8) + e2)
+  xq2 = band8
+  e3 = smoo * ((xq3 - band7) + e3)
+  xq3 = band7
+  e4 = smoo * ((xq4 - band6) + e4)
+  xq4 = band6
+  e5 = smoo * ((xq5 - band5) + e5)
+  xq5 = band5
+  e6 = smoo * ((xq6 - band4) + e6)
+  xq6 = band4
+  e7 = smoo * ((xq7 - band3) + e7)
+  xq7 = band3
+  e8 = smoo * ((xq8 - band2) + e8)
+  xq8 = band2
+  e9 = smoo * ((xq9 - band1) + e9)
+  xq9 = band1
+  g0 = pow(10.0, 0.05 * (band10 + e0))
+  g1 = pow(10.0, 0.05 * (band9 + e1))
+  g2 = pow(10.0, 0.05 * (band8 + e2))
+  g3 = pow(10.0, 0.05 * (band7 + e3))
+  g4 = pow(10.0, 0.05 * (band6 + e4))
+  g5 = pow(10.0, 0.05 * (band5 + e5))
+  g6 = pow(10.0, 0.05 * (band4 + e6))
+  g7 = pow(10.0, 0.05 * (band3 + e7))
+  g8 = pow(10.0, 0.05 * (band2 + e8))
+  g9 = pow(10.0, 0.05 * (band1 + e9))
+  out1 = ((p0_8y * g0 + y7[1] * g1) + (y6[2] * g2 + y5[3] * g3)) + ((y4[4] * g4 + y3[5] * g5) + (y2[6] * g6 + y1[7] * g7)) + (hp_out[5] * g8 + lp1bv2 * g9)
