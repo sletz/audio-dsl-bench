@@ -1,0 +1,82 @@
+# sync_saw: a sawtooth restarted by a second, slower oscillator (hard sync). The step where the sawtooth wraps
+# and the step where it is restarted are both rounded by PolyBLEP, which costs one sample of delay. After
+# Valimaki and Huovilainen 2007.
+
+extern {
+    function fabsf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+
+struct Dsp {
+    freq: f32
+    ratio: f32
+    sample_rate: f32
+    im: f32
+    is: f32
+    rm: f32
+    rs: f32
+    m: f32
+    s: f32
+    last: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.im = s.freq / sr
+    s.is = s.im * s.ratio
+    s.rm = ONE / s.im
+    s.rs = ONE / s.is
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 110.0
+    s.ratio = 2.7
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let di: f32 = s.im
+    let ds: f32 = s.is
+    let ri: f32 = s.rm
+    let rd: f32 = s.rs
+    let mut a: f32 = s.m
+    let mut b: f32 = s.s
+    let mut l: f32 = s.last
+    for i in 0 to n step 1 {
+        let mut t: f32 = ZERO
+        let mut early: f32 = ZERO
+        let mut late: f32 = ZERO
+        a += di
+        let sync: bool = a >= ONE
+        if sync {
+            a -= ONE
+            t = a * ri
+        }
+        b += ds * (ONE - t)
+        if b >= ONE {
+            b -= ONE
+            let tw: f32 = t + b * rd
+            early = tw * tw
+            late = (ONE - tw) * (ONE - tw)
+        }
+        if sync {
+            early += b * t * t
+            late += b * (ONE - t) * (ONE - t)
+            b = ds * t
+        }
+        out1[i] = (l - early) * HALF
+        l = TWO * b - ONE + late
+    }
+    s.m = a
+    s.s = b
+    s.last = l
+}

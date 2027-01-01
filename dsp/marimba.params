@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+cutoff	/marimba/cutoff	cutoff	p->cutoff = v	s.cutoff = v	1
+freq	/marimba/freq	freq	p->freq = v	s.freq = v	1
+position	/marimba/position	position	p->position = v	s.position = v	1
+sharpness	/marimba/sharpness	sharpness	p->sharpness = v	s.sharpness = v	1

@@ -1,0 +1,89 @@
+// pwm_blamp: a pulse whose width is moved by a sine, both edges rounded by PolyBLEP, mixed with a triangle
+// whose two corners are rounded by PolyBLAMP. After Esqueda, Valimaki and Bilbao 2016.
+processor PwmBlamp
+{
+    output stream float out1;
+    input event float freq [[ min: 20.0f, max: 4000.0f, init: 220.0f ]];
+    input event float width [[ min: 0.1f, max: 0.9f, init: 0.5f ]];
+    input event float depth [[ min: 0.0f, max: 0.4f, init: 0.3f ]];
+    input event float rate [[ min: 0.05f, max: 10.0f, init: 0.7f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float freqV = 220.0f;
+    float widthV = 0.5f;
+    float depthV = 0.3f;
+    float rateV = 0.7f;
+    float mixV = 0.5f;
+    float inc, r, slow, corner, ph, lfo;
+
+    event freq (float v) { freqV = v; update(); }
+    event width (float v) { widthV = v; update(); }
+    event depth (float v) { depthV = v; update(); }
+    event rate (float v) { rateV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        inc = freqV / sr;
+        r = 1.0f / inc;
+        slow = rateV / sr;
+        corner = 4.0f / 3.0f * inc;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    float blep (float p)
+    {
+        if (p < inc)
+        {
+            let a = 1.0f - p * r;
+            return -(a * a);
+        }
+        if (p > 1.0f - inc)
+        {
+            let b = 1.0f + (p - 1.0f) * r;
+            return b * b;
+        }
+        return 0.0f;
+    }
+
+    float blamp (float p)
+    {
+        if (p < inc)
+        {
+            let a = 1.0f - p * r;
+            return a * a * a;
+        }
+        if (p > 1.0f - inc)
+        {
+            let b = 1.0f + (p - 1.0f) * r;
+            return b * b * b;
+        }
+        return 0.0f;
+    }
+
+    void main()
+    {
+        loop
+        {
+            ph += inc;
+            ph -= floor (ph);
+            lfo += slow;
+            lfo -= floor (lfo);
+            let w = max (0.05f, min (0.95f, widthV + depthV * sin (float (twoPi) * lfo)));
+            var fall = ph + 1.0f - w;
+            fall -= floor (fall);
+            var half = ph + 0.5f;
+            half -= floor (half);
+            let pulse = 2.0f * (fall - ph) + 2.0f * w - 1.0f + blep (ph) - blep (fall);
+            let tri = 1.0f - 4.0f * abs (ph - 0.5f) + corner * (blamp (ph) - blamp (half));
+            out1 <- (pulse * (1.0f - mixV) + tri * mixV) * 0.5f;
+            advance();
+        }
+    }
+}

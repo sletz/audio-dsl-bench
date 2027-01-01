@@ -1,0 +1,59 @@
+# conv1k: a direct convolution with a fixed response of 1024 points, a decaying noise made by an integer
+# formula. Textbook form.
+
+extern {
+    function expf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const ZERO: f32 = 0.0
+const MIDDLE: f32 = 510.0
+const FALL: f32 = -0.005
+
+struct Dsp {
+    gain: f32
+    mix: f32
+    sample_rate: f32
+    wet: f32
+    h: array<f32, 1024>
+    buf: array<f32, 2048>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.wet = s.mix * s.gain
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.gain = 0.3
+    s.mix = 0.5
+    s.sample_rate = sample_rate
+    for i in 0 to 1024 step 1 {
+        s.h[i] = ((((i * i * i + 37 * i + 11) % 1021) as f32) / MIDDLE - ONE) * expf(FALL * (i as f32))
+    }
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let we: f32 = s.wet
+    let m: f32 = s.mix
+    let mut c: i32 = s.w
+    for q in 0 to n step 1 {
+        let x: f32 = in1[q]
+        s.buf[c] = x
+        s.buf[c + 1024] = x
+        let now: ptr<f32> = &s.buf[c + 1024]
+        let mut acc: f32 = ZERO
+        for i in 0 to 1024 step 1 {
+            acc += s.h[i] * now[0 - i]
+        }
+        c = (c + 1) & 1023
+        out1[q] = x * (ONE - m) + we * acc
+    }
+    s.w = c
+}

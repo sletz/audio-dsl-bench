@@ -1,0 +1,39 @@
+// vibrato_lagrange: a vibrato: a delay around 5 ms moved by a sine and read by third-order Lagrange
+// interpolation, de.fdelay3 of Faust's libraries.
+processor VibratoLagrange {
+    input stream in1;
+    output stream out1;
+    input parameter float rate = 5.0 [[ min: 0.1, max: 12.0 ]];
+    input parameter float depth = 1.0 [[ min: 0.0, max: 4.0 ]];
+    input parameter float mix = 1.0 [[ min: 0.0, max: 1.0 ]];
+    state float ph;
+    state float buf[2048];
+    state int w;
+
+    process {
+        let x = in1;
+        float p = ph + rate * (1.0 / sampleRate);
+        p -= floor (p);
+        ph = p;
+        buf[w & 2047] = x;
+        let dm = (5.0 + depth * sin (2.0 * pi * p)) * (0.001 * sampleRate) - 0.999995;
+        let id = int (max (0.0, min (2044.0, dm)));
+        let f0 = 0.999995 + (dm - floor (dm));
+        let f1 = f0 - 1.0;
+        let f2 = f0 - 2.0;
+        let f3 = f0 - 3.0;
+        let y = buf[(w - id) & 2047] * (f1 * f2 * f3 * (-1.0 / 6.0))
+              + buf[(w - id - 1) & 2047] * (f0 * f2 * f3 * 0.5)
+              + buf[(w - id - 2) & 2047] * (f0 * f1 * f3 * -0.5)
+              + buf[(w - id - 3) & 2047] * (f0 * f1 * f2 * (1.0 / 6.0));
+        w = (w + 1) & 2047;
+        out1 = x * (1.0 - mix) + mix * y;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = VibratoLagrange;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

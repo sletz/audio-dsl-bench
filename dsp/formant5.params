@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+freq	/formant5/freq	freq	p->freq = v	s.freq = v	1
+size	/formant5/size	size	p->size = v	s.size = v	1
+vowel	/formant5/vowel	vowel	p->vowel = v	s.vowel = v	1
+width	/formant5/width	width	p->width = v	s.width = v	1

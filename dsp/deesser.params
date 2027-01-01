@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+freq	/deesser/freq	freq	p->freq = v	s.freq = v	1
+ratio	/deesser/ratio	ratio	p->ratio = v	s.ratio = v	1
+release	/deesser/release	release	p->release = v	s.release = v	1
+threshold	/deesser/threshold	threshold	p->threshold = v	s.threshold = v	1

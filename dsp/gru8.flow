@@ -1,0 +1,322 @@
+# gru8: a recurrent amplifier model: one gated recurrent unit of eight cells, a linear output and the input
+# added back (Wright et al. 2019). The weights are untrained: fixed pseudo-random numbers.
+
+extern {
+    function expf(x: f32) -> f32
+    function tanhf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+
+struct Dsp {
+    drive: f32
+    level: f32
+    sample_rate: f32
+    t_wz: array<f32, 8>
+    t_wr: array<f32, 8>
+    t_wc: array<f32, 8>
+    t_uz: array<f32, 64>
+    t_ur: array<f32, 64>
+    t_uc: array<f32, 64>
+    t_bz: array<f32, 8>
+    t_br: array<f32, 8>
+    t_bc: array<f32, 8>
+    t_v: array<f32, 8>
+    h: array<f32, 8>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.drive = 2.0
+    s.level = 0.5
+    s.sample_rate = sample_rate
+    s.t_wz[0] = -0.0943
+    s.t_wz[1] = 0.6785
+    s.t_wz[2] = -0.7547
+    s.t_wz[3] = 1.3474
+    s.t_wz[4] = -0.7878
+    s.t_wz[5] = 0.5265
+    s.t_wz[6] = -0.5572
+    s.t_wz[7] = 0.3513
+    s.t_wr[0] = 0.0716
+    s.t_wr[1] = -1.0792
+    s.t_wr[2] = -0.7855
+    s.t_wr[3] = -0.5665
+    s.t_wr[4] = -0.0702
+    s.t_wr[5] = 0.4188
+    s.t_wr[6] = 1.1299
+    s.t_wr[7] = -0.2203
+    s.t_wc[0] = 1.4872
+    s.t_wc[1] = 1.1518
+    s.t_wc[2] = -0.2608
+    s.t_wc[3] = -0.717
+    s.t_wc[4] = 0.7819
+    s.t_wc[5] = 0.3466
+    s.t_wc[6] = 2.0318
+    s.t_wc[7] = 0.3271
+    s.t_uz[0] = -0.0536
+    s.t_uz[1] = 0.0909
+    s.t_uz[2] = -0.5001
+    s.t_uz[3] = 0.325
+    s.t_uz[4] = -0.2805
+    s.t_uz[5] = 0.2938
+    s.t_uz[6] = 0.1076
+    s.t_uz[7] = -0.0244
+    s.t_uz[8] = 0.1557
+    s.t_uz[9] = -0.4312
+    s.t_uz[10] = -0.015
+    s.t_uz[11] = -0.2114
+    s.t_uz[12] = 0.1572
+    s.t_uz[13] = 0.3685
+    s.t_uz[14] = -0.6749
+    s.t_uz[15] = -0.3584
+    s.t_uz[16] = 0.2555
+    s.t_uz[17] = 0.6728
+    s.t_uz[18] = 0.0448
+    s.t_uz[19] = -0.5204
+    s.t_uz[20] = 0.459
+    s.t_uz[21] = 0.0949
+    s.t_uz[22] = -0.2938
+    s.t_uz[23] = -0.106
+    s.t_uz[24] = -0.0838
+    s.t_uz[25] = -0.303
+    s.t_uz[26] = -0.473
+    s.t_uz[27] = 0.36
+    s.t_uz[28] = 0.0796
+    s.t_uz[29] = 0.2371
+    s.t_uz[30] = -0.2308
+    s.t_uz[31] = 0.2582
+    s.t_uz[32] = 0.2658
+    s.t_uz[33] = 0.0094
+    s.t_uz[34] = -0.0333
+    s.t_uz[35] = 0.6368
+    s.t_uz[36] = -0.1796
+    s.t_uz[37] = -0.212
+    s.t_uz[38] = -0.4375
+    s.t_uz[39] = -0.5035
+    s.t_uz[40] = -0.0079
+    s.t_uz[41] = -0.1741
+    s.t_uz[42] = -0.0662
+    s.t_uz[43] = -0.5555
+    s.t_uz[44] = 0.5336
+    s.t_uz[45] = 0.3391
+    s.t_uz[46] = 0.1417
+    s.t_uz[47] = 0.1979
+    s.t_uz[48] = -0.1625
+    s.t_uz[49] = 0.3077
+    s.t_uz[50] = -0.1733
+    s.t_uz[51] = -0.4537
+    s.t_uz[52] = -0.683
+    s.t_uz[53] = 0.3148
+    s.t_uz[54] = 0.1341
+    s.t_uz[55] = -1.0718
+    s.t_uz[56] = 0.4069
+    s.t_uz[57] = 0.0934
+    s.t_uz[58] = 0.0903
+    s.t_uz[59] = -0.0929
+    s.t_uz[60] = 0.1854
+    s.t_uz[61] = -0.1904
+    s.t_uz[62] = 0.2951
+    s.t_uz[63] = -0.1002
+    s.t_ur[0] = -0.4363
+    s.t_ur[1] = -0.0425
+    s.t_ur[2] = 0.3837
+    s.t_ur[3] = -0.5753
+    s.t_ur[4] = -0.0498
+    s.t_ur[5] = 0.2062
+    s.t_ur[6] = 0.1972
+    s.t_ur[7] = 0.3623
+    s.t_ur[8] = -0.1249
+    s.t_ur[9] = -0.1329
+    s.t_ur[10] = -0.1699
+    s.t_ur[11] = 0.047
+    s.t_ur[12] = -0.5626
+    s.t_ur[13] = -0.2567
+    s.t_ur[14] = 0.4865
+    s.t_ur[15] = -0.609
+    s.t_ur[16] = 0.2323
+    s.t_ur[17] = 0.0594
+    s.t_ur[18] = 0.5158
+    s.t_ur[19] = 0.4114
+    s.t_ur[20] = -0.2638
+    s.t_ur[21] = -0.1071
+    s.t_ur[22] = -0.1021
+    s.t_ur[23] = -0.1928
+    s.t_ur[24] = -0.3378
+    s.t_ur[25] = -0.799
+    s.t_ur[26] = -0.0599
+    s.t_ur[27] = -0.319
+    s.t_ur[28] = -0.0515
+    s.t_ur[29] = -0.3812
+    s.t_ur[30] = 0.7816
+    s.t_ur[31] = 0.524
+    s.t_ur[32] = 0.2042
+    s.t_ur[33] = -0.1851
+    s.t_ur[34] = 0.3101
+    s.t_ur[35] = 0.3394
+    s.t_ur[36] = -0.0596
+    s.t_ur[37] = -0.0538
+    s.t_ur[38] = -0.1312
+    s.t_ur[39] = -0.1849
+    s.t_ur[40] = -0.1414
+    s.t_ur[41] = -0.0244
+    s.t_ur[42] = 0.1765
+    s.t_ur[43] = 0.2022
+    s.t_ur[44] = 0.4433
+    s.t_ur[45] = 0.7938
+    s.t_ur[46] = -0.1371
+    s.t_ur[47] = 0.4941
+    s.t_ur[48] = -0.2218
+    s.t_ur[49] = 0.3021
+    s.t_ur[50] = -0.0755
+    s.t_ur[51] = -0.1158
+    s.t_ur[52] = 0.2951
+    s.t_ur[53] = 0.2018
+    s.t_ur[54] = 0.1839
+    s.t_ur[55] = 0.0191
+    s.t_ur[56] = -0.243
+    s.t_ur[57] = -0.0459
+    s.t_ur[58] = -0.4238
+    s.t_ur[59] = -0.3879
+    s.t_ur[60] = 0.1924
+    s.t_ur[61] = 0.17
+    s.t_ur[62] = 0.1179
+    s.t_ur[63] = 0.1265
+    s.t_uc[0] = 0.0315
+    s.t_uc[1] = 0.1499
+    s.t_uc[2] = -0.2836
+    s.t_uc[3] = -0.1745
+    s.t_uc[4] = 0.5509
+    s.t_uc[5] = -0.1251
+    s.t_uc[6] = -0.3167
+    s.t_uc[7] = 0.7106
+    s.t_uc[8] = 0.2942
+    s.t_uc[9] = -0.1587
+    s.t_uc[10] = 0.0436
+    s.t_uc[11] = 0.2638
+    s.t_uc[12] = 0.405
+    s.t_uc[13] = 0.0911
+    s.t_uc[14] = 0.3252
+    s.t_uc[15] = 0.1246
+    s.t_uc[16] = -0.0039
+    s.t_uc[17] = 0.1102
+    s.t_uc[18] = 0.1234
+    s.t_uc[19] = 0.5834
+    s.t_uc[20] = 0.0257
+    s.t_uc[21] = -0.4527
+    s.t_uc[22] = -0.0628
+    s.t_uc[23] = -0.062
+    s.t_uc[24] = 0.2154
+    s.t_uc[25] = -0.2324
+    s.t_uc[26] = -0.1141
+    s.t_uc[27] = 0.2254
+    s.t_uc[28] = 0.4185
+    s.t_uc[29] = -0.0739
+    s.t_uc[30] = 0.0605
+    s.t_uc[31] = 0.2574
+    s.t_uc[32] = 0.1338
+    s.t_uc[33] = -0.2844
+    s.t_uc[34] = -0.0014
+    s.t_uc[35] = -0.3721
+    s.t_uc[36] = 0.2767
+    s.t_uc[37] = -0.1493
+    s.t_uc[38] = 0.0635
+    s.t_uc[39] = -0.3553
+    s.t_uc[40] = 0.1419
+    s.t_uc[41] = -0.1528
+    s.t_uc[42] = 0.3241
+    s.t_uc[43] = -0.6125
+    s.t_uc[44] = -0.1762
+    s.t_uc[45] = 0.0046
+    s.t_uc[46] = -0.2283
+    s.t_uc[47] = 0.235
+    s.t_uc[48] = -0.1335
+    s.t_uc[49] = -0.3941
+    s.t_uc[50] = 0.0463
+    s.t_uc[51] = -0.0425
+    s.t_uc[52] = -0.3628
+    s.t_uc[53] = -0.2257
+    s.t_uc[54] = 0.1042
+    s.t_uc[55] = -0.0597
+    s.t_uc[56] = 0.0154
+    s.t_uc[57] = 0.0812
+    s.t_uc[58] = 0.2277
+    s.t_uc[59] = -0.1848
+    s.t_uc[60] = -0.1268
+    s.t_uc[61] = -0.0809
+    s.t_uc[62] = 0.1772
+    s.t_uc[63] = -0.3217
+    s.t_bz[0] = 1.1104
+    s.t_bz[1] = 0.5627
+    s.t_bz[2] = 0.2699
+    s.t_bz[3] = -0.138
+    s.t_bz[4] = 0.3208
+    s.t_bz[5] = -0.4832
+    s.t_bz[6] = 0.6457
+    s.t_bz[7] = 0.2302
+    s.t_br[0] = 0.2259
+    s.t_br[1] = 0.4666
+    s.t_br[2] = 0.2356
+    s.t_br[3] = 0.1387
+    s.t_br[4] = -0.349
+    s.t_br[5] = -0.2132
+    s.t_br[6] = -0.3581
+    s.t_br[7] = 0.4512
+    s.t_bc[0] = 0.0814
+    s.t_bc[1] = 0.0831
+    s.t_bc[2] = 0.2584
+    s.t_bc[3] = 0.1004
+    s.t_bc[4] = 0.1544
+    s.t_bc[5] = -0.1294
+    s.t_bc[6] = 0.0741
+    s.t_bc[7] = -0.0219
+    s.t_v[0] = -0.3857
+    s.t_v[1] = 0.3091
+    s.t_v[2] = -0.1723
+    s.t_v[3] = 0.5655
+    s.t_v[4] = -0.3305
+    s.t_v[5] = 0.0753
+    s.t_v[6] = -0.0266
+    s.t_v[7] = -0.1164
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let dr: f32 = s.drive
+    let lv: f32 = s.level
+    for q in 0 to n step 1 {
+        let x: f32 = in1[q] * dr
+        let mut next: array<f32, 8> = [ZERO; 8]
+        for i in 0 to 8 step 1 {
+            let mut az: f32 = s.t_bz[i] + s.t_wz[i] * x
+            let mut ar: f32 = s.t_br[i] + s.t_wr[i] * x
+            let mut ac: f32 = ZERO
+            for j in 0 to 8 step 1 {
+                az += s.t_uz[i * 8 + j] * s.h[j]
+                ar += s.t_ur[i * 8 + j] * s.h[j]
+                ac += s.t_uc[i * 8 + j] * s.h[j]
+            }
+            let z: f32 = ONE / (ONE + expf(ZERO - az))
+            let r: f32 = ONE / (ONE + expf(ZERO - ar))
+            let c: f32 = tanhf(s.t_bc[i] + s.t_wc[i] * x + r * ac)
+            next[i] = (ONE - z) * c + z * s.h[i]
+        }
+        let mut y: f32 = x
+        for i in 0 to 8 step 1 {
+            s.h[i] = next[i]
+            y += s.t_v[i] * next[i]
+        }
+        out1[q] = y * lv
+    }
+}

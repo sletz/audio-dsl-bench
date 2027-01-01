@@ -1,0 +1,82 @@
+# vocoder16: a sixteen-band channel vocoder: matched band-pass filters on the modulator and the carrier, and a
+# one-pole envelope of each modulator band that sets the level of the carrier band.
+
+extern {
+    function expf(x: f32) -> f32
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const MINUS_ONE: f32 = -1.0
+const MINUS_TWO: f32 = -2.0
+const ZERO: f32 = 0.0
+const TWO_PI: f32 = 6.2831853071795862
+const LOWEST: f32 = 100.0
+const SPACING: f32 = 0.4
+
+struct Dsp {
+    q: f32
+    follow: f32
+    gain: f32
+    sample_rate: f32
+    fk: f32
+    b0: array<f32, 16>
+    a1: array<f32, 16>
+    a2: array<f32, 16>
+    m1: array<f32, 16>
+    m2: array<f32, 16>
+    c1: array<f32, 16>
+    c2: array<f32, 16>
+    en: array<f32, 16>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.fk = ONE - expf(MINUS_ONE / (s.follow * sr))
+    for k in 0 to 16 step 1 {
+        let w: f32 = TWO_PI * LOWEST * powf(TWO, SPACING * (k as f32)) / sr
+        let al: f32 = sinf(w) / (TWO * s.q)
+        s.b0[k] = al / (ONE + al)
+        s.a1[k] = MINUS_TWO * cosf(w) / (ONE + al)
+        s.a2[k] = (ONE - al) / (ONE + al)
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.q = 4.0
+    s.follow = 0.01
+    s.gain = 8.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let in2: ptr<f32> = ins[1]
+    let out1: ptr<f32> = outs[0]
+    let f: f32 = s.fk
+    let g: f32 = s.gain
+    for i in 0 to n step 1 {
+        let m: f32 = in1[i]
+        let c: f32 = in2[i]
+        let mut acc: f32 = ZERO
+        for k in 0 to 16 step 1 {
+            let ym: f32 = s.b0[k] * m + s.m1[k]
+            s.m1[k] = s.m2[k] - s.a1[k] * ym
+            s.m2[k] = ZERO - s.b0[k] * m - s.a2[k] * ym
+            let yc: f32 = s.b0[k] * c + s.c1[k]
+            s.c1[k] = s.c2[k] - s.a1[k] * yc
+            s.c2[k] = ZERO - s.b0[k] * c - s.a2[k] * yc
+            s.en[k] = f * fabsf(ym) + (ONE - f) * s.en[k]
+            acc += yc * s.en[k]
+        }
+        out1[i] = acc * g
+    }
+}

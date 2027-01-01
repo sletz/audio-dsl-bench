@@ -1,0 +1,115 @@
+# vocal_tract: a Kelly-Lochbaum vocal tract: 44 cylindrical sections, one sample long each, with a scattering
+# junction between neighbours, driven by Rosenberg's polynomial glottal pulse. The tongue and the lips set the
+# areas (Kelly and Lochbaum 1962).
+
+extern {
+    function cosf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const MINUS_ONE: f32 = -1.0
+const THREE: f32 = 3.0
+const PI: f32 = 3.14159265358979
+const THROAT: f32 = 0.6
+const PHARYNX: f32 = 1.1
+const MOUTH: f32 = 1.5
+const BACK: f32 = 12.0
+const TRAVEL: f32 = 20.0
+const NARROW: f32 = 0.85
+const TENTH: f32 = 0.1
+const T_OPEN: f32 = 0.4
+const T_SHUT: f32 = 0.56
+const R_OPEN: f32 = 2.5
+const R_SHUT: f32 = 6.25
+const R_GLOTTIS: f32 = 0.75
+const R_LIPS: f32 = -0.85
+const DAMP: f32 = 0.999
+const LEVEL: f32 = 0.25
+
+struct Dsp {
+    freq: f32
+    tongue: f32
+    constriction: f32
+    lips: f32
+    sample_rate: f32
+    inc: f32
+    ph: f32
+    kr: array<f32, 44>
+    r: array<f32, 44>
+    l: array<f32, 44>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.inc = s.freq / sr
+    let centre: f32 = BACK + TRAVEL * s.tongue
+    let mut area: array<f32, 44> = [ZERO; 44]
+    for i in 0 to 44 step 1 {
+        let mut rest: f32 = MOUTH
+        if i < 7 {
+            rest = THROAT
+        } elif i < 12 {
+            rest = PHARYNX
+        }
+        if i >= 39 {
+            rest = rest * s.lips
+        }
+        let v: f32 = fmaxf(MINUS_ONE, fminf(ONE, ((i as f32) - centre) * TENTH))
+        let d: f32 = rest * (ONE - NARROW * s.constriction * (HALF + HALF * cosf(PI * v)))
+        area[i] = d * d
+    }
+    for i in 1 to 44 step 1 {
+        s.kr[i] = (area[i - 1] - area[i]) / (area[i - 1] + area[i])
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 120.0
+    s.tongue = 0.4
+    s.constriction = 0.7
+    s.lips = 0.8
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let di: f32 = s.inc
+    let mut p: f32 = s.ph
+    for q in 0 to n step 1 {
+        p += di
+        p -= floorf(p)
+        let mut g: f32 = ZERO
+        if p < T_OPEN {
+            let u: f32 = p * R_OPEN
+            g = u * u * (THREE - TWO * u)
+        } elif p < T_SHUT {
+            let u: f32 = (p - T_OPEN) * R_SHUT
+            g = ONE - u * u
+        }
+        let mut jr: array<f32, 44> = [ZERO; 44]
+        let mut jl: array<f32, 44> = [ZERO; 44]
+        jr[0] = R_GLOTTIS * s.l[0] + g
+        for i in 1 to 44 step 1 {
+            let w: f32 = s.kr[i] * (s.r[i - 1] + s.l[i])
+            jr[i] = s.r[i - 1] - w
+            jl[i - 1] = s.l[i] + w
+        }
+        jl[43] = R_LIPS * s.r[43]
+        for i in 0 to 44 step 1 {
+            s.r[i] = jr[i] * DAMP
+            s.l[i] = jl[i] * DAMP
+        }
+        out1[q] = s.r[43] * LEVEL
+    }
+    s.ph = p
+}

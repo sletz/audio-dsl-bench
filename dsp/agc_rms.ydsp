@@ -1,0 +1,38 @@
+// agc_rms: automatic gain: the level over a sliding RMS window sets a gain, limited and smoothed, that brings
+// the signal to a target. Source: textbook; the window is a running sum of squares in wrapping 32-bit
+// integers, which does not drift.
+processor AgcRms {
+    input stream in1;
+    output stream out1;
+    input parameter float target = -18.0 [[ min: -40.0, max: 0.0 ]];
+    input parameter float window = 0.05 [[ min: 0.005, max: 0.15 ]];
+    input parameter float limit = 24.0 [[ min: 0.0, max: 40.0 ]];
+    input parameter float speed = 0.2 [[ min: 0.01, max: 2.0 ]];
+    state int buf[8192];
+    state int w, total;
+    state float y;
+
+    process {
+        let len = max (1, min (8191, int (window * sampleRate)));
+        let norm = 1.0 / (262144.0 * float (len));
+        let most = pow (10.0, 0.05 * limit);
+        let aim = pow (10.0, 0.05 * target);
+        let pk = exp (-1.0 / (speed * sampleRate));
+        let x = in1;
+        let t = int32 (int64 (total) + int64 (int (min (1.0, x * x) * 262144.0)));
+        total = t;
+        buf[w & 8191] = t;
+        let rms = sqrt (float (int32 (int64 (t) - int64 (buf[(w - len) & 8191]))) * norm);
+        w = (w + 1) & 8191;
+        let g = min (most, aim / max (0.000001, rms));
+        y = (1.0 - pk) * g + pk * y;
+        out1 = x * y;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = AgcRms;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

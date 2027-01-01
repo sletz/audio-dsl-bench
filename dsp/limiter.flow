@@ -1,0 +1,73 @@
+# limiter: a stereo lookahead limiter: a peak follower on the louder channel, a smoothed gain, and both
+# channels delayed by 64 samples.
+
+extern {
+    function expf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 2
+const ONE: f32 = 1.0
+const MINUS_ONE: f32 = -1.0
+const TINY: f32 = 0.000000001
+
+struct Dsp {
+    threshold: f32
+    attack: f32
+    release: f32
+    sample_rate: f32
+    rel: f32
+    att: f32
+    env: f32
+    g: f32
+    dl: array<f32, 64>
+    dr: array<f32, 64>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.rel = expf(MINUS_ONE / (s.release * sr))
+    s.att = ONE - expf(MINUS_ONE / (s.attack * sr))
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.threshold = 0.2
+    s.attack = 0.0005
+    s.release = 0.1
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let in2: ptr<f32> = ins[1]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let th: f32 = s.threshold
+    let kr: f32 = s.rel
+    let ka: f32 = s.att
+    let mut e: f32 = s.env
+    let mut y: f32 = s.g
+    let mut p: i32 = s.w
+    for i in 0 to n step 1 {
+        let l: f32 = in1[i]
+        let r: f32 = in2[i]
+        e = fmaxf(fmaxf(fabsf(l), fabsf(r)), e * kr)
+        y = ka * fminf(ONE, th / fmaxf(TINY, e)) + (ONE - ka) * y
+        let xl: f32 = s.dl[p]
+        let xr: f32 = s.dr[p]
+        s.dl[p] = l
+        s.dr[p] = r
+        p = (p + 1) & 63
+        out1[i] = xl * y
+        out2[i] = xr * y
+    }
+    s.env = e
+    s.g = y
+    s.w = p
+}

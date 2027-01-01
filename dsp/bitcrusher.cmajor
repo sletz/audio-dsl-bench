@@ -1,0 +1,54 @@
+// bitcrusher: a bit crusher: a counter in whole hertz holds the input at a lower sample rate, and the held
+// value is clipped and rounded to a word length that may be fractional. Source: textbook.
+processor Bitcrusher
+{
+    input stream float in1;
+    output stream float out1;
+    input event float rate [[ min: 200.0f, max: 24000.0f, init: 8000.0f ]];
+    input event float bits [[ min: 1.0f, max: 16.0f, init: 6.0f ]];
+    input event float drive [[ min: 0.1f, max: 10.0f, init: 1.0f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 1.0f ]];
+
+    float rateV = 8000.0f;
+    float bitsV = 6.0f;
+    float driveV = 1.0f;
+    float mixV = 1.0f;
+    float steps, unit, held;
+    int hz, full, ph;
+
+    event rate (float v) { rateV = v; update(); }
+    event bits (float v) { bitsV = v; update(); }
+    event drive (float v) { driveV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        hz = int (rateV);
+        full = int (sr);
+        steps = pow (2.0f, bitsV - 1.0f);
+        unit = 1.0f / steps;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            ph += hz;
+            if (ph >= full)
+            {
+                ph -= full;
+                held = x;
+            }
+            out1 <- x * (1.0f - mixV) + mixV * (floor (max (-1.0f, min (1.0f, driveV * held)) * steps + 0.5f) * unit);
+            advance();
+        }
+    }
+}

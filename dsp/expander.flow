@@ -1,0 +1,104 @@
+# expander: a downward expander: the sliding maximum of the level over the hold time, an attack and release
+# one-pole, a gain computer with a 6 dB knee and a 40 dB range. Source: co.expander_N_chan of Faust's
+# compressors.lib, one channel.
+
+extern {
+    function expf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+    function log10f(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const MINUS_ONE: f32 = -1.0
+const ZERO: f32 = 0.0
+const TEN: f32 = 10.0
+const TWENTY: f32 = 20.0
+const DB: f32 = 0.05
+const HALF_KNEE: f32 = 3.0
+const KNEE_SCALE: f32 = -0.08333333333333333
+const FLOOR_DB: f32 = -40.0
+const FMIN: f32 = 1.175494351e-38
+
+struct Dsp {
+    threshold: f32
+    strength: f32
+    attack: f32
+    hold: f32
+    release: f32
+    sample_rate: f32
+    pa: f32
+    pr: f32
+    env: f32
+    buf: array<f32, 4096>
+    used: array<i32, 12>
+    off: array<i32, 12>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.pa = expf(MINUS_ONE / (s.attack * sr))
+    s.pr = expf(MINUS_ONE / (s.release * sr))
+    let len: i32 = (s.hold * sr) as i32
+    let mut sum: i32 = 0
+    for i in 0 to 12 step 1 {
+        s.used[i] = (len >> i) & 1
+        s.off[i] = sum
+        sum += s.used[i] << i
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.threshold = -4.0
+    s.strength = 2.0
+    s.attack = 0.005
+    s.hold = 0.01
+    s.release = 0.1
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let th: f32 = s.threshold
+    let st: f32 = s.strength
+    let ka: f32 = s.pa
+    let kr: f32 = s.pr
+    let mut e: f32 = s.env
+    let mut c: i32 = s.w
+    for q in 0 to n step 1 {
+        let x: f32 = in1[q]
+        let mut m: f32 = fabsf(x)
+        let mut top: f32 = ZERO
+        for i in 0 to 12 step 1 {
+            let size: i32 = 1 << i
+            let p: i32 = size + (c & (size - 1))
+            let old: f32 = s.buf[p]
+            s.buf[p] = m
+            if s.used[i] != 0 {
+                top = fmaxf(top, s.buf[size + ((c - s.off[i]) & (size - 1))])
+            }
+            m = fmaxf(m, old)
+        }
+        c = (c + 1) & 4095
+        let k: f32 = if top > e { ka } else { kr }
+        e = e + (ONE - k) * (top - e)
+        let lev: f32 = TWENTY * log10f(fmaxf(FMIN, e))
+        let mut g: f32 = ZERO
+        if lev <= th - HALF_KNEE {
+            g = lev - th
+        } elif lev <= th + HALF_KNEE {
+            let d: f32 = lev - th - HALF_KNEE
+            g = d * d * KNEE_SCALE
+        }
+        out1[q] = x * powf(TEN, DB * fmaxf(FLOOR_DB, g * st))
+    }
+    s.env = e
+    s.w = c
+}

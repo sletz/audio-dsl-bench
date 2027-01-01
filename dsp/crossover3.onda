@@ -1,0 +1,76 @@
+# crossover3: a three-band crossover of fourth-order Linkwitz-Riley filters with an allpass that keeps the
+# bands in phase. It has seven state-variable sections. Faust's fi.crossover3LR4.
+
+const ROOT2 = 1.4142135624
+const TWO_ROOT2 = 2.8284271247
+
+params:
+  low = 300.0 {50.0, 1000.0}
+  high = 3000.0 {1000.0, 12000.0}
+
+init:
+  p1 = 0.0
+  q1 = 0.0
+  p2 = 0.0
+  q2 = 0.0
+  p3 = 0.0
+  q3 = 0.0
+  p4 = 0.0
+  q4 = 0.0
+  p5 = 0.0
+  q5 = 0.0
+  p6 = 0.0
+  q6 = 0.0
+  p7 = 0.0
+  q7 = 0.0
+
+block:
+  gl = tan(max(0.0, min(PI * low / SR, 0.499 * PI)))
+  cl = gl + ROOT2
+  nl = 1.0 / (1.0 + gl * cl)
+  gh = tan(max(0.0, min(PI * high / SR, 0.499 * PI)))
+  ch = gh + ROOT2
+  nh = 1.0 / (1.0 + gh * ch)
+  sample:
+    x = in1
+    h1 = (x - cl * p1 - q1) * nl
+    u1 = gl * h1 + p1
+    v1 = gl * u1 + q1
+    p1 = u1 + gl * h1
+    q1 = v1 + gl * u1
+    r1 = x - ROOT2 * u1 - v1
+    h2 = (v1 - cl * p2 - q2) * nl
+    u2 = gl * h2 + p2
+    v2 = gl * u2 + q2
+    p2 = u2 + gl * h2
+    q2 = v2 + gl * u2
+    h3 = (r1 - cl * p3 - q3) * nl
+    u3 = gl * h3 + p3
+    v3 = gl * u3 + q3
+    p3 = u3 + gl * h3
+    q3 = v3 + gl * u3
+    r3 = r1 - ROOT2 * u3 - v3
+    h4 = (v2 - ch * p4 - q4) * nh
+    u4 = gh * h4 + p4
+    v4 = gh * u4 + q4
+    p4 = u4 + gh * h4
+    q4 = v4 + gh * u4
+    out1 = v2 - TWO_ROOT2 * u4
+    h5 = (r3 - ch * p5 - q5) * nh
+    u5 = gh * h5 + p5
+    v5 = gh * u5 + q5
+    p5 = u5 + gh * h5
+    q5 = v5 + gh * u5
+    r5 = r3 - ROOT2 * u5 - v5
+    h6 = (v5 - ch * p6 - q6) * nh
+    u6 = gh * h6 + p6
+    v6 = gh * u6 + q6
+    p6 = u6 + gh * h6
+    q6 = v6 + gh * u6
+    out2 = v6
+    h7 = (r5 - ch * p7 - q7) * nh
+    u7 = gh * h7 + p7
+    v7 = gh * u7 + q7
+    p7 = u7 + gh * h7
+    q7 = v7 + gh * u7
+    out3 = r5 - ROOT2 * u7 - v7

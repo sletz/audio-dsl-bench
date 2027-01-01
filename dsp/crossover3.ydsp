@@ -1,0 +1,86 @@
+// crossover3: a three-band crossover of fourth-order Linkwitz-Riley filters with an allpass that keeps the
+// bands in phase. It has seven state-variable sections. Faust's fi.crossover3LR4.
+processor Crossover3 {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    output stream out3;
+    input parameter float low = 300.0 [[ min: 50.0, max: 1000.0 ]];
+    input parameter float high = 3000.0 [[ min: 1000.0, max: 12000.0 ]];
+    state float p1;
+    state float q1;
+    state float p2;
+    state float q2;
+    state float p3;
+    state float q3;
+    state float p4;
+    state float q4;
+    state float p5;
+    state float q5;
+    state float p6;
+    state float q6;
+    state float p7;
+    state float q7;
+
+    process {
+        let ROOT2 = 1.4142135624;
+        let TWO_ROOT2 = 2.8284271247;
+        let gl = tan (max (0.0, min (pi * low / sampleRate, 0.499 * pi)));
+        let cl = gl + ROOT2;
+        let nl = 1.0 / (1.0 + gl * cl);
+        let gh = tan (max (0.0, min (pi * high / sampleRate, 0.499 * pi)));
+        let ch = gh + ROOT2;
+        let nh = 1.0 / (1.0 + gh * ch);
+        let x = in1;
+        let h1 = (x - cl * p1 - q1) * nl;
+        let u1 = gl * h1 + p1;
+        let v1 = gl * u1 + q1;
+        p1 = u1 + gl * h1;
+        q1 = v1 + gl * u1;
+        let r1 = x - ROOT2 * u1 - v1;
+        let h2 = (v1 - cl * p2 - q2) * nl;
+        let u2 = gl * h2 + p2;
+        let v2 = gl * u2 + q2;
+        p2 = u2 + gl * h2;
+        q2 = v2 + gl * u2;
+        let h3 = (r1 - cl * p3 - q3) * nl;
+        let u3 = gl * h3 + p3;
+        let v3 = gl * u3 + q3;
+        p3 = u3 + gl * h3;
+        q3 = v3 + gl * u3;
+        let r3 = r1 - ROOT2 * u3 - v3;
+        let h4 = (v2 - ch * p4 - q4) * nh;
+        let u4 = gh * h4 + p4;
+        let v4 = gh * u4 + q4;
+        p4 = u4 + gh * h4;
+        q4 = v4 + gh * u4;
+        out1 = v2 - TWO_ROOT2 * u4;
+        let h5 = (r3 - ch * p5 - q5) * nh;
+        let u5 = gh * h5 + p5;
+        let v5 = gh * u5 + q5;
+        p5 = u5 + gh * h5;
+        q5 = v5 + gh * u5;
+        let r5 = r3 - ROOT2 * u5 - v5;
+        let h6 = (v5 - ch * p6 - q6) * nh;
+        let u6 = gh * h6 + p6;
+        let v6 = gh * u6 + q6;
+        p6 = u6 + gh * h6;
+        q6 = v6 + gh * u6;
+        out2 = v6;
+        let h7 = (r5 - ch * p7 - q7) * nh;
+        let u7 = gh * h7 + p7;
+        let v7 = gh * u7 + q7;
+        p7 = u7 + gh * h7;
+        q7 = v7 + gh * u7;
+        out3 = r5 - ROOT2 * u7 - v7;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    output stream out3;
+    node p = Crossover3;
+    connection { in1 -> p.in1; p.out1 -> out1; p.out2 -> out2; p.out3 -> out3; }
+}

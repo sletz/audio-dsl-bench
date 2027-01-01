@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+crossover	/leslie/crossover	crossover	p->crossover = v	s.crossover = v	1
+doppler	/leslie/doppler	doppler	p->doppler = v	s.doppler = v	1
+speed	/leslie/speed	speed	p->speed = v	s.speed = v	1
+tremolo	/leslie/tremolo	tremolo	p->tremolo = v	s.tremolo = v	1

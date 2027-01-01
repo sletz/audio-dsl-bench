@@ -1,0 +1,64 @@
+# diode_newton: the diode clipper of a distortion pedal, a resistor into a capacitor and two diodes: backward
+# Euler, with the implicit equation solved by eight Newton steps a sample. Source: Yeh, Abel and Smith 2007.
+
+extern {
+    function expf(x: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO_PI: f32 = 6.2831853071795862
+const RVT: f32 = 22.075055187637968
+const SAT_VT: f32 = 0.00012238410596026490
+const SAT: f32 = 0.000005544
+const MOST: f32 = 0.7
+const LEAST: f32 = -0.7
+
+struct Dsp {
+    drive: f32
+    cutoff: f32
+    level: f32
+    sample_rate: f32
+    k: f32
+    v1: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.k = TWO_PI * s.cutoff / sr
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.drive = 8.0
+    s.cutoff = 7200.0
+    s.level = 1.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let dr: f32 = s.drive
+    let kc: f32 = s.k
+    let gn: f32 = s.level
+    let mut z: f32 = s.v1
+    for i in 0 to n step 1 {
+        let vi: f32 = in1[i] * dr
+        let mut v: f32 = z
+        for j in 0 to 8 step 1 {
+            let e: f32 = expf(v * RVT)
+            let r: f32 = ONE / e
+            let f: f32 = v - z + kc * (v - vi + SAT * (e - r))
+            let df: f32 = ONE + kc * (ONE + SAT_VT * (e + r))
+            v = fmaxf(LEAST, fminf(MOST, v - f / df))
+        }
+        z = v
+        out1[i] = v * gn
+    }
+    s.v1 = z
+}

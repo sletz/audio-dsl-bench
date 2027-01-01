@@ -1,0 +1,43 @@
+// deesser: a de-esser: a band-pass at the sibilance frequency drives a compressor whose gain is applied to the
+// whole signal. Source: textbook, from fi.svf.bp and co.compression_gain_mono of Faust's libraries.
+processor Deesser {
+    input stream in1;
+    output stream out1;
+    input parameter float freq = 6500.0 [[ min: 2000.0, max: 12000.0 ]];
+    input parameter float threshold = -30.0 [[ min: -60.0, max: 0.0 ]];
+    input parameter float ratio = 4.0 [[ min: 1.0, max: 20.0 ]];
+    input parameter float release = 0.05 [[ min: 0.005, max: 0.5 ]];
+    state float s1, s2, env, prev, err;
+
+    process {
+        let g = tan (pi * freq / sampleRate);
+        let gk = g + 1.0;
+        let d = 1.0 / (1.0 + g * gk);
+        let pa = exp (-1.0 / (0.001 * sampleRate));
+        let pr = exp (-1.0 / (release * sampleRate));
+        let pk = exp (-1.0 / (0.0005 * sampleRate));
+        let slope = 1.0 / ratio - 1.0;
+        let x = in1;
+        let hp = (x - gk * s1 - s2) * d;
+        let v1 = g * hp + s1;
+        let v2 = g * v1 + s2;
+        s1 = v1 + g * hp;
+        s2 = v2 + g * v1;
+        let a = abs (v1);
+        let c = select (a > env, pa, pr);
+        let ev = env + (1.0 - c) * (a - env);
+        env = ev;
+        let gdb = max (20.0 * log10 (max (1.175494351e-38, ev)) - threshold, 0.0) * slope;
+        let r = pk * (err + (prev - gdb));
+        err = r;
+        prev = gdb;
+        out1 = x * pow (10.0, 0.05 * (gdb + r));
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Deesser;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

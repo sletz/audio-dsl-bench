@@ -1,0 +1,35 @@
+# cubic_os2: a cubic soft clipper at twice the sample rate: an eight-tap half-band interpolator, the clipper
+# on both phases, and the same half-band filter back down.
+
+const H: f32[8] = [-0.01, 0.045, -0.15, 0.615, 0.615, -0.15, 0.045, -0.01]
+
+params:
+  drive = 3.0 {0.1, 20.0}
+  level = 0.7 {0.0, 1.0}
+
+init:
+  x: f32[8]
+  e: f32[8]
+  o: f32[5]
+
+block:
+  third = 1.0 / 3.0
+  g = 0.5 * level
+  sample:
+    for j in 0..7:
+      x[7 - j] = x[6 - j]
+      e[7 - j] = e[6 - j]
+    for j in 0..4:
+      o[4 - j] = o[3 - j]
+    x[0] = in1
+    up = 0.0
+    for j in 0..8:
+      up += H[j] * x[j]
+    u = max(-1.0, min(1.0, drive * x[3]))
+    e[0] = u - u * u * u * third
+    v = max(-1.0, min(1.0, drive * up))
+    o[0] = v - v * v * v * third
+    down = 0.0
+    for j in 0..8:
+      down += H[j] * e[j]
+    out1 = (o[4] + down) * g

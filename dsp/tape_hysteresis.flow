@@ -1,0 +1,117 @@
+# tape_hysteresis: tape magnetisation by the Jiles-Atherton equation, integrated over each sample by one
+# fourth-order Runge-Kutta step along a straight change of the field, then a DC blocker. Source: Chowdhury
+# 2019, without the bias signal and the oversampling.
+
+extern {
+    function fabsf(x: f32) -> f32
+    function tanhf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const SIXTH: f32 = 0.16666666666666666
+const HALF: f32 = 0.5
+const ZERO: f32 = 0.0
+const MINUS_ONE: f32 = -1.0
+const AL: f32 = 0.025454545
+const C_SCALE: f32 = 39.285714
+const K_SCALE: f32 = 1.7857143
+const NEAR: f32 = 0.3
+const L1: f32 = 0.3333333333333333
+const L3: f32 = 0.022222222222222223
+const L5: f32 = 0.0021164021164021165
+const P2: f32 = 0.06666666666666667
+const P4: f32 = 0.010582010582010581
+const DC_POLE: f32 = 0.995
+const DC_RATE: f32 = 44100.0
+
+function slope(s: f32, h: f32, m: f32, c: f32, k: f32, rev: f32) -> f32 {
+    let q: f32 = h + AL * m
+    let q2: f32 = q * q
+    let u: f32 = fmaxf(NEAR, fabsf(q))
+    let ct: f32 = ONE / tanhf(u)
+    let big: f32 = ct - ONE / u
+    let near_l: f32 = q * (L1 - q2 * (L3 - q2 * L5))
+    let near_p: f32 = L1 - q2 * (P2 - q2 * P4)
+    let far_l: f32 = if q < ZERO { -big } else { big }
+    let far_p: f32 = ONE / (u * u) - ct * ct + ONE
+    let lang: f32 = if fabsf(q) < NEAR { near_l } else { far_l }
+    let lp: f32 = if fabsf(q) < NEAR { near_p } else { far_p }
+    let d: f32 = lang - m
+    let mut irr: f32 = ZERO
+    if s * d > ZERO {
+        irr = c * d / (k * s - d)
+    }
+    return (irr + rev * lp) / (ONE - rev * AL * lp)
+}
+
+struct Dsp {
+    drive: f32
+    coercivity: f32
+    reversible: f32
+    level: f32
+    sample_rate: f32
+    c1: f32
+    kp: f32
+    p: f32
+    h1: f32
+    m: f32
+    x1: f32
+    y: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.c1 = (ONE - s.reversible) * C_SCALE
+    s.kp = (ONE - s.reversible) * s.coercivity * K_SCALE
+    s.p = powf(DC_POLE, DC_RATE / sr)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.drive = 1.5
+    s.coercivity = 27.0
+    s.reversible = 0.17
+    s.level = 2.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let dr: f32 = s.drive
+    let c: f32 = s.c1
+    let k: f32 = s.kp
+    let rev: f32 = s.reversible
+    let pd: f32 = s.p
+    let gn: f32 = s.level
+    let mut hp: f32 = s.h1
+    let mut mm: f32 = s.m
+    let mut xp: f32 = s.x1
+    let mut yy: f32 = s.y
+    for i in 0 to n step 1 {
+        let h: f32 = in1[i] * dr
+        let dh: f32 = h - hp
+        let sg: f32 = if dh < ZERO { MINUS_ONE } else { ONE }
+        let hm: f32 = hp + HALF * dh
+        let k1: f32 = dh * slope(sg, hp, mm, c, k, rev)
+        let k2: f32 = dh * slope(sg, hm, mm + HALF * k1, c, k, rev)
+        let k3: f32 = dh * slope(sg, hm, mm + HALF * k2, c, k, rev)
+        let k4: f32 = dh * slope(sg, h, mm + k3, c, k, rev)
+        mm = fmaxf(MINUS_ONE, fminf(ONE, mm + (k1 + TWO * k2 + TWO * k3 + k4) * SIXTH))
+        hp = h
+        yy = mm - xp + pd * yy
+        xp = mm
+        out1[i] = yy * gn
+    }
+    s.h1 = hp
+    s.m = mm
+    s.x1 = xp
+    s.y = yy
+}

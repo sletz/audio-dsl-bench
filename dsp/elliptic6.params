@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+freq	/elliptic6/freq	freq	p->freq = v	s.freq = v	1
+gain	/elliptic6/gain	gain	p->gain = v	s.gain = v	1

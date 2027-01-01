@@ -1,0 +1,60 @@
+// hum_notch8: eight notch filters in series at the mains frequency and its harmonics. Each has the transfer
+// function of the RBJ cookbook's notch and is built as a state-variable section, which stays accurate in
+// single precision at 50 Hz. Faust's fi.svf.notch.
+processor HumNotch8
+{
+    input stream float in1;
+    output stream float out1;
+    input event float freq [[ min: 45.0f, max: 65.0f, init: 50.0f ]];
+    input event float q [[ min: 2.0f, max: 60.0f, init: 20.0f ]];
+
+    float freqV = 50.0f;
+    float qV = 20.0f;
+    float r;
+    float[8] g;
+    float[8] c;
+    float[8] norm;
+    float[8] s1;
+    float[8] s2;
+
+    event freq (float v) { freqV = v; update(); }
+    event q (float v) { qV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        r = 1.0f / qV;
+        for (wrap<8> k)
+        {
+            let t = tan (max (0.0f, min (float (pi) * freqV * (float (k) + 1.0f) / sr, 0.499f * float (pi))));
+            g[k] = t;
+            c[k] = t + r;
+            norm[k] = 1.0f / (1.0f + t * (t + r));
+        }
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            var x = in1;
+            for (wrap<8> k)
+            {
+                let d1 = g[k] * ((x - c[k] * s1[k] - s2[k]) * norm[k]);
+                let v1 = d1 + s1[k];
+                let d2 = g[k] * v1;
+                s1[k] = v1 + d1;
+                s2[k] = s2[k] + 2.0f * d2;
+                x = x - r * v1;
+            }
+            out1 <- x;
+            advance();
+        }
+    }
+}

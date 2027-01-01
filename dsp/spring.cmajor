@@ -1,0 +1,62 @@
+// spring: a spring reverberator after Abel, Berners, Costello and Smith 2006: a feedback delay of 47 ms whose
+// loop holds 32 allpasses stretched to four samples, which spread the echoes into chirps, and a one-pole
+// lowpass.
+processor Spring
+{
+    input stream float in1;
+    output stream float out1;
+    input event float dispersion [[ min: 0.1f, max: 0.8f, init: 0.6f ]];
+    input event float feedback [[ min: 0.0f, max: 0.9f, init: 0.6f ]];
+    input event float tone [[ min: 500.0f, max: 10000.0f, init: 4000.0f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float dispersionV = 0.6f;
+    float feedbackV = 0.6f;
+    float toneV = 4000.0f;
+    float mixV = 0.5f;
+    float k, lp;
+    int d;
+    float[16384] buf;
+    float[32, 4] ap;
+    wrap<16384> w;
+
+    event dispersion (float v) { dispersionV = v; update(); }
+    event feedback (float v) { feedbackV = v; update(); }
+    event tone (float v) { toneV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        k = 1.0f - exp (-float (twoPi) * toneV / sr);
+        d = int (max (1.0f, min (16383.0f, 0.046875f * sr)));
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            var v = buf[wrap<16384> (w - d)];
+            let c = wrap<4> (w);
+            for (wrap<32> i)
+            {
+                let old = ap[i, c];
+                let s = v - dispersionV * old;
+                ap[i, c] = s;
+                v = old + dispersionV * s;
+            }
+            lp = k * v + (1.0f - k) * lp;
+            buf[w] = x - feedbackV * lp;
+            w++;
+            out1 <- x * (1.0f - mixV) + mixV * lp;
+            advance();
+        }
+    }
+}

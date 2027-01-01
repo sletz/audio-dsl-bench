@@ -1,0 +1,75 @@
+# cubic_os2: a cubic soft clipper at twice the sample rate: an eight-tap half-band interpolator, the clipper
+# on both phases, and the same half-band filter back down.
+
+extern {
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const MINUS_ONE: f32 = -1.0
+const HALF: f32 = 0.5
+const ZERO: f32 = 0.0
+const THIRD: f32 = 0.3333333333333333
+
+struct Dsp {
+    drive: f32
+    level: f32
+    sample_rate: f32
+    h: array<f32, 8>
+    x: array<f32, 8>
+    e: array<f32, 8>
+    o: array<f32, 5>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.drive = 3.0
+    s.level = 0.7
+    s.sample_rate = sample_rate
+    s.h[0] = -0.01
+    s.h[1] = 0.045
+    s.h[2] = -0.15
+    s.h[3] = 0.615
+    s.h[4] = 0.615
+    s.h[5] = -0.15
+    s.h[6] = 0.045
+    s.h[7] = -0.01
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let g: f32 = HALF * s.level
+    let d: f32 = s.drive
+    for i in 0 to n step 1 {
+        for j in 0 to 7 step 1 {
+            s.x[7 - j] = s.x[6 - j]
+            s.e[7 - j] = s.e[6 - j]
+        }
+        for j in 0 to 4 step 1 {
+            s.o[4 - j] = s.o[3 - j]
+        }
+        s.x[0] = in1[i]
+        let mut up: f32 = ZERO
+        for j in 0 to 8 step 1 {
+            up += s.h[j] * s.x[j]
+        }
+        let u: f32 = fmaxf(MINUS_ONE, fminf(ONE, d * s.x[3]))
+        s.e[0] = u - u * u * u * THIRD
+        let v: f32 = fmaxf(MINUS_ONE, fminf(ONE, d * up))
+        s.o[0] = v - v * v * v * THIRD
+        let mut down: f32 = ZERO
+        for j in 0 to 8 step 1 {
+            down += s.h[j] * s.e[j]
+        }
+        out1[i] = (s.o[4] + down) * g
+    }
+}

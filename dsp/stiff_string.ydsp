@@ -1,0 +1,47 @@
+// stiff_string: a stiff string of 64 points between simple supports, moved by an explicit finite-difference
+// scheme with two losses and struck twice a second by a short parabolic force (Bilbao 2009).
+processor StiffString {
+    output stream out1;
+    input parameter float freq = 110.0 [[ min: 40.0, max: 250.0 ]];
+    input parameter float stiffness = 0.2 [[ min: 0.0, max: 1.0 ]];
+    input parameter float decay = 2.0 [[ min: 0.2, max: 10.0 ]];
+    state float u[68];
+    state float w[68];
+    state float next[64];
+    state int count;
+
+    process {
+        let lam = 130.0 * freq / sampleRate;
+        let mu = 0.3 * stiffness;
+        let loss = 6.9077554 / (decay * sampleRate);
+        let g = 1.0 / (1.0 + loss);
+        let keep = (1.0 - loss) * g;
+        let kt = lam * lam * g;
+        let ks = mu * mu * g;
+        let kb = 16.9 / sampleRate * g;
+        let t = float (count) * (1.0 / 48.0);
+        count = count + 1;
+        if (count >= int (0.5 * sampleRate)) { count = 0; }
+        u[0] = 0.0 - u[2];
+        u[67] = 0.0 - u[65];
+        for k in 0..64 {
+            let i = k + 2;
+            let d2 = u[i - 1] - 2.0 * u[i] + u[i + 1];
+            let d4 = u[i - 2] - 4.0 * (u[i - 1] + u[i + 1]) + 6.0 * u[i] + u[i + 2];
+            let dw = w[i - 1] - 2.0 * w[i] + w[i + 1];
+            next[k] = keep * w[i] + kt * d2 - ks * d4 + kb * dw;
+        }
+        next[12] += 0.05 * max (0.0, t * (1.0 - t));
+        for k in 0..64 {
+            w[k + 2] = next[k];
+            u[k + 2] += next[k];
+        }
+        out1 = u[51];
+    }
+}
+
+graph Main {
+    output stream out1;
+    node p = StiffString;
+    connection { p.out1 -> out1; }
+}

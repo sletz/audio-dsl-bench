@@ -1,0 +1,152 @@
+# early24: early reflections of a room: a one-pole lowpass into one delay line read at 24 places, each with
+# its own gain on the left and on the right. The first 18 times and gains are the table in Moorer 1979.
+
+extern {
+    function expf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 2
+const ONE: f32 = 1.0
+const HALF: f32 = 0.5
+const ZERO: f32 = 0.0
+const MINUS_TWO_PI: f32 = -6.2831853071795862
+const LONGEST: f32 = 8191.0
+
+struct Dsp {
+    size: f32
+    width: f32
+    tone: f32
+    mix: f32
+    sample_rate: f32
+    t: array<f32, 24>
+    g: array<f32, 24>
+    p: array<f32, 24>
+    k: f32
+    d: array<i32, 24>
+    gl: array<f32, 24>
+    gr: array<f32, 24>
+    buf: array<f32, 8192>
+    lp: f32
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.k = ONE - expf(MINUS_TWO_PI * s.tone / sr)
+    for i in 0 to 24 step 1 {
+        s.d[i] = fminf(LONGEST, s.size * (s.t[i] * sr) + HALF) as i32
+        s.gl[i] = s.g[i] * (ONE - s.width * fmaxf(ZERO, s.p[i]))
+        s.gr[i] = s.g[i] * (ONE - s.width * fmaxf(ZERO, ZERO - s.p[i]))
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.size = 1.0
+    s.width = 0.8
+    s.tone = 8000.0
+    s.mix = 0.5
+    s.sample_rate = sample_rate
+    s.t[0] = 0.0043
+    s.t[1] = 0.0215
+    s.t[2] = 0.0225
+    s.t[3] = 0.0268
+    s.t[4] = 0.027
+    s.t[5] = 0.0298
+    s.t[6] = 0.0458
+    s.t[7] = 0.0485
+    s.t[8] = 0.0572
+    s.t[9] = 0.0587
+    s.t[10] = 0.0595
+    s.t[11] = 0.0612
+    s.t[12] = 0.0707
+    s.t[13] = 0.0708
+    s.t[14] = 0.0726
+    s.t[15] = 0.0741
+    s.t[16] = 0.0753
+    s.t[17] = 0.0797
+    s.t[18] = 0.0846
+    s.t[19] = 0.0891
+    s.t[20] = 0.0923
+    s.t[21] = 0.0968
+    s.t[22] = 0.1012
+    s.t[23] = 0.1061
+    s.g[0] = 0.841
+    s.g[1] = 0.504
+    s.g[2] = 0.491
+    s.g[3] = 0.379
+    s.g[4] = 0.38
+    s.g[5] = 0.346
+    s.g[6] = 0.289
+    s.g[7] = 0.272
+    s.g[8] = 0.192
+    s.g[9] = 0.193
+    s.g[10] = 0.217
+    s.g[11] = 0.181
+    s.g[12] = 0.18
+    s.g[13] = 0.181
+    s.g[14] = 0.176
+    s.g[15] = 0.142
+    s.g[16] = 0.167
+    s.g[17] = 0.134
+    s.g[18] = 0.121
+    s.g[19] = 0.118
+    s.g[20] = 0.106
+    s.g[21] = 0.099
+    s.g[22] = 0.093
+    s.g[23] = 0.087
+    s.p[0] = -0.3
+    s.p[1] = 0.7
+    s.p[2] = -0.8
+    s.p[3] = 0.5
+    s.p[4] = -0.5
+    s.p[5] = 0.9
+    s.p[6] = -0.9
+    s.p[7] = 0.2
+    s.p[8] = -0.6
+    s.p[9] = 1.0
+    s.p[10] = -0.2
+    s.p[11] = 0.6
+    s.p[12] = -1.0
+    s.p[13] = 0.4
+    s.p[14] = -0.7
+    s.p[15] = 0.8
+    s.p[16] = -0.4
+    s.p[17] = 0.3
+    s.p[18] = -0.9
+    s.p[19] = 0.9
+    s.p[20] = -0.6
+    s.p[21] = 0.5
+    s.p[22] = -0.8
+    s.p[23] = 0.7
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let a: f32 = s.k
+    let m: f32 = s.mix
+    let mut y: f32 = s.lp
+    let mut c: i32 = s.w
+    for q in 0 to n step 1 {
+        let x: f32 = in1[q]
+        y = a * x + (ONE - a) * y
+        s.buf[c] = y
+        let mut l: f32 = ZERO
+        let mut r: f32 = ZERO
+        for i in 0 to 24 step 1 {
+            let v: f32 = s.buf[(c - s.d[i]) & 8191]
+            l += v * s.gl[i]
+            r += v * s.gr[i]
+        }
+        c = (c + 1) & 8191
+        out1[q] = x * (ONE - m) + m * l
+        out2[q] = x * (ONE - m) + m * r
+    }
+    s.lp = y
+    s.w = c
+}

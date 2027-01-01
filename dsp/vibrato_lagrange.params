@@ -1,0 +1,4 @@
+# key	faust	onda	cxx	flow	update
+depth	/vibrato_lagrange/depth	depth	p->depth = v	s.depth = v	1
+mix	/vibrato_lagrange/mix	mix	p->mix = v	s.mix = v	1
+rate	/vibrato_lagrange/rate	rate	p->rate = v	s.rate = v	1

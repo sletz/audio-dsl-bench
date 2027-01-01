@@ -1,0 +1,30 @@
+# oberheim: the state-variable filter of the Oberheim SEM with a cubic clipper on its band-pass integrator,
+# and its band-stop, band-pass, high-pass and low-pass outputs. Faust's ve.oberheim.
+
+const THIRD = 0.3333333333
+
+params:
+  cutoff = 0.5 {0.1, 0.95}
+  q = 2.0 {0.5, 10.0}
+
+init:
+  s1 = 0.0
+  s2 = 0.0
+
+block:
+  g = tan(PI * 2.0 * pow(10.0, 3.0 * cutoff + 1.0) / SR)
+  g2 = 2.0 * g
+  fb = 1.0 / q + g
+  norm = 1.0 / (1.0 + g / q + g * g)
+  sample:
+    hp = (in1 - s2 - s1 * fb) * norm
+    v = hp * g
+    u = max(-1.0, min(1.0, v + s1))
+    bp = u - u * u * u * THIRD
+    lp = bp * g + s2
+    s1 = v + bp
+    s2 = s2 + bp * g2
+    out1 = lp + hp
+    out2 = bp
+    out3 = hp
+    out4 = lp

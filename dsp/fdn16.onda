@@ -1,0 +1,38 @@
+# fdn16: a feedback delay network after Jot and Chaigne 1991: sixteen lines of prime length, a gain and a one-
+# pole lowpass on each that set the decay, and a Householder feedback matrix.
+
+const L: i32[16] = [1013, 1103, 1193, 1291, 1399, 1499, 1601, 1709, 1823, 1931, 2053, 2179, 2309, 2447, 2591, 2741]
+
+params:
+  decay = 2.0 {0.1, 10.0}
+  damp = 0.3 {0.0, 0.95}
+  mix = 0.4 {0.0, 1.0}
+
+init:
+  buf: f32[65536]
+  y: f32[16]
+  st: f32[16]
+  w = 0
+
+block:
+  g: f32[16]
+  for i in 0..16:
+    g[i] = pow(10.0, -3.0 * f32(L[i]) / (decay * SR)) * (1.0 - damp)
+  sample:
+    x = in1
+    total = 0.0
+    for i in 0..16:
+      st[i] = g[i] * y[i] + damp * st[i]
+      total += st[i]
+    back = x - 0.125 * total
+    for i in 0..16:
+      y[i] = buf[i * 4096 + ((w - L[i] + 1) & 4095)]
+      buf[i * 4096 + (w & 4095)] = st[i] + back
+    w = (w + 1) & 4095
+    l = 0.0
+    r = 0.0
+    for i in 0..8:
+      l += y[2 * i]
+      r += y[2 * i + 1]
+    out1 = x * (1.0 - mix) + mix * (0.25 * l)
+    out2 = x * (1.0 - mix) + mix * (0.25 * r)

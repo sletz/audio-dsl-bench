@@ -1,0 +1,51 @@
+// wavetable: a wavetable oscillator: two tables of 2048 points, read with linear interpolation and crossfaded
+// by morph.
+processor Wavetable
+{
+    output stream float out1;
+    input event float freq [[ min: 20.0f, max: 4000.0f, init: 220.0f ]];
+    input event float morph [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float freqV = 220.0f;
+    float morphV = 0.5f;
+    float inc, ph;
+    float[2048] ta, tb;
+
+    event freq (float v) { freqV = v; update(); }
+    event morph (float v) { morphV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        inc = freqV / sr;
+    }
+
+    void init()
+    {
+        for (wrap<2048> i)
+        {
+            for (int h = 0; h < 8; ++h)
+                ta[i] += sin (float (twoPi) * float (((h + 1) * int (i)) & 2047) / 2048.0f) / float (h + 1);
+            for (int h = 0; h < 4; ++h)
+                tb[i] += sin (float (twoPi) * float (((2 * h + 1) * int (i)) & 2047) / 2048.0f) / float (2 * h + 1);
+        }
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            ph += inc;
+            ph -= floor (ph);
+            let pos = ph * 2048.0f;
+            let i0 = wrap<2048> (int (pos));
+            let i1 = wrap<2048> (int (pos) + 1);
+            let fr = pos - floor (pos);
+            let a = ta[i0] + fr * (ta[i1] - ta[i0]);
+            let b = tb[i0] + fr * (tb[i1] - tb[i0]);
+            out1 <- (a * (1.0f - morphV) + b * morphV) * 0.5f;
+            advance();
+        }
+    }
+}

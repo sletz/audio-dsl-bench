@@ -1,0 +1,32 @@
+// wavefolder: the Buchla 259 timbre circuit up to 5.4 V, the range in which four of its folding cells conduct:
+// four dead-zone stages in parallel with the input, then the circuit's one-pole lowpass. Source: Esqueda et
+// al. 2017, without the antialiasing.
+processor Wavefolder {
+    input stream in1;
+    output stream out1;
+    input parameter float timbre = 8.0 [[ min: 0.5, max: 20.0 ]];
+    input parameter float symmetry = 0.3 [[ min: -2.0, max: 2.0 ]];
+    input parameter float tone = 1330.0 [[ min: 200.0, max: 12000.0 ]];
+    input parameter float level = 0.5 [[ min: 0.0, max: 1.0 ]];
+    state float lp;
+
+    process {
+        let k = 1.0 - exp (-2.0 * pi * tone / sampleRate);
+        let v = min (5.4, max (-5.4, timbre * in1 + symmetry));
+        let a = abs (v);
+        let c1 = 0.8333 * max (0.0, a - 0.6);
+        let c2 = 0.5743 * max (0.0, a - 1.8);
+        let c3 = 0.3768 * max (0.0, a - 2.994);
+        let c4 = 0.2673 * max (0.0, a - 4.08);
+        let y = 5.0 * a - 12.0 * c1 + 17.647 * c2 - 27.777 * c3 + 36.363 * c4;
+        lp = k * select (v < 0.0, -y, y) + (1.0 - k) * lp;
+        out1 = lp * level;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Wavefolder;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

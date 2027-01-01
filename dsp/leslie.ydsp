@@ -1,0 +1,71 @@
+// leslie: a rotary speaker after Smith, Serafin, Abel and Berners 2002: a second-order crossover, a horn and a
+// drum that reach their speed at a constant acceleration each, and for each of two microphones a moving delay
+// and a level per rotor.
+processor Leslie {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    input parameter float speed = 6.0 [[ min: 0.5, max: 8.0 ]];
+    input parameter float crossover = 800.0 [[ min: 300.0, max: 2000.0 ]];
+    input parameter float doppler = 0.8 [[ min: 0.0, max: 1.0 ]];
+    input parameter float tremolo = 0.5 [[ min: 0.0, max: 1.0 ]];
+    state float s1, s2;
+    state float sp[2];
+    state float ph[2];
+    state float buf[2048];
+    state int w;
+    state float rate[2];
+    state float pull[2];
+    state float swing[2];
+
+    process {
+        let ms = 0.001 * sampleRate;
+        let per = 1.0 / sampleRate;
+        let g = tan (pi * crossover / sampleRate);
+        let a1 = 1.0 / (1.0 + g * (g + 2.0));
+        let a2 = g * a1;
+        rate[0] = 0.85 * speed;
+        rate[1] = speed;
+        pull[0] = 2.0 / sampleRate;
+        pull[1] = 8.0 / sampleRate;
+        swing[0] = 0.2 * doppler;
+        swing[1] = 0.5 * doppler;
+        let x = in1;
+        let b = a1 * s1 + a2 * (x - s2);
+        let low = s2 + g * b;
+        s1 = 2.0 * b - s1;
+        s2 = 2.0 * low - s2;
+        buf[w & 1023] = low;
+        buf[1024 + (w & 1023)] = x - 2.0 * b - low;
+        float l = 0.0;
+        float r = 0.0;
+        for k in 0..2 {
+            let v = sp[k] + max (0.0 - pull[k], min (pull[k], rate[k] - sp[k]));
+            sp[k] = v;
+            float p = ph[k] + v * per;
+            p -= floor (p);
+            ph[k] = p;
+            let c = cos (2.0 * pi * p);
+            let s = sin (2.0 * pi * p);
+            let dl = (0.6 + swing[k] * c) * ms;
+            let il = int (max (0.0, min (1000.0, dl)));
+            let fl = dl - float (il);
+            let dr = (0.6 + swing[k] * s) * ms;
+            let ir = int (max (0.0, min (1000.0, dr)));
+            let fr = dr - float (ir);
+            l += (buf[k * 1024 + ((w - il) & 1023)] * (1.0 - fl) + buf[k * 1024 + ((w - il - 1) & 1023)] * fl) * (1.0 - tremolo * (0.5 + 0.5 * c));
+            r += (buf[k * 1024 + ((w - ir) & 1023)] * (1.0 - fr) + buf[k * 1024 + ((w - ir - 1) & 1023)] * fr) * (1.0 - tremolo * (0.5 + 0.5 * s));
+        }
+        w = (w + 1) & 1023;
+        out1 = l;
+        out2 = r;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    node p = Leslie;
+    connection { in1 -> p.in1; p.out1 -> out1; p.out2 -> out2; }
+}

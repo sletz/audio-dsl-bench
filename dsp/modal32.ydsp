@@ -1,0 +1,47 @@
+// modal32: a struck bar as 32 two-pole resonators in parallel, with stretched partials and a decay that
+// shortens with the partial's number. The input excites every mode.
+processor Modal32 {
+    input stream in1;
+    output stream out1;
+    input parameter float freq = 110.0 [[ min: 40.0, max: 400.0 ]];
+    input parameter float decay = 1.0 [[ min: 0.05, max: 8.0 ]];
+    input parameter float stretch = 0.0005 [[ min: 0.0, max: 0.001 ]];
+    state float y1[32];
+    state float y2[32];
+    state float a1[32];
+    state float a2[32];
+    state float g[32];
+    state float f0, d0, s0;
+
+    process {
+        if (freq != f0 || decay != d0 || stretch != s0) {
+            for k in 0..32 {
+                let m = float (k) + 1.0;
+                let w = 2.0 * pi * freq * m * sqrt (1.0 + stretch * m * m) / sampleRate;
+                let r = exp (-6.9077554 * (1.0 + 0.1 * m) / (decay * sampleRate));
+                a1[k] = 2.0 * r * cos (w);
+                a2[k] = r * r;
+                g[k] = sin (w) / m;
+            }
+            f0 = freq;
+            d0 = decay;
+            s0 = stretch;
+        }
+        let x = in1;
+        float acc = 0.0;
+        for k in 0..32 {
+            let y = x * g[k] + a1[k] * y1[k] - a2[k] * y2[k];
+            y2[k] = y1[k];
+            y1[k] = y;
+            acc += y;
+        }
+        out1 = acc * 0.02;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Modal32;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

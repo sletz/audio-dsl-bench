@@ -1,0 +1,40 @@
+// chorus3: a stereo chorus: three taps of one delay line, each moved by a sine a third of a cycle from the
+// next, read with linear interpolation.
+processor Chorus3 {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    input parameter float rate = 0.7 [[ min: 0.01, max: 10.0 ]];
+    input parameter float delay = 15.0 [[ min: 5.0, max: 40.0 ]];
+    input parameter float depth = 3.0 [[ min: 0.0, max: 5.0 ]];
+    input parameter float mix = 0.5 [[ min: 0.0, max: 1.0 ]];
+    state float ph;
+    state float buf[4096];
+    state int w;
+    state float t[3];
+
+    process {
+        let x = in1;
+        float p = ph + rate / sampleRate;
+        p -= floor (p);
+        ph = p;
+        buf[w & 4095] = x;
+        for k in 0..3 {
+            let d = (delay + depth * sin (2.0 * pi * (p + float (k) / 3.0))) * (0.001 * sampleRate);
+            let id = int (max (0.0, min (4000.0, d)));
+            let fr = d - float (id);
+            t[k] = buf[(w - id) & 4095] * (1.0 - fr) + buf[(w - id - 1) & 4095] * fr;
+        }
+        w = (w + 1) & 4095;
+        out1 = x * (1.0 - mix) + mix * (t[0] + 0.5 * t[1]);
+        out2 = x * (1.0 - mix) + mix * (t[2] + 0.5 * t[1]);
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    node p = Chorus3;
+    connection { in1 -> p.in1; p.out1 -> out1; p.out2 -> out2; }
+}

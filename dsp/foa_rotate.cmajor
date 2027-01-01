@@ -1,0 +1,75 @@
+// foa_rotate: a first-order ambisonic encoder, a rotation of the sound field about its three axes, the
+// vertical one turning at a steady speed, and a decoder to four speakers at the corners of a tetrahedron
+// (Gerzon 1973).
+processor FoaRotate
+{
+    input stream float in1;
+    output stream float out1;
+    output stream float out2;
+    output stream float out3;
+    output stream float out4;
+    input event float azimuth [[ min: -180.0f, max: 180.0f, init: 30.0f ]];
+    input event float elevation [[ min: -90.0f, max: 90.0f, init: 20.0f ]];
+    input event float spin [[ min: -5.0f, max: 5.0f, init: 0.5f ]];
+    input event float pitch [[ min: -90.0f, max: 90.0f, init: 15.0f ]];
+    input event float roll [[ min: -90.0f, max: 90.0f, init: 10.0f ]];
+
+    float azimuthV = 30.0f;
+    float elevationV = 20.0f;
+    float spinV = 0.5f;
+    float pitchV = 15.0f;
+    float rollV = 10.0f;
+    float gx, gy, gz, cr, sr1, cp, sp, inc, ph;
+
+    event azimuth (float v) { azimuthV = v; update(); }
+    event elevation (float v) { elevationV = v; update(); }
+    event spin (float v) { spinV = v; update(); }
+    event pitch (float v) { pitchV = v; update(); }
+    event roll (float v) { rollV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        let rad = float (pi) / 180.0f;
+        gx = cos (azimuthV * rad) * cos (elevationV * rad);
+        gy = sin (azimuthV * rad) * cos (elevationV * rad);
+        gz = sin (elevationV * rad);
+        cr = cos (rollV * rad);
+        sr1 = sin (rollV * rad);
+        cp = cos (pitchV * rad);
+        sp = sin (pitchV * rad);
+        inc = spinV / sr;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x0 = in1 * gx;
+            let y0 = in1 * gy;
+            let z0 = in1 * gz;
+            let y1 = cr * y0 - sr1 * z0;
+            let z1 = sr1 * y0 + cr * z0;
+            let x2 = sp * z1 + cp * x0;
+            let z2 = cp * z1 - sp * x0;
+            ph += inc;
+            ph -= floor (ph);
+            let cy = cos (float (twoPi) * ph);
+            let sy = sin (float (twoPi) * ph);
+            let x3 = cy * x2 - sy * y1;
+            let y3 = sy * x2 + cy * y1;
+            let a = 0.35355339f * (in1 * 0.70710678f);
+            out1 <- a + 0.4330127f * (x3 + y3 + z2);
+            out2 <- a + 0.4330127f * (x3 - y3 - z2);
+            out3 <- a + 0.4330127f * (y3 - x3 - z2);
+            out4 <- a + 0.4330127f * (z2 - x3 - y3);
+            advance();
+        }
+    }
+}

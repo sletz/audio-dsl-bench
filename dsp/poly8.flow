@@ -1,0 +1,151 @@
+# poly8: eight subtractive voices on a fixed chord, started one after another by a counter: a PolyBLEP
+# sawtooth, a state-variable lowpass whose tangent coefficient is raised by the envelope, and en.adsr, summed.
+
+extern {
+    function tanf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const ATTACK: f32 = 0.01
+const DECAY: f32 = 0.2
+const SUSTAIN: f32 = 0.6
+const RELEASE: f32 = 0.15
+const GAIN: f32 = 0.2
+const PI: f32 = 3.1415926535897932
+
+struct Dsp {
+    freq: f32
+    cutoff: f32
+    res: f32
+    sweep: f32
+    rate: f32
+    sample_rate: f32
+    step_hz: array<f32, 8>
+    inc: array<f32, 8>
+    r: array<f32, 8>
+    an: f32
+    up: f32
+    down: f32
+    top: f32
+    rel: f32
+    g0: f32
+    k: f32
+    period: i32
+    ph: array<f32, 8>
+    s1: array<f32, 8>
+    s2: array<f32, 8>
+    on: array<f32, 8>
+    off: array<i32, 8>
+    held: array<i32, 8>
+    count: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    for v in 0 to 8 step 1 {
+        s.inc[v] = s.step_hz[v] * s.freq
+        s.r[v] = ONE / s.inc[v]
+    }
+    s.g0 = tanf(PI * s.cutoff / sr)
+    s.k = TWO * (ONE - s.res)
+    s.period = (sr / s.rate) as i32
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 110.0
+    s.cutoff = 800.0
+    s.res = 0.6
+    s.sweep = 2.0
+    s.rate = 1.0
+    s.sample_rate = sample_rate
+    s.step_hz[0] = 1.0
+    s.step_hz[1] = 1.5
+    s.step_hz[2] = 2.0
+    s.step_hz[3] = 2.3784142
+    s.step_hz[4] = 2.9966142
+    s.step_hz[5] = 3.5635949
+    s.step_hz[6] = 4.0
+    s.step_hz[7] = 4.4898482
+    for v in 0 to 8 step 1 {
+        s.step_hz[v] = s.step_hz[v] / sample_rate
+    }
+    s.an = fmaxf(ONE, ATTACK * sample_rate)
+    s.up = ONE / s.an
+    s.down = (ONE - SUSTAIN) / fmaxf(ONE, DECAY * sample_rate)
+    s.top = ONE + s.an * s.down
+    s.rel = ONE / fmaxf(ONE, RELEASE * sample_rate)
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let per: i32 = s.period
+    let open: i32 = s.period / 2
+    let stride: i32 = s.period / 8
+    let up: f32 = s.up
+    let dn: f32 = s.down
+    let tp: f32 = s.top
+    let rl: f32 = s.rel
+    let gz: f32 = s.g0
+    let kq: f32 = s.k
+    let sw: f32 = s.sweep
+    let mut c: i32 = s.count
+    for i in 0 to n step 1 {
+        c += 1
+        if c >= per {
+            c = 0
+        }
+        let mut acc: f32 = ZERO
+        for v in 0 to 8 step 1 {
+            let mut place: i32 = c + v * stride
+            if place >= per {
+                place -= per
+            }
+            let mut gate: i32 = 0
+            if place < open {
+                gate = 1
+            }
+            let mut t: f32 = s.on[v]
+            if s.held[v] < gate {
+                t = ZERO
+            }
+            t += gate as f32
+            s.held[v] = gate
+            s.on[v] = t
+            let mut o: i32 = 0
+            if gate == 0 {
+                o = s.off[v] + 1
+            }
+            s.off[v] = o
+            let env: f32 = fmaxf(ZERO, fminf(t * up, fmaxf(tp - t * dn, SUSTAIN)) * (ONE - (o as f32) * rl))
+            let d: f32 = s.inc[v]
+            let mut p: f32 = s.ph[v] + d
+            p -= floorf(p)
+            s.ph[v] = p
+            let mut e: f32 = ZERO
+            if p < d {
+                let a: f32 = ONE - p * s.r[v]
+                e = -(a * a)
+            } elif p > ONE - d {
+                let b: f32 = ONE + (p - ONE) * s.r[v]
+                e = b * b
+            }
+            let x: f32 = TWO * p - ONE - e
+            let g: f32 = gz * (ONE + sw * env)
+            let v1: f32 = (s.s1[v] + g * (x - s.s2[v])) * (ONE / (ONE + g * (g + kq)))
+            let v2: f32 = s.s2[v] + g * v1
+            s.s1[v] = TWO * v1 - s.s1[v]
+            s.s2[v] = TWO * v2 - s.s2[v]
+            acc += v2 * env
+        }
+        out1[i] = acc * GAIN
+    }
+    s.count = c
+}

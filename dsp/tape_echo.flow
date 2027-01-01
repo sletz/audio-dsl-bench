@@ -1,0 +1,85 @@
+# tape_echo: a tape echo: a long delay whose length wavers with a slow sine, a one-pole lowpass and a tanh in
+# the feedback path.
+
+extern {
+    function sinf(x: f32) -> f32
+    function expf(x: f32) -> f32
+    function tanhf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO_PI: f32 = 6.2831853071795862
+const MINUS_TWO_PI: f32 = -6.2831853071795862
+const RATE: f32 = 0.8
+const MS: f32 = 0.001
+const LONGEST: f32 = 65000.0
+
+struct Dsp {
+    time: f32
+    feedback: f32
+    tone: f32
+    wow: f32
+    mix: f32
+    sample_rate: f32
+    k: f32
+    inc: f32
+    ms: f32
+    ph: f32
+    lp: f32
+    buf: array<f32, 65536>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.k = ONE - expf(MINUS_TWO_PI * s.tone / sr)
+    s.inc = RATE / sr
+    s.ms = MS * sr
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.time = 300.0
+    s.feedback = 0.5
+    s.tone = 3000.0
+    s.wow = 0.5
+    s.mix = 0.5
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let t: f32 = s.time
+    let wo: f32 = s.wow
+    let fb: f32 = s.feedback
+    let m: f32 = s.mix
+    let a: f32 = s.k
+    let di: f32 = s.inc
+    let scale: f32 = s.ms
+    let mut p: f32 = s.ph
+    let mut y: f32 = s.lp
+    let mut c: i32 = s.w
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        p += di
+        p -= floorf(p)
+        let d: f32 = (t + wo * sinf(TWO_PI * p)) * scale
+        let id: i32 = fmaxf(ONE, fminf(LONGEST, d)) as i32
+        let fr: f32 = d - (id as f32)
+        let r: f32 = s.buf[(c - id) & 65535] * (ONE - fr) + s.buf[(c - id - 1) & 65535] * fr
+        y = a * r + (ONE - a) * y
+        s.buf[c] = tanhf(x + fb * y)
+        c = (c + 1) & 65535
+        out1[i] = x * (ONE - m) + m * y
+    }
+    s.ph = p
+    s.lp = y
+    s.w = c
+}

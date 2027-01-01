@@ -1,0 +1,25 @@
+# conv1k: a direct convolution with a fixed response of 1024 points, a decaying noise made by an integer
+# formula. Textbook form.
+
+params:
+  gain = 0.3 {0.0, 1.0}
+  mix = 0.5 {0.0, 1.0}
+
+init:
+  h: f32[1024]
+  for i in 0..1024:
+    h[i] = (f32((i * i * i + 37 * i + 11) % 1021) / 510.0 - 1.0) * exp(-0.005 * f32(i))
+  buf: f32[2048]
+  w = 0 {1024, wrap}
+
+block:
+  wet = mix * gain
+  sample:
+    x = in1
+    buf[w] = x
+    buf[w + 1024] = x
+    acc = 0.0
+    for i in 0..1024:
+      acc += h[i] * buf[w + 1024 - i]
+    w += 1
+    out1 = x * (1.0 - mix) + wet * acc

@@ -1,0 +1,56 @@
+# vocal_tract: a Kelly-Lochbaum vocal tract: 44 cylindrical sections, one sample long each, with a scattering
+# junction between neighbours, driven by Rosenberg's polynomial glottal pulse. The tongue and the lips set the
+# areas (Kelly and Lochbaum 1962).
+
+params:
+  freq = 120.0 {60.0, 400.0}
+  tongue = 0.4 {0.0, 1.0}
+  constriction = 0.7 {0.0, 1.0}
+  lips = 0.8 {0.2, 1.0}
+
+init:
+  ph = 0.0
+  r: f32[44]
+  l: f32[44]
+
+block:
+  inc = freq / SR
+  centre = 12.0 + 20.0 * tongue
+  area: f32[44]
+  kr: f32[44]
+  for i in 0..44:
+    rest = 1.5
+    if i < 7:
+      rest = 0.6
+    elif i < 12:
+      rest = 1.1
+    if i >= 39:
+      rest *= lips
+    v = max(-1.0, min(1.0, (f32(i) - centre) * 0.1))
+    d = rest * (1.0 - 0.85 * constriction * (0.5 + 0.5 * cos(PI * v)))
+    area[i] = d * d
+  for i in 1..44:
+    kr[i] = (area[i - 1] - area[i]) / (area[i - 1] + area[i])
+  sample:
+    p = ph + inc
+    p -= floor(p)
+    ph = p
+    g = 0.0
+    if p < 0.4:
+      u = p * 2.5
+      g = u * u * (3.0 - 2.0 * u)
+    elif p < 0.56:
+      u = (p - 0.4) * 6.25
+      g = 1.0 - u * u
+    jr: f32[44]
+    jl: f32[44]
+    jr[0] = 0.75 * l[0] + g
+    for i in 1..44:
+      w = kr[i] * (r[i - 1] + l[i])
+      jr[i] = r[i - 1] - w
+      jl[i - 1] = l[i] + w
+    jl[43] = -0.85 * r[43]
+    for i in 0..44:
+      r[i] = jr[i] * 0.999
+      l[i] = jl[i] * 0.999
+    out1 = r[43] * 0.25

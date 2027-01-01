@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+dispersion	/spring/dispersion	dispersion	p->dispersion = v	s.dispersion = v	1
+feedback	/spring/feedback	feedback	p->feedback = v	s.feedback = v	1
+mix	/spring/mix	mix	p->mix = v	s.mix = v	1
+tone	/spring/tone	tone	p->tone = v	s.tone = v	1

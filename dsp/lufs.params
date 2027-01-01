@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+trim	/lufs/trim	trim	p->trim = v	s.trim = v	1
+window	/lufs/window	window	p->window = v	s.window = v	1

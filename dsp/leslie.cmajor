@@ -1,0 +1,87 @@
+// leslie: a rotary speaker after Smith, Serafin, Abel and Berners 2002: a second-order crossover, a horn and a
+// drum that reach their speed at a constant acceleration each, and for each of two microphones a moving delay
+// and a level per rotor.
+processor Leslie
+{
+    input stream float in1;
+    output stream float out1;
+    output stream float out2;
+    input event float speed [[ min: 0.5f, max: 8.0f, init: 6.0f ]];
+    input event float crossover [[ min: 300.0f, max: 2000.0f, init: 800.0f ]];
+    input event float doppler [[ min: 0.0f, max: 1.0f, init: 0.8f ]];
+    input event float tremolo [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float speedV = 6.0f;
+    float crossoverV = 800.0f;
+    float dopplerV = 0.8f;
+    float tremoloV = 0.5f;
+    float ms, per, g, a1, a2, s1, s2;
+    float[2] rate, pull, swing, sp, ph;
+    float[2, 1024] buf;
+    wrap<1024> w;
+
+    event speed (float v) { speedV = v; update(); }
+    event crossover (float v) { crossoverV = v; update(); }
+    event doppler (float v) { dopplerV = v; update(); }
+    event tremolo (float v) { tremoloV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        ms = 0.001f * sr;
+        per = 1.0f / sr;
+        g = tan (float (pi) * crossoverV / sr);
+        a1 = 1.0f / (1.0f + g * (g + 2.0f));
+        a2 = g * a1;
+        rate[0] = 0.85f * speedV;
+        rate[1] = speedV;
+        pull[0] = 2.0f / sr;
+        pull[1] = 8.0f / sr;
+        swing[0] = 0.2f * dopplerV;
+        swing[1] = 0.5f * dopplerV;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    float mic (wrap<2> k, float c)
+    {
+        let d = (0.6f + swing[k] * c) * ms;
+        let id = int (max (0.0f, min (1000.0f, d)));
+        let fr = d - float (id);
+        return (buf[k, wrap<1024> (w - id)] * (1.0f - fr) + buf[k, wrap<1024> (w - id - 1)] * fr)
+            * (1.0f - tremoloV * (0.5f + 0.5f * c));
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            let b = a1 * s1 + a2 * (x - s2);
+            let low = s2 + g * b;
+            s1 = 2.0f * b - s1;
+            s2 = 2.0f * low - s2;
+            buf[0, w] = low;
+            buf[1, w] = x - 2.0f * b - low;
+            var l = 0.0f;
+            var r = 0.0f;
+            for (wrap<2> k)
+            {
+                sp[k] = sp[k] + max (0.0f - pull[k], min (pull[k], rate[k] - sp[k]));
+                var p = ph[k] + sp[k] * per;
+                p -= floor (p);
+                ph[k] = p;
+                l += mic (k, cos (float (twoPi) * p));
+                r += mic (k, sin (float (twoPi) * p));
+            }
+            w++;
+            out1 <- l;
+            out2 <- r;
+            advance();
+        }
+    }
+}

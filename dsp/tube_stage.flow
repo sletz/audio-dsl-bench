@@ -1,0 +1,108 @@
+# tube_stage: a 12AX7 triode stage: a table of 1024 plate voltages solved once from Koren's equation and a 100
+# kilohm load on 250 V, a bias that sinks while the grid conducts, and a DC blocker. Source: Koren 1996.
+
+extern {
+    function expf(x: f32) -> f32
+    function logf(x: f32) -> f32
+    function sqrtf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const MINUS_ONE: f32 = -1.0
+const ZERO: f32 = 0.0
+const CENTI: f32 = 0.01
+const LOWEST: f32 = -6.0
+const SPAN: f32 = 8.0
+const LAST: f32 = 1023.0
+const SUPPLY: f32 = 250.0
+const LOAD: f32 = 100000.0
+const KP: f32 = 600.0
+const KVB: f32 = 300.0
+const KG: f32 = 1060.0
+const EX: f32 = 1.4
+const SIX: f32 = 6.0
+const STEPS: f32 = 127.875
+const END: f32 = 1022.999
+const DC_POLE: f32 = 0.995
+const DC_RATE: f32 = 44100.0
+
+struct Dsp {
+    drive: f32
+    bias: f32
+    sag: f32
+    level: f32
+    sample_rate: f32
+    k: f32
+    p: f32
+    g: f32
+    c: f32
+    x1: f32
+    y: f32
+    table: array<f32, 1024>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.k = ONE - expf(MINUS_ONE / (CENTI * sr))
+    s.p = powf(DC_POLE, DC_RATE / sr)
+    s.g = CENTI * s.level
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.drive = 5.0
+    s.bias = -1.2
+    s.sag = 3.0
+    s.level = 1.0
+    s.sample_rate = sample_rate
+    for i in 0 to 1024 step 1 {
+        let vg: f32 = LOWEST + SPAN * (i as f32) / LAST
+        let mut a: f32 = ZERO
+        let mut b: f32 = SUPPLY
+        for j in 0 to 24 step 1 {
+            let m: f32 = HALF * (a + b)
+            let e1: f32 = m / KP * logf(ONE + expf(KP * (CENTI + vg / sqrtf(KVB + m * m))))
+            if m > SUPPLY - LOAD * (TWO * powf(e1, EX) / KG) {
+                b = m
+            } else {
+                a = m
+            }
+        }
+        s.table[i] = HALF * (a + b)
+    }
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let dr: f32 = s.drive
+    let bi: f32 = s.bias
+    let sg: f32 = s.sag
+    let kc: f32 = s.k
+    let pd: f32 = s.p
+    let gn: f32 = s.g
+    let mut q: f32 = s.c
+    let mut xp: f32 = s.x1
+    let mut yy: f32 = s.y
+    for i in 0 to n step 1 {
+        let vg: f32 = dr * in1[i] + bi - sg * q
+        q += kc * (fmaxf(ZERO, vg) - q)
+        let pos: f32 = fmaxf(ZERO, fminf(END, (vg + SIX) * STEPS))
+        let i0: i32 = pos as i32
+        let a: f32 = s.table[i0]
+        let v: f32 = a + (pos - (i0 as f32)) * (s.table[i0 + 1] - a)
+        yy = v - xp + pd * yy
+        xp = v
+        out1[i] = yy * gn
+    }
+    s.c = q
+    s.x1 = xp
+    s.y = yy
+}

@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+high	/geq31/high	high	p->high = v	s.high = v	1
+low	/geq31/low	low	p->low = v	s.low = v	1
+mid	/geq31/mid	mid	p->mid = v	s.mid = v	1
+q	/geq31/q	q	p->q = v	s.q = v	1

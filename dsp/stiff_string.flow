@@ -1,0 +1,91 @@
+# stiff_string: a stiff string of 64 points between simple supports, moved by an explicit finite-difference
+# scheme with two losses and struck twice a second by a short parabolic force (Bilbao 2009).
+
+extern {
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const FOUR: f32 = 4.0
+const SIX: f32 = 6.0
+const SPAN: f32 = 130.0
+const STIFF: f32 = 0.3
+const LN1000: f32 = 6.9077554
+const BEND: f32 = 16.9
+const STRIKE: f32 = 0.020833333333333332
+const PUSH: f32 = 0.05
+
+struct Dsp {
+    freq: f32
+    stiffness: f32
+    decay: f32
+    sample_rate: f32
+    keep: f32
+    kt: f32
+    ks: f32
+    kb: f32
+    period: i32
+    count: i32
+    u: array<f32, 68>
+    w: array<f32, 68>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    let lam: f32 = SPAN * s.freq / sr
+    let mu: f32 = STIFF * s.stiffness
+    let loss: f32 = LN1000 / (s.decay * sr)
+    let g: f32 = ONE / (ONE + loss)
+    s.keep = (ONE - loss) * g
+    s.kt = lam * lam * g
+    s.ks = mu * mu * g
+    s.kb = BEND / sr * g
+    s.period = (HALF * sr) as i32
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 110.0
+    s.stiffness = 0.2
+    s.decay = 2.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let a: f32 = s.keep
+    let ct: f32 = s.kt
+    let cs: f32 = s.ks
+    let cb: f32 = s.kb
+    let mut c: i32 = s.count
+    for q in 0 to n step 1 {
+        let t: f32 = (c as f32) * STRIKE
+        c += 1
+        if c >= s.period {
+            c = 0
+        }
+        s.u[0] = ZERO - s.u[2]
+        s.u[67] = ZERO - s.u[65]
+        let mut next: array<f32, 64> = [ZERO; 64]
+        for k in 0 to 64 step 1 {
+            let i: i32 = k + 2
+            let d2: f32 = s.u[i - 1] - TWO * s.u[i] + s.u[i + 1]
+            let d4: f32 = s.u[i - 2] - FOUR * (s.u[i - 1] + s.u[i + 1]) + SIX * s.u[i] + s.u[i + 2]
+            let dw: f32 = s.w[i - 1] - TWO * s.w[i] + s.w[i + 1]
+            next[k] = a * s.w[i] + ct * d2 - cs * d4 + cb * dw
+        }
+        next[12] = next[12] + PUSH * fmaxf(ZERO, t * (ONE - t))
+        for k in 0 to 64 step 1 {
+            s.w[k + 2] = next[k]
+            s.u[k + 2] = s.u[k + 2] + next[k]
+        }
+        out1[q] = s.u[51]
+    }
+    s.count = c
+}

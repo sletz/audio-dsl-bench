@@ -1,0 +1,81 @@
+# poly8: eight subtractive voices on a fixed chord, started one after another by a counter: a PolyBLEP
+# sawtooth, a state-variable lowpass whose tangent coefficient is raised by the envelope, and en.adsr, summed.
+
+const NOTE: f32[8] = [1.0, 1.5, 2.0, 2.3784142, 2.9966142, 3.5635949, 4.0, 4.4898482]
+
+params:
+  freq = 110.0 {40.0, 440.0}
+  cutoff = 800.0 {60.0, 6000.0}
+  res = 0.6 {0.0, 0.95}
+  sweep = 2.0 {0.0, 4.0}
+  rate = 1.0 {0.2, 4.0}
+
+init:
+  step: f32[8]
+  for v in 0..8:
+    step[v] = NOTE[v] / SR
+  an = max(1.0, 0.01 * SR)
+  up = 1.0 / an
+  down = (1.0 - 0.6) / max(1.0, 0.2 * SR)
+  top = 1.0 + an * down
+  rel = 1.0 / max(1.0, 0.15 * SR)
+  ph: f32[8]
+  s1: f32[8]
+  s2: f32[8]
+  on: f32[8]
+  off: i32[8]
+  held: i32[8]
+  count = 0
+
+block:
+  inc: f32[8]
+  r: f32[8]
+  for v in 0..8:
+    inc[v] = step[v] * freq
+    r[v] = 1.0 / inc[v]
+  g0 = tan(PI * cutoff / SR)
+  k = 2.0 * (1.0 - res)
+  period = i32(SR / rate)
+  open = period / 2
+  stride = period / 8
+  sample:
+    count += 1
+    if count >= period:
+      count = 0
+    acc = 0.0
+    for v in 0..8:
+      place = count + v * stride
+      if place >= period:
+        place -= period
+      gate = 0
+      if place < open:
+        gate = 1
+      if held[v] < gate:
+        on[v] = 0.0
+      held[v] = gate
+      t = on[v] + f32(gate)
+      on[v] = t
+      if gate == 0:
+        off[v] = off[v] + 1
+      else:
+        off[v] = 0
+      env = max(0.0, min(t * up, max(top - t * down, 0.6)) * (1.0 - f32(off[v]) * rel))
+      d = inc[v]
+      p = ph[v] + d
+      p -= floor(p)
+      ph[v] = p
+      e = 0.0
+      if p < d:
+        a = 1.0 - p * r[v]
+        e = -(a * a)
+      elif p > 1.0 - d:
+        b = 1.0 + (p - 1.0) * r[v]
+        e = b * b
+      x = 2.0 * p - 1.0 - e
+      g = g0 * (1.0 + sweep * env)
+      v1 = (s1[v] + g * (x - s2[v])) * (1.0 / (1.0 + g * (g + k)))
+      v2 = s2[v] + g * v1
+      s1[v] = 2.0 * v1 - s1[v]
+      s2[v] = 2.0 * v2 - s2[v]
+      acc += v2 * env
+    out1 = acc * 0.2

@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+loss	/mesh8/loss	loss	p->loss = v	s.loss = v	1
+tension	/mesh8/tension	tension	p->tension = v	s.tension = v	1

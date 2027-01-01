@@ -1,0 +1,31 @@
+# agc_rms: automatic gain: the level over a sliding RMS window sets a gain, limited and smoothed, that brings
+# the signal to a target. Source: textbook; the window is a running sum of squares in wrapping 32-bit
+# integers, which does not drift.
+
+params:
+  target = -18.0 {-40.0, 0.0}
+  window = 0.05 {0.005, 0.15}
+  limit = 24.0 {0.0, 40.0}
+  speed = 0.2 {0.01, 2.0}
+
+init:
+  buf: i32[8192]
+  w = 0
+  total = 0
+  y = 0.0
+
+block:
+  len = max(1, min(8191, i32(window * SR)))
+  norm = 1.0 / (262144.0 * f32(len))
+  most = pow(10.0, 0.05 * limit)
+  aim = pow(10.0, 0.05 * target)
+  pk = exp(-1.0 / (speed * SR))
+  sample:
+    x = in1
+    total += i32(min(1.0, x * x) * 262144.0)
+    buf[w] = total
+    rms = sqrt(f32(total - buf[(w - len) & 8191]) * norm)
+    w = (w + 1) & 8191
+    g = min(most, aim / max(0.000001, rms))
+    y = (1.0 - pk) * g + pk * y
+    out1 = x * y

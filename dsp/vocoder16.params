@@ -1,0 +1,4 @@
+# key	faust	onda	cxx	flow	update
+follow	/vocoder16/follow	follow	p->follow = v	s.follow = v	1
+gain	/vocoder16/gain	gain	p->gain = v	s.gain = v	1
+q	/vocoder16/q	q	p->q = v	s.q = v	1

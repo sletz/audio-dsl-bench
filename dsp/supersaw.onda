@@ -1,0 +1,31 @@
+# supersaw: seven sawtooths a little apart in pitch, each with its step rounded by PolyBLEP, mixed to one
+# output.
+
+params:
+  freq = 110.0 {20.0, 1000.0}
+  detune = 0.01 {0.0, 0.05}
+
+init:
+  ph: f32[7]
+
+block:
+  inc: f32[7]
+  for k in 0..7:
+    inc[k] = freq * (1.0 + detune * ((f32(k) - 3.0) / 3.0)) / SR
+  sample:
+    acc = 0.0
+    for k in 0..7:
+      d = inc[k]
+      p = ph[k] + d
+      p -= floor(p)
+      ph[k] = p
+      b = 0.0
+      if p < d:
+        u = p / d
+        b = 2.0 * u - u * u - 1.0
+      else:
+        if p > 1.0 - d:
+          u = (p - 1.0) / d
+          b = u * u + 2.0 * u + 1.0
+      acc += 2.0 * p - 1.0 - b
+    out1 = acc * 0.125

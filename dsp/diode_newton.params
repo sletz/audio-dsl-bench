@@ -1,0 +1,4 @@
+# key	faust	onda	cxx	flow	update
+cutoff	/diode_newton/cutoff	cutoff	p->cutoff = v	s.cutoff = v	1
+drive	/diode_newton/drive	drive	p->drive = v	s.drive = v	1
+level	/diode_newton/level	level	p->level = v	s.level = v	1

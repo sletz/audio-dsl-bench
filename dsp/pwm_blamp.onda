@@ -1,0 +1,51 @@
+# pwm_blamp: a pulse whose width is moved by a sine, both edges rounded by PolyBLEP, mixed with a triangle
+# whose two corners are rounded by PolyBLAMP. After Esqueda, Valimaki and Bilbao 2016.
+
+def blep(p, inc, r):
+  if p < inc:
+    a = 1.0 - p * r
+    return -(a * a)
+  if p > 1.0 - inc:
+    b = 1.0 + (p - 1.0) * r
+    return b * b
+  return 0.0
+
+def blamp(p, inc, r):
+  if p < inc:
+    a = 1.0 - p * r
+    return a * a * a
+  if p > 1.0 - inc:
+    b = 1.0 + (p - 1.0) * r
+    return b * b * b
+  return 0.0
+
+params:
+  freq = 220.0 {20.0, 4000.0}
+  width = 0.5 {0.1, 0.9}
+  depth = 0.3 {0.0, 0.4}
+  rate = 0.7 {0.05, 10.0}
+  mix = 0.5 {0.0, 1.0}
+
+init:
+  ph = 0.0
+  lfo = 0.0
+
+block:
+  inc = freq / SR
+  r = 1.0 / inc
+  slow = rate / SR
+  corner = 4.0 / 3.0 * inc
+  keep = 1.0 - mix
+  sample:
+    ph += inc
+    ph -= floor(ph)
+    lfo += slow
+    lfo -= floor(lfo)
+    w = max(0.05, min(0.95, width + depth * sin(TWO_PI * lfo)))
+    fall = ph + 1.0 - w
+    fall -= floor(fall)
+    half = ph + 0.5
+    half -= floor(half)
+    pulse = 2.0 * (fall - ph) + 2.0 * w - 1.0 + blep(ph, inc, r) - blep(fall, inc, r)
+    tri = 1.0 - 4.0 * abs(ph - 0.5) + corner * (blamp(ph, inc, r) - blamp(half, inc, r))
+    out1 = (pulse * keep + tri * mix) * 0.5

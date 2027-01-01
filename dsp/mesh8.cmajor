@@ -1,0 +1,54 @@
+// mesh8: a square membrane of eight by eight points with fixed edges, moved by finite differences. The input
+// pushes one point and the output listens at another.
+processor Mesh8
+{
+    input stream float in1;
+    output stream float out1;
+    input event float tension [[ min: 0.01f, max: 0.45f, init: 0.25f ]];
+    input event float loss [[ min: 0.9f, max: 0.9999f, init: 0.999f ]];
+
+    float tensionV = 0.25f;
+    float lossV = 0.999f;
+    float[100] u, v;
+
+    event tension (float v) { tensionV = v; update(); }
+    event loss (float v) { lossV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            float[64] next;
+            for (int r = 0; r < 8; ++r)
+                for (int c = 0; c < 8; ++c)
+                {
+                    let i = r * 10 + c + 11;
+                    let a = u.at (i);
+                    next.at (r * 8 + c) = a + lossV * (a - v.at (i))
+                        + tensionV * (u.at (i - 10) + u.at (i + 10) + u.at (i - 1) + u.at (i + 1) - 4.0f * a);
+                }
+            next[19] += 0.1f * in1;
+            for (int r = 0; r < 8; ++r)
+                for (int c = 0; c < 8; ++c)
+                {
+                    let i = r * 10 + c + 11;
+                    v.at (i) = u.at (i);
+                    u.at (i) = next.at (r * 8 + c);
+                }
+            out1 <- next[45];
+            advance();
+        }
+    }
+}

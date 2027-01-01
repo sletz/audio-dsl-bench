@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+level	/wavefolder/level	level	p->level = v	s.level = v	1
+symmetry	/wavefolder/symmetry	symmetry	p->symmetry = v	s.symmetry = v	1
+timbre	/wavefolder/timbre	timbre	p->timbre = v	s.timbre = v	1
+tone	/wavefolder/tone	tone	p->tone = v	s.tone = v	1

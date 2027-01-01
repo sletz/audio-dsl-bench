@@ -1,0 +1,40 @@
+# transient_shaper: a transient shaper: the gain in dB follows the ratio of a fast to a slow envelope, one
+# pair that differs in attack and one that differs in release. Source: the differential envelopes of the SPL
+# Transient Designer.
+
+const MIN_LEVEL = pow(2.0, -126.0)
+
+params:
+  attack = 0.5 {-1.0, 1.0}
+  sustain = -0.3 {-1.0, 1.0}
+  speed = 0.02 {0.005, 0.1}
+  gain = 0.0 {-24.0, 12.0}
+
+init:
+  fast = 0.0
+  late = 0.0
+  long = 0.0
+
+block:
+  pa = exp(-1.0 / (0.001 * SR))
+  ps = exp(-1.0 / (speed * SR))
+  pr = exp(-1.0 / (0.05 * SR))
+  pl = exp(-1.0 / (0.5 * SR))
+  sample:
+    x = in1
+    a = abs(x)
+    c1 = pr
+    if a > fast:
+      c1 = pa
+    fast = fast + (1.0 - c1) * (a - fast)
+    c2 = pr
+    if a > late:
+      c2 = ps
+    late = late + (1.0 - c2) * (a - late)
+    c3 = pl
+    if a > long:
+      c3 = pa
+    long = long + (1.0 - c3) * (a - long)
+    r1 = 20.0 * (log(max(MIN_LEVEL, (fast + 0.000001) / (late + 0.000001))) * 0.4342944819)
+    r2 = 20.0 * (log(max(MIN_LEVEL, (long + 0.000001) / (fast + 0.000001))) * 0.4342944819)
+    out1 = x * pow(10.0, 0.05 * (max(-24.0, min(24.0, r1 * attack + r2 * sustain)) + gain))

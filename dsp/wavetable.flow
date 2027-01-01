@@ -1,0 +1,68 @@
+# wavetable: a wavetable oscillator: two tables of 2048 points, read with linear interpolation and crossfaded
+# by morph.
+
+extern {
+    function sinf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const HALF: f32 = 0.5
+const ZERO: f32 = 0.0
+const TWO_PI: f32 = 6.2831853071795862
+const SIZE: f32 = 2048.0
+
+struct Dsp {
+    freq: f32
+    morph: f32
+    sample_rate: f32
+    inc: f32
+    ph: f32
+    ta: array<f32, 2048>
+    tb: array<f32, 2048>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.inc = s.freq / sr
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 220.0
+    s.morph = 0.5
+    s.sample_rate = sample_rate
+    for i in 0 to 2048 step 1 {
+        let mut a: f32 = ZERO
+        let mut b: f32 = ZERO
+        for h in 0 to 8 step 1 {
+            a += sinf(TWO_PI * ((((h + 1) * i) & 2047) as f32) / SIZE) / ((h + 1) as f32)
+        }
+        for h in 0 to 4 step 1 {
+            b += sinf(TWO_PI * ((((2 * h + 1) * i) & 2047) as f32) / SIZE) / ((2 * h + 1) as f32)
+        }
+        s.ta[i] = a
+        s.tb[i] = b
+    }
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let d: f32 = s.inc
+    let m: f32 = s.morph
+    let mut p: f32 = s.ph
+    for i in 0 to n step 1 {
+        p += d
+        p -= floorf(p)
+        let pos: f32 = p * SIZE
+        let i0: i32 = (pos as i32) & 2047
+        let i1: i32 = (i0 + 1) & 2047
+        let fr: f32 = pos - floorf(pos)
+        let a: f32 = s.ta[i0] + fr * (s.ta[i1] - s.ta[i0])
+        let b: f32 = s.tb[i0] + fr * (s.tb[i1] - s.tb[i0])
+        out1[i] = (a * (ONE - m) + b * m) * HALF
+    }
+    s.ph = p
+}

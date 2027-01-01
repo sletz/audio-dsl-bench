@@ -1,0 +1,81 @@
+# jcrev: Chowning's reverberator: three allpasses in series, then four feedback combs in parallel, mixed to
+# four outputs. re.jcrev of Faust's libraries with a gain and a dry and wet mix.
+
+extern {
+    function fabsf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 4
+const N: array<i32, 4> = [1601, 1867, 2053, 2251]
+const ONE: f32 = 1.0
+const ZERO: f32 = 0.0
+const SEND: f32 = 0.06
+const AP: f32 = 0.7
+
+struct Dsp {
+    gain: f32
+    mix: f32
+    sample_rate: f32
+    g: array<f32, 4>
+    wet: f32
+    a0: array<f32, 512>
+    a1: array<f32, 128>
+    a2: array<f32, 64>
+    c: array<array<f32, 4096>, 4>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.wet = s.mix * s.gain
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.gain = 1.0
+    s.mix = 0.5
+    s.sample_rate = sample_rate
+    s.g[0] = 0.802
+    s.g[1] = 0.773
+    s.g[2] = 0.753
+    s.g[3] = 0.733
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let out3: ptr<f32> = outs[2]
+    let out4: ptr<f32> = outs[3]
+    let we: f32 = s.wet
+    let dr: f32 = ONE - s.mix
+    let mut t: i32 = s.w
+    for q in 0 to n step 1 {
+        let x: f32 = in1[q]
+        let o0: f32 = s.a0[(t - 347) & 511]
+        let v0: f32 = SEND * x + AP * o0
+        s.a0[t & 511] = v0
+        let o1: f32 = s.a1[(t - 113) & 127]
+        let v1: f32 = o0 - AP * v0 + AP * o1
+        s.a1[t & 127] = v1
+        let o2: f32 = s.a2[(t - 37) & 63]
+        let v2: f32 = o1 - AP * v1 + AP * o2
+        s.a2[t & 63] = v2
+        let e: f32 = o2 - AP * v2
+        let mut y: array<f32, 4> = [ZERO; 4]
+        for i in 0 to 4 step 1 {
+            y[i] = s.c[i][(t - 1) & 4095]
+            s.c[i][t] = e + s.g[i] * s.c[i][(t - N[i]) & 4095]
+        }
+        t = (t + 1) & 4095
+        let p: f32 = y[0] + y[1] + y[2] + y[3]
+        let a: f32 = y[1] - y[0] - y[2] + y[3]
+        let dry: f32 = x * dr
+        out1[q] = dry + we * p
+        out2[q] = dry - we * p
+        out3[q] = dry + we * a
+        out4[q] = dry - we * a
+    }
+    s.w = t
+}

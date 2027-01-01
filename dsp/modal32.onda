@@ -1,0 +1,32 @@
+# modal32: a struck bar as 32 two-pole resonators in parallel, with stretched partials and a decay that
+# shortens with the partial's number. The input excites every mode.
+
+params:
+  freq = 110.0 {40.0, 400.0}
+  decay = 1.0 {0.05, 8.0}
+  stretch = 0.0005 {0.0, 0.001}
+
+init:
+  y1: f32[32]
+  y2: f32[32]
+
+block:
+  a1: f32[32]
+  a2: f32[32]
+  g: f32[32]
+  for k in 0..32:
+    m = f32(k) + 1.0
+    w = TWO_PI * freq * m * sqrt(1.0 + stretch * m * m) / SR
+    r = exp(-6.9077554 * (1.0 + 0.1 * m) / (decay * SR))
+    a1[k] = 2.0 * r * cos(w)
+    a2[k] = r * r
+    g[k] = sin(w) / m
+  sample:
+    x = in1
+    acc = 0.0
+    for k in 0..32:
+      y = x * g[k] + a1[k] * y1[k] - a2[k] * y2[k]
+      y2[k] = y1[k]
+      y1[k] = y
+      acc += y
+    out1 = acc * 0.02

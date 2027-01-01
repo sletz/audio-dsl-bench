@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+constriction	/vocal_tract/constriction	constriction	p->constriction = v	s.constriction = v	1
+freq	/vocal_tract/freq	freq	p->freq = v	s.freq = v	1
+lips	/vocal_tract/lips	lips	p->lips = v	s.lips = v	1
+tongue	/vocal_tract/tongue	tongue	p->tongue = v	s.tongue = v	1

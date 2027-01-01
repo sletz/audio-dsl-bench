@@ -1,0 +1,85 @@
+// hihat6: a hi-hat in the manner of the TR-808 metal voice: six square waves at its six frequencies,
+// fi.resonbp, fi.resonhp at 7 kHz and a decaying envelope restarted by a counter. An edge of a square is
+// averaged over the sample in which it falls. The phases count in Hz and wrap at the sample rate, so no
+// increment is rounded by a division.
+processor Hihat6
+{
+    output stream float out1;
+    input event float tune [[ min: 0.5f, max: 2.0f, init: 1.0f ]];
+    input event float tone [[ min: 3000.0f, max: 14000.0f, init: 9000.0f ]];
+    input event float decay [[ min: 0.01f, max: 1.0f, init: 0.1f ]];
+    input event float rate [[ min: 1.0f, max: 20.0f, init: 8.0f ]];
+
+    float tuneV = 1.0f;
+    float toneV = 9000.0f;
+    float decayV = 0.1f;
+    float rateV = 8.0f;
+    let HZ = float[6] (205.3f, 304.4f, 369.6f, 522.7f, 540.0f, 800.0f);
+    float[6] inc, back, r, ph;
+    float fs, half, gh, dh, g, d, fall, b1, b0, h1, h0, env;
+    int period, count;
+
+    event tune (float v) { tuneV = v; update(); }
+    event tone (float v) { toneV = v; update(); }
+    event decay (float v) { decayV = v; update(); }
+    event rate (float v) { rateV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<6> k)
+        {
+            inc[k] = tuneV * HZ[k];
+            back[k] = inc[k] - sr;
+            r[k] = 2.0f / inc[k];
+        }
+        g = tan (float (pi) * toneV / sr);
+        d = 1.0f / (1.0f + g * (0.5f + g));
+        fall = exp (-6.9077554f / (decayV * sr));
+        period = int (sr / rateV);
+    }
+
+    void init()
+    {
+        fs = float (processor.frequency);
+        half = 0.5f * fs;
+        gh = 1.25f * tan (float (pi) * 7000.0f / fs);
+        dh = 1.0f / (1.0f + gh * (1.0f + 0.64f * gh));
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            var acc = 0.0f;
+            for (wrap<6> k)
+            {
+                var p = ph[k] + inc[k];
+                if (p >= fs)
+                    p = ph[k] + back[k];
+                ph[k] = p;
+                if (p < half)
+                    acc += min (1.0f, p * r[k] - 1.0f);
+                else
+                    acc -= min (1.0f, (p - half) * r[k] - 1.0f);
+            }
+            let u = (acc * 0.2f - 0.5f * b1 - (g * b1 + b0)) * d;
+            let v1 = g * u + b1;
+            let v0 = g * v1 + b0;
+            b1 = 2.0f * v1 - b1;
+            b0 = 2.0f * v0 - b0;
+            let y = (v1 - h1 - 0.64f * (gh * h1 + h0)) * dh;
+            let w1 = gh * y + h1;
+            let w0 = gh * w1 + h0;
+            h1 = 2.0f * w1 - h1;
+            h0 = 2.0f * w0 - h0;
+            ++count;
+            if (count >= period)
+                count = 0;
+            env = count == 1 ? 1.0f : env * fall;
+            out1 <- y * env;
+            advance();
+        }
+    }
+}

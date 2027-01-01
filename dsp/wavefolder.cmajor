@@ -1,0 +1,52 @@
+// wavefolder: the Buchla 259 timbre circuit up to 5.4 V, the range in which four of its folding cells conduct:
+// four dead-zone stages in parallel with the input, then the circuit's one-pole lowpass. Source: Esqueda et
+// al. 2017, without the antialiasing.
+processor Wavefolder
+{
+    input stream float in1;
+    output stream float out1;
+    input event float timbre [[ min: 0.5f, max: 20.0f, init: 8.0f ]];
+    input event float symmetry [[ min: -2.0f, max: 2.0f, init: 0.3f ]];
+    input event float tone [[ min: 200.0f, max: 12000.0f, init: 1330.0f ]];
+    input event float level [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float timbreV = 8.0f;
+    float symmetryV = 0.3f;
+    float toneV = 1330.0f;
+    float levelV = 0.5f;
+    float k, lp;
+
+    event timbre (float v) { timbreV = v; update(); }
+    event symmetry (float v) { symmetryV = v; update(); }
+    event tone (float v) { toneV = v; update(); }
+    event level (float v) { levelV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        k = 1.0f - exp (-float (twoPi) * toneV / sr);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let v = min (5.4f, max (-5.4f, timbreV * in1 + symmetryV));
+            let a = abs (v);
+            let c1 = 0.8333f * max (0.0f, a - 0.6f);
+            let c2 = 0.5743f * max (0.0f, a - 1.8f);
+            let c3 = 0.3768f * max (0.0f, a - 2.994f);
+            let c4 = 0.2673f * max (0.0f, a - 4.08f);
+            let y = 5.0f * a - 12.0f * c1 + 17.647f * c2 - 27.777f * c3 + 36.363f * c4;
+            lp = k * (v < 0.0f ? -y : y) + (1.0f - k) * lp;
+            out1 <- lp * levelV;
+            advance();
+        }
+    }
+}

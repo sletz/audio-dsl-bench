@@ -1,0 +1,32 @@
+# hum_notch8: eight notch filters in series at the mains frequency and its harmonics. Each has the transfer
+# function of the RBJ cookbook's notch and is built as a state-variable section, which stays accurate in
+# single precision at 50 Hz. Faust's fi.svf.notch.
+
+params:
+  freq = 50.0 {45.0, 65.0}
+  q = 20.0 {2.0, 60.0}
+
+init:
+  s1: f32[8]
+  s2: f32[8]
+
+block:
+  g: f32[8]
+  c: f32[8]
+  norm: f32[8]
+  r = 1.0 / q
+  for k in 0..8:
+    t = tan(max(0.0, min(PI * freq * (f32(k) + 1.0) / SR, 0.499 * PI)))
+    g[k] = t
+    c[k] = t + r
+    norm[k] = 1.0 / (1.0 + t * (t + r))
+  sample:
+    x = in1
+    for k in 0..8:
+      d1 = g[k] * ((x - c[k] * s1[k] - s2[k]) * norm[k])
+      v1 = d1 + s1[k]
+      d2 = g[k] * v1
+      s1[k] = v1 + d1
+      s2[k] = s2[k] + 2.0 * d2
+      x = x - r * v1
+    out1 = x

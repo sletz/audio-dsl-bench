@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+limit	/agc_rms/limit	limit	p->limit = v	s.limit = v	1
+speed	/agc_rms/speed	speed	p->speed = v	s.speed = v	1
+target	/agc_rms/target	target	p->target = v	s.target = v	1
+window	/agc_rms/window	window	p->window = v	s.window = v	1

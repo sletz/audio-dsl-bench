@@ -1,0 +1,93 @@
+# multiband3: a three-band compressor: a fourth-order Linkwitz-Riley crossover, one compressor a band with
+# slower times in the lower bands, and the sum. Source: fi.crossover3LR4 and co.compressor_mono of Faust's
+# libraries.
+
+const MIN_LEVEL = pow(2.0, -126.0)
+const ATT: f32[3] = [0.02, 0.01, 0.003]
+const REL: f32[3] = [0.2, 0.1, 0.05]
+
+params:
+  low = 250.0 {80.0, 800.0}
+  high = 2500.0 {1200.0, 10000.0}
+  threshold = -30.0 {-60.0, 0.0}
+  ratio = 3.0 {1.0, 20.0}
+  makeup = 6.0 {0.0, 24.0}
+
+init:
+  s1: f32[9]
+  s2: f32[9]
+  env: f32[3]
+  prev: f32[3]
+  err: f32[3]
+
+block:
+  k = sqrt(2.0)
+  ga = tan(PI * low / SR)
+  ka = ga + k
+  da = 1.0 / (1.0 + ga * ka)
+  gb = tan(PI * high / SR)
+  kb = gb + k
+  db = 1.0 / (1.0 + gb * kb)
+  pa: f32[3]
+  pr: f32[3]
+  pk: f32[3]
+  for b in 0..3:
+    pa[b] = exp(-1.0 / (ATT[b] * SR))
+    pr[b] = exp(-1.0 / (REL[b] * SR))
+    pk[b] = exp(-1.0 / (0.5 * ATT[b] * SR))
+  slope = 1.0 / ratio - 1.0
+  gain = pow(10.0, 0.05 * makeup)
+  sample:
+    x = in1
+    lo = x
+    for i in 0..2:
+      hp = (lo - ka * s1[i] - s2[i]) * da
+      v1 = ga * hp + s1[i]
+      v2 = ga * v1 + s2[i]
+      s1[i] = v1 + ga * hp
+      s2[i] = v2 + ga * v1
+      lo = v2
+    up = x
+    for i in 2..4:
+      hp = (up - ka * s1[i] - s2[i]) * da
+      v1 = ga * hp + s1[i]
+      v2 = ga * v1 + s2[i]
+      s1[i] = v1 + ga * hp
+      s2[i] = v2 + ga * v1
+      up = up - k * v1 - v2
+    h0 = (lo - kb * s1[4] - s2[4]) * db
+    w1 = gb * h0 + s1[4]
+    w2 = gb * w1 + s2[4]
+    s1[4] = w1 + gb * h0
+    s2[4] = w2 + gb * w1
+    mid = up
+    for i in 5..7:
+      hp = (mid - kb * s1[i] - s2[i]) * db
+      v1 = gb * hp + s1[i]
+      v2 = gb * v1 + s2[i]
+      s1[i] = v1 + gb * hp
+      s2[i] = v2 + gb * v1
+      mid = v2
+    for i in 7..9:
+      hp = (up - kb * s1[i] - s2[i]) * db
+      v1 = gb * hp + s1[i]
+      v2 = gb * v1 + s2[i]
+      s1[i] = v1 + gb * hp
+      s2[i] = v2 + gb * v1
+      up = up - k * v1 - v2
+    bands = [lo - 2.0 * k * w1, mid, up]
+    acc = 0.0
+    for b in 0..3:
+      y = bands[b]
+      a = abs(y)
+      c = pr[b]
+      if a > env[b]:
+        c = pa[b]
+      e = env[b] + (1.0 - c) * (a - env[b])
+      env[b] = e
+      gdb = max(20.0 * (log(max(MIN_LEVEL, e)) * 0.4342944819) - threshold, 0.0) * slope
+      r = pk[b] * (err[b] + (prev[b] - gdb))
+      err[b] = r
+      prev[b] = gdb
+      acc += y * pow(10.0, 0.05 * (gdb + r))
+    out1 = acc * gain

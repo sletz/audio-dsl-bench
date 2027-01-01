@@ -1,0 +1,32 @@
+// diode_newton: the diode clipper of a distortion pedal, a resistor into a capacitor and two diodes: backward
+// Euler, with the implicit equation solved by eight Newton steps a sample. Source: Yeh, Abel and Smith 2007.
+processor DiodeNewton {
+    input stream in1;
+    output stream out1;
+    input parameter float drive = 8.0 [[ min: 0.5, max: 30.0 ]];
+    input parameter float cutoff = 7200.0 [[ min: 500.0, max: 15000.0 ]];
+    input parameter float level = 1.0 [[ min: 0.0, max: 2.0 ]];
+    state float v1;
+
+    process {
+        let k = 2.0 * pi * cutoff / sampleRate;
+        let vi = in1 * drive;
+        float v = v1;
+        for i in 0..8 {
+            let ev = exp (v * 22.075055);
+            let r = 1.0 / ev;
+            let f = v - v1 + k * (v - vi + 0.000005544 * (ev - r));
+            let df = 1.0 + k * (1.0 + 0.00012238411 * (ev + r));
+            v = max (-0.7, min (0.7, v - f / df));
+        }
+        v1 = v;
+        out1 = v * level;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = DiodeNewton;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

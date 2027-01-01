@@ -1,0 +1,79 @@
+# chorus3: a stereo chorus: three taps of one delay line, each moved by a sine a third of a cycle from the
+# next, read with linear interpolation.
+
+extern {
+    function sinf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 2
+const ONE: f32 = 1.0
+const HALF: f32 = 0.5
+const ZERO: f32 = 0.0
+const THREE: f32 = 3.0
+const TWO_PI: f32 = 6.2831853071795862
+const MS: f32 = 0.001
+const LONGEST: f32 = 4000.0
+
+struct Dsp {
+    rate: f32
+    delay: f32
+    depth: f32
+    mix: f32
+    sample_rate: f32
+    inc: f32
+    ms: f32
+    ph: f32
+    buf: array<f32, 4096>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.inc = s.rate / sr
+    s.ms = MS * sr
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.rate = 0.7
+    s.delay = 15.0
+    s.depth = 3.0
+    s.mix = 0.5
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let d0: f32 = s.delay
+    let dep: f32 = s.depth
+    let m: f32 = s.mix
+    let di: f32 = s.inc
+    let scale: f32 = s.ms
+    let mut p: f32 = s.ph
+    let mut c: i32 = s.w
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        p += di
+        p -= floorf(p)
+        s.buf[c] = x
+        let mut t: array<f32, 3> = [ZERO; 3]
+        for k in 0 to 3 step 1 {
+            let d: f32 = (d0 + dep * sinf(TWO_PI * (p + (k as f32) / THREE))) * scale
+            let id: i32 = fmaxf(ZERO, fminf(LONGEST, d)) as i32
+            let fr: f32 = d - (id as f32)
+            t[k] = s.buf[(c - id) & 4095] * (ONE - fr) + s.buf[(c - id - 1) & 4095] * fr
+        }
+        c = (c + 1) & 4095
+        out1[i] = x * (ONE - m) + m * (t[0] + HALF * t[1])
+        out2[i] = x * (ONE - m) + m * (t[2] + HALF * t[1])
+    }
+    s.ph = p
+    s.w = c
+}

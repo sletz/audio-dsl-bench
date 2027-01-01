@@ -1,0 +1,40 @@
+# sync_saw: a sawtooth restarted by a second, slower oscillator (hard sync). The step where the sawtooth wraps
+# and the step where it is restarted are both rounded by PolyBLEP, which costs one sample of delay. After
+# Valimaki and Huovilainen 2007.
+
+params:
+  freq = 110.0 {20.0, 1000.0}
+  ratio = 2.7 {1.0, 8.0}
+
+init:
+  m = 0.0
+  s = 0.0
+  last = 0.0
+
+block:
+  im = freq / SR
+  is = im * ratio
+  rm = 1.0 / im
+  rs = 1.0 / is
+  sample:
+    t = 0.0
+    sync = false
+    m += im
+    if m >= 1.0:
+      m -= 1.0
+      t = m * rm
+      sync = true
+    s += is * (1.0 - t)
+    early = 0.0
+    late = 0.0
+    if s >= 1.0:
+      s -= 1.0
+      tw = t + s * rs
+      early = tw * tw
+      late = (1.0 - tw) * (1.0 - tw)
+    if sync:
+      early += s * t * t
+      late += s * (1.0 - t) * (1.0 - t)
+      s = is * t
+    out1 = (last - early) * 0.5
+    last = 2.0 * s - 1.0 + late

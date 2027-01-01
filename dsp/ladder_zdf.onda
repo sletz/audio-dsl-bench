@@ -1,0 +1,39 @@
+# ladder_zdf: the linear four-pole ladder low-pass filter with its feedback solved without a delay. Faust's
+# ve.moogLadder.
+
+const ROOT_HALF = 0.7071067812
+
+params:
+  cutoff = 0.5 {0.1, 0.95}
+  q = 8.0 {0.7, 20.0}
+
+init:
+  s1 = 0.0
+  s2 = 0.0
+  s3 = 0.0
+  s4 = 0.0
+
+block:
+  w = tan(PI * 2.0 * pow(10.0, 3.0 * cutoff + 1.0) / SR)
+  g = w / (1.0 + w)
+  k = 4.0 * (q - ROOT_HALF) / (25.0 - ROOT_HALF)
+  norm = 1.0 / (1.0 + k * g * g * g * g)
+  c4 = 1.0 - g
+  c3 = g * c4
+  c2 = g * c3
+  c1 = g * c2
+  sample:
+    u = (in1 - k * (c1 * s1 + c2 * s2 + c3 * s3 + c4 * s4)) * norm
+    v1 = g * (u - s1)
+    y1 = v1 + s1
+    v2 = g * (y1 - s2)
+    y2 = v2 + s2
+    v3 = g * (y2 - s3)
+    y3 = v3 + s3
+    v4 = g * (y3 - s4)
+    y4 = v4 + s4
+    s1 = v1 + y1
+    s2 = v2 + y2
+    s3 = v3 + y3
+    s4 = v4 + y4
+    out1 = y4

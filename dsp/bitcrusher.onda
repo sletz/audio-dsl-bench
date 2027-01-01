@@ -1,0 +1,25 @@
+# bitcrusher: a bit crusher: a counter in whole hertz holds the input at a lower sample rate, and the held
+# value is clipped and rounded to a word length that may be fractional. Source: textbook.
+
+params:
+  rate = 8000.0 {200.0, 24000.0}
+  bits = 6.0 {1.0, 16.0}
+  drive = 1.0 {0.1, 10.0}
+  mix = 1.0 {0.0, 1.0}
+
+init:
+  ph = 0
+  held = 0.0
+
+block:
+  hz = i32(rate)
+  full = i32(SR)
+  steps = pow(2.0, bits - 1.0)
+  unit = 1.0 / steps
+  sample:
+    x = in1
+    ph += hz
+    if ph >= full:
+      ph -= full
+      held = x
+    out1 = x * (1.0 - mix) + mix * (floor(max(-1.0, min(1.0, drive * held)) * steps + 0.5) * unit)

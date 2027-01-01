@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+freq	/hum_notch8/freq	freq	p->freq = v	s.freq = v	1
+q	/hum_notch8/q	q	p->q = v	s.q = v	1

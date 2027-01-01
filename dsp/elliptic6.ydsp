@@ -1,0 +1,65 @@
+// elliptic6: a sixth-order elliptic low-pass filter: three second-order sections with trapezoidal integrators
+// in series, then a gain. Faust's fi.lowpass6e.
+processor Elliptic6 {
+    input stream in1;
+    output stream out1;
+    input parameter float freq = 2000.0 [[ min: 50.0, max: 16000.0 ]];
+    input parameter float gain = 1.0 [[ min: 0.0, max: 2.0 ]];
+    state float g[3];
+    state float norm[3];
+    state float s1[3];
+    state float s0[3];
+    state float W[3];
+    state float A1[3];
+    state float A0[3];
+    state float B2[3];
+    state float B0[3];
+    state float freqOld;
+
+    init {
+        W[0] = 0.7824130468;
+        W[1] = 0.8304344432;
+        W[2] = 1.0340978714;
+        A1[0] = 1.0;
+        A1[1] = 0.6171211299;
+        A1[2] = 0.1628519657;
+        A0[0] = 0.4006917004;
+        A0[1] = 1.0;
+        A0[2] = 1.0;
+        B2[0] = 0.0001;
+        B2[1] = 1.0;
+        B2[2] = 1.0;
+        B0[0] = 0.0007076908;
+        B0[1] = 11.0520521715;
+        B0[2] = 50.0638070162;
+        freqOld = -1000.0;
+    }
+
+    process {
+        if (freq != freqOld) {
+            let t = tan (max (0.0, min (pi * freq / sampleRate, 0.499 * pi)));
+            for k in 0..3 {
+                g[k] = W[k] * t;
+                norm[k] = 1.0 / (1.0 + g[k] * (A1[k] + g[k] * A0[k]));
+            }
+            freqOld = freq;
+        }
+        float x = in1;
+        for k in 0..3 {
+            let u = (x - A1[k] * s1[k] - A0[k] * (g[k] * s1[k] + s0[k])) * norm[k];
+            let v1 = g[k] * u + s1[k];
+            let v0 = g[k] * v1 + s0[k];
+            s1[k] = 2.0 * v1 - s1[k];
+            s0[k] = 2.0 * v0 - s0[k];
+            x = B2[k] * u + B0[k] * v0;
+        }
+        out1 = x * gain;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Elliptic6;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

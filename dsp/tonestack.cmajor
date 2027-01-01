@@ -1,0 +1,77 @@
+// tonestack: the treble, middle and bass network of the 1959 Fender Bassman as one third-order filter (Yeh and
+// Smith 2006). Faust's bassman of tonestacks.lib.
+processor Tonestack
+{
+    input stream float in1;
+    output stream float out1;
+    input event float treble [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+    input event float middle [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+    input event float bass [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float trebleV = 0.5f;
+    float middleV = 0.5f;
+    float bassV = 0.5f;
+    let C1 = 0.00000000025f;
+    let C2 = 0.00000002f;
+    let C3 = 0.00000002f;
+    let R1 = 250000.0f;
+    let R2 = 1000000.0f;
+    let R3 = 25000.0f;
+    let R4 = 56000.0f;
+    float g, al1, gal0, be1, be2, nx, norm;
+    float s1;
+    float s2;
+    float s3;
+
+    event treble (float v) { trebleV = v; update(); }
+    event middle (float v) { middleV = v; update(); }
+    event bass (float v) { bassV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        let t = trebleV;
+        let m = middleV;
+        let l = exp ((bassV - 1.0f) * 3.4f);
+        let b1 = t * C1 * R1 + m * C3 * R3 + l * (C1 * R2 + C2 * R2) + (C1 * R3 + C2 * R3);
+        let b2 = t * (C1 * C2 * R1 * R4 + C1 * C3 * R1 * R4) - m * m * (C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3) + m * (C1 * C3 * R1 * R3 + C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3) + l * (C1 * C2 * R1 * R2 + C1 * C2 * R2 * R4 + C1 * C3 * R2 * R4) + l * m * (C1 * C3 * R2 * R3 + C2 * C3 * R2 * R3) + (C1 * C2 * R1 * R3 + C1 * C2 * R3 * R4 + C1 * C3 * R3 * R4);
+        let b3 = l * m * (C1 * C2 * C3 * R1 * R2 * R3 + C1 * C2 * C3 * R2 * R3 * R4) - m * m * (C1 * C2 * C3 * R1 * R3 * R3 + C1 * C2 * C3 * R3 * R3 * R4) + m * (C1 * C2 * C3 * R1 * R3 * R3 + C1 * C2 * C3 * R3 * R3 * R4) + t * C1 * C2 * C3 * R1 * R3 * R4 - t * m * C1 * C2 * C3 * R1 * R3 * R4 + t * l * C1 * C2 * C3 * R1 * R2 * R4;
+        let a1 = (C1 * R1 + C1 * R3 + C2 * R3 + C2 * R4 + C3 * R4) + m * C3 * R3 + l * (C1 * R2 + C2 * R2);
+        let a2 = m * (C1 * C3 * R1 * R3 - C2 * C3 * R3 * R4 + C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3) + l * m * (C1 * C3 * R2 * R3 + C2 * C3 * R2 * R3) - m * m * (C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3) + l * (C1 * C2 * R2 * R4 + C1 * C2 * R1 * R2 + C1 * C3 * R2 * R4 + C2 * C3 * R2 * R4) + (C1 * C2 * R1 * R4 + C1 * C3 * R1 * R4 + C1 * C2 * R3 * R4 + C1 * C2 * R1 * R3 + C1 * C3 * R3 * R4 + C2 * C3 * R3 * R4);
+        let a3 = l * m * (C1 * C2 * C3 * R1 * R2 * R3 + C1 * C2 * C3 * R2 * R3 * R4) - m * m * (C1 * C2 * C3 * R1 * R3 * R3 + C1 * C2 * C3 * R3 * R3 * R4) + m * (C1 * C2 * C3 * R3 * R3 * R4 + C1 * C2 * C3 * R1 * R3 * R3 - C1 * C2 * C3 * R1 * R3 * R4) + l * C1 * C2 * C3 * R1 * R2 * R4 + C1 * C2 * C3 * R1 * R3 * R4;
+        let r2 = 1.0f / a2;
+        let r3 = 1.0f / a3;
+        let rw = a3 * r2;
+        let al0 = r2 * rw * rw;
+        g = a2 * r3 * 0.5f / sr;
+        al1 = a1 * r2 * rw;
+        gal0 = g * al0;
+        be2 = b2 * r2;
+        be1 = b1 * r2 * rw;
+        nx = b3 * r3 + g * (be2 + g * be1);
+        norm = 1.0f / (1.0f + g * (1.0f + g * (al1 + g * al0)));
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            let y = (nx * x + s1 + g * (s2 + g * s3)) * norm;
+            let z3 = s3 - gal0 * y;
+            let z2 = g * (be1 * x - al1 * y + z3) + s2;
+            let z1 = g * (be2 * x - y + z2) + s1;
+            s1 = 2.0f * z1 - s1;
+            s2 = 2.0f * z2 - s2;
+            s3 = 2.0f * z3 - s3;
+            out1 <- y;
+            advance();
+        }
+    }
+}

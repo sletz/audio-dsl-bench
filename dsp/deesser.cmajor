@@ -1,0 +1,62 @@
+// deesser: a de-esser: a band-pass at the sibilance frequency drives a compressor whose gain is applied to the
+// whole signal. Source: textbook, from fi.svf.bp and co.compression_gain_mono of Faust's libraries.
+processor Deesser
+{
+    input stream float in1;
+    output stream float out1;
+    input event float freq [[ min: 2000.0f, max: 12000.0f, init: 6500.0f ]];
+    input event float threshold [[ min: -60.0f, max: 0.0f, init: -30.0f ]];
+    input event float ratio [[ min: 1.0f, max: 20.0f, init: 4.0f ]];
+    input event float release [[ min: 0.005f, max: 0.5f, init: 0.05f ]];
+
+    float freqV = 6500.0f;
+    float thresholdV = -30.0f;
+    float ratioV = 4.0f;
+    float releaseV = 0.05f;
+    float g, gk, d, pa, pr, pk, slope;
+    float s1, s2, env, prev, err;
+
+    event freq (float v) { freqV = v; update(); }
+    event threshold (float v) { thresholdV = v; update(); }
+    event ratio (float v) { ratioV = v; update(); }
+    event release (float v) { releaseV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        g = tan (float (pi) * freqV / sr);
+        gk = g + 1.0f;
+        d = 1.0f / (1.0f + g * gk);
+        pa = exp (-1.0f / (0.001f * sr));
+        pr = exp (-1.0f / (releaseV * sr));
+        pk = exp (-1.0f / (0.0005f * sr));
+        slope = 1.0f / ratioV - 1.0f;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            let hp = (x - gk * s1 - s2) * d;
+            let v1 = g * hp + s1;
+            let v2 = g * v1 + s2;
+            s1 = v1 + g * hp;
+            s2 = v2 + g * v1;
+            let a = abs (v1);
+            let c = a > env ? pa : pr;
+            env = env + (1.0f - c) * (a - env);
+            let gdb = max (20.0f * log10 (max (1.175494351e-38f, env)) - thresholdV, 0.0f) * slope;
+            err = pk * (err + (prev - gdb));
+            prev = gdb;
+            out1 <- x * pow (10.0f, 0.05f * (gdb + err));
+            advance();
+        }
+    }
+}

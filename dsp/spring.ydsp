@@ -1,0 +1,39 @@
+// spring: a spring reverberator after Abel, Berners, Costello and Smith 2006: a feedback delay of 47 ms whose
+// loop holds 32 allpasses stretched to four samples, which spread the echoes into chirps, and a one-pole
+// lowpass.
+processor Spring {
+    input stream in1;
+    output stream out1;
+    input parameter float dispersion = 0.6 [[ min: 0.1, max: 0.8 ]];
+    input parameter float feedback = 0.6 [[ min: 0.0, max: 0.9 ]];
+    input parameter float tone = 4000.0 [[ min: 500.0, max: 10000.0 ]];
+    input parameter float mix = 0.5 [[ min: 0.0, max: 1.0 ]];
+    state float buf[16384];
+    state float ap[128];
+    state float lp;
+    state int w;
+
+    process {
+        let k = 1.0 - exp (-2.0 * pi * tone / sampleRate);
+        let d = int (max (1.0, min (16383.0, 0.046875 * sampleRate)));
+        let x = in1;
+        float v = buf[(w - d) & 16383];
+        for i in 0..32 {
+            let old = ap[i * 4 + (w & 3)];
+            let s = v - dispersion * old;
+            ap[i * 4 + (w & 3)] = s;
+            v = old + dispersion * s;
+        }
+        lp = k * v + (1.0 - k) * lp;
+        buf[w & 16383] = x - feedback * lp;
+        w = (w + 1) & 16383;
+        out1 = x * (1.0 - mix) + mix * lp;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Spring;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+density	/velvet_noise/density	density	p->density = v	s.density = v	1
+gain	/velvet_noise/gain	gain	p->gain = v	s.gain = v	1

@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+bits	/bitcrusher/bits	bits	p->bits = v	s.bits = v	1
+drive	/bitcrusher/drive	drive	p->drive = v	s.drive = v	1
+mix	/bitcrusher/mix	mix	p->mix = v	s.mix = v	1
+rate	/bitcrusher/rate	rate	p->rate = v	s.rate = v	1

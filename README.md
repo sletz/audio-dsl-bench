@@ -151,7 +151,7 @@ IEEE pass too; Faust LLVM and the other languages call libm or SLEEF.
 
 ## Programs
 
-Thirty-eight programs in seven categories, each in `dsp/` as `NAME.dsp`, `NAME.onda`,
+Thirty-eight measured programs in seven categories, each in `dsp/` as `NAME.dsp`, `NAME.onda`,
 `NAME.cmajor`, `NAME.ydsp`, `NAME.cpp` and `NAME.flow`. Eighteen were written for the benchmark; twenty reproduce
 emblematic programs of the Faust distribution (`examples/` of the Faust repository, named in the
 table), most of them demos of the Faust libraries written out with their default settings:
@@ -192,6 +192,35 @@ in both passes: there it is Faust that moved, its 2.95.3 matched the ports. With
 of 2.98.3, whose fix is not in that release. Its times stay in the tables, but it is never the
 best Faust build there. While the controls move, the fast-math `ocpp` builds also leave the other
 engines, by up to 0.15 on the clarinet and 0.13 on the violin; the strict `ocpp` does not.
+
+### Sixty-two more programs
+
+These were added in January 2027, in the same six forms and with their `dsp/NAME.params`. They are in
+`run_all.sh` and in the lists of the report, and have no published times yet: every figure on this page is
+over the thirty-eight above, and a program enters the report once `results/` holds its times.
+
+| Category | Programs |
+| --- | --- |
+| Oscillators and sources | `saw_blep` (PolyBLEP sawtooth + one-pole lowpass), `supersaw` (7 detuned PolyBLEP sawtooths), `wavetable` (2 tables of 2048 points, interpolated, morphed), `dx_stack6` (6-operator phase modulation, DX7 algorithm 1), `pink_noise` (LCG + no.pink_noise filter), `velvet_noise` (no.velvet_noise: one signed impulse per period), `sync_saw` (hard-synced sawtooth, PolyBLEP), `pwm_blamp` (pulse with moving width + PolyBLAMP triangle), `kick808` (sy.kick, retriggered), `hihat6` (6 square waves, band-pass, high-pass, envelope), `poly8` (8 voices: sawtooth, SVF, ADSR), `formant5` (5 parallel formants, after Klatt 1980), `lorenz` (Lorenz system, Euler steps) |
+| Nonlinearities and dynamics | `cubic_os2` (cubic clipper, 2x oversampled), `limiter` (stereo lookahead limiter), `expander` (downward expander with hold), `deesser` (compressor driven by a sibilance band), `multiband3` (3-band compressor), `transient_shaper` (gain from a fast and a slow envelope), `agc_rms` (automatic gain, sliding RMS window), `tube_stage` (12AX7 stage: table from Koren, DC blocker), `wavefolder` (4 cells of a Buchla 259 folder), `bitcrusher` (sample-rate and word-length reduction), `diode_newton` (implicit diode clipper, Newton steps), `tape_hysteresis` (Jiles-Atherton equation, Runge-Kutta 4) |
+| Filters | `lattice8` (8th-order lattice-ladder), `oberheim` (ve.oberheim, 4 outputs), `korg35` (ve.korg35LPF), `ladder_zdf` (ve.moogLadder), `tonestack` (Fender Bassman tone stack, 3rd order), `elliptic6` (fi.lowpass6e), `crossover3` (fi.crossover3LR4), `fir256` (direct 256-tap FIR), `allpass64` (64 first-order allpasses in series), `hum_notch8` (8 SVF notches in series), `geq31` (31-band third-octave equaliser) |
+| Modulation and pitch | `chorus3` (3-tap stereo chorus), `freq_shifter` (single-sideband frequency shifter), `vocoder16` (16-band channel vocoder), `leslie` (rotary speaker: crossover, Doppler delays), `vibrato_lagrange` (de.fdelay3 moved by a sine), `granular8` (8 overlapping grains from a live buffer), `ring_mod` (ring modulator, sine carrier) |
+| Spatialization and mixing | `foa_rotate` (first-order ambisonics: encoder, 3-axis rotation, 4 speakers) |
+| Delays and reverbs | `tape_echo` (wavering delay, lowpass and tanh in the loop), `pingpong` (stereo cross-fed delay), `early24` (24 early reflections, after Moorer 1979), `jcrev` (re.jcrev), `spring` (dispersive allpasses in a feedback delay), `fdn16` (16-line FDN, Householder matrix), `conv1k` (direct 1024-point convolution) |
+| Physical models | `modal32` (32 resonators, struck bar), `mesh8` (8x8 finite-difference membrane), `stiff_string` (64-point finite-difference string), `vocal_tract` (44-section Kelly-Lochbaum tube), `marimba` (bar of 50 modes + tube, retriggered) |
+| Measures and networks | `lufs` (K-weighting + sliding mean square, BS.1770), `sdft32` (sliding DFT, 32 bins), `autocorr64` (running autocorrelation, 64 lags), `lms32` (32-tap normalised LMS echo canceller), `gru8` (GRU amplifier model, 8 units), `tcn8` (4 dilated causal convolutions, 8 channels) |
+
+A program that `faustlibraries` already has calls it, so the Faust side is the library's own code. All ports
+compute the same algorithm with the same state. Some limits are known:
+
+- `modal32` holds 2 r cos(w) in single precision with w near zero. One last digit of it moves the output by
+  1.7e-2, so its ports may differ from Faust by up to 5e-3.
+- `conv1k`: the ports read a history stored twice, which keeps the window contiguous. Faust has no such form.
+- `tape_hysteresis` computes both forms of the Langevin function and selects, in every port, as Faust does.
+- `gru8` and `tcn8` have untrained weights, and `lms32` is fed two unrelated noises. The work is the same.
+- The constants of `wavefolder` were not compared with the paper.
+- Many of these ports were written from one description, so they are less fitted to each language than the
+  first thirty-eight. Corrections by someone who knows the language are welcome.
 
 ## What the ports taught
 
@@ -320,7 +349,7 @@ reference. A Cmajor, YDSP or Flow port that does not compile only drops its engi
 or Flow port, or a missing `tools/flowc`.
 
 ```bash
-./run_all.sh                         # the 42 programs in two passes (~25 min), then the motion pass (~30 min)
+./run_all.sh                         # the 104 programs in two passes, then the motion pass
 ```
 
 `run_all.sh` regenerates `results/`, `report/audio-dsl-bench.html` and the README chart. The
@@ -416,7 +445,7 @@ the compilers and of the ports.
 | `dsp/NAME.params` | The controls of the parameter-motion pass and their name in each port |
 | `harness.cpp` | Links the 25 engines, compares their outputs over 4 s, then times interleaved, shuffled rounds; `BENCH_MOTION` moves the parameters |
 | `build.sh` | One program: onda objects, Faust, Cmajor and hand-written C++ classes, Flow objects, harness |
-| `run_all.sh` | The 42 programs in two passes and the parameter-motion pass, then the report and the chart |
+| `run_all.sh` | The 104 programs in two passes and the parameter-motion pass, then the report and the chart |
 | `tools/ext_dsp.h` | Cmajor, YDSP, hand-written C++ and Flow engines behind the Faust `dsp` interface, with their controls |
 | `tools/params_code.py` | From `dsp/NAME.params`, the code that sets the controls of the C++, Flow and Onda ports |
 | `tools/build-flow.sh` | Builds `tools/flowc`, the Flow compiler at the pinned commit (not versioned) |

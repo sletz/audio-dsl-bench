@@ -1,0 +1,72 @@
+// hihat6: a hi-hat in the manner of the TR-808 metal voice: six square waves at its six frequencies,
+// fi.resonbp, fi.resonhp at 7 kHz and a decaying envelope restarted by a counter. An edge of a square is
+// averaged over the sample in which it falls. The phases count in Hz and wrap at the sample rate, so no
+// increment is rounded by a division.
+processor Hihat6 {
+    output stream out1;
+    input parameter float tune = 1.0 [[ min: 0.5, max: 2.0 ]];
+    input parameter float tone = 9000.0 [[ min: 3000.0, max: 14000.0 ]];
+    input parameter float decay = 0.1 [[ min: 0.01, max: 1.0 ]];
+    input parameter float rate = 8.0 [[ min: 1.0, max: 20.0 ]];
+    state float HZ[6];
+    state float inc[6];
+    state float back[6];
+    state float r[6];
+    state float ph[6];
+    state float gh, dh, b1, b0, h1, h0, env, t0;
+    state int count;
+
+    init {
+        HZ[0] = 205.3;
+        HZ[1] = 304.4;
+        HZ[2] = 369.6;
+        HZ[3] = 522.7;
+        HZ[4] = 540.0;
+        HZ[5] = 800.0;
+        gh = 1.25 * tan (pi * 7000.0 / sampleRate);
+        dh = 1.0 / (1.0 + gh * (1.0 + 0.64 * gh));
+    }
+
+    process {
+        if (tune != t0) {
+            for k in 0..6 {
+                inc[k] = tune * HZ[k];
+                back[k] = inc[k] - sampleRate;
+                r[k] = 2.0 / inc[k];
+            }
+            t0 = tune;
+        }
+        let half = 0.5 * sampleRate;
+        let g = tan (pi * tone / sampleRate);
+        let d = 1.0 / (1.0 + g * (0.5 + g));
+        let fall = exp (-6.9077554 / (decay * sampleRate));
+        let period = int (sampleRate / rate);
+        float acc = 0.0;
+        for k in 0..6 {
+            float p = ph[k] + inc[k];
+            if (p >= sampleRate) { p = ph[k] + back[k]; }
+            ph[k] = p;
+            if (p < half) { acc += min (1.0, p * r[k] - 1.0); } else { acc -= min (1.0, (p - half) * r[k] - 1.0); }
+        }
+        let u = (acc * 0.2 - 0.5 * b1 - (g * b1 + b0)) * d;
+        let v1 = g * u + b1;
+        let v0 = g * v1 + b0;
+        b1 = 2.0 * v1 - b1;
+        b0 = 2.0 * v0 - b0;
+        let y = (v1 - h1 - 0.64 * (gh * h1 + h0)) * dh;
+        let w1 = gh * y + h1;
+        let w0 = gh * w1 + h0;
+        h1 = 2.0 * w1 - h1;
+        h0 = 2.0 * w0 - h0;
+        count += 1;
+        if (count >= period) { count = 0; }
+        env = count == 1 ? 1.0 : env * fall;
+        out1 = y * env;
+    }
+}
+
+graph Main {
+    output stream out1;
+    node p = Hihat6;
+    connection { p.out1 -> out1; }
+}

@@ -1,0 +1,52 @@
+# dx_stack6: a six-operator phase modulation voice in the layout of DX7 algorithm 1: operator 2 modulates 1,
+# and 6, 5 and 4 in series modulate 3. Operator 6 feeds back the mean of its last two outputs. Every operator
+# has a decaying envelope, restarted by a counter. After Chowning 1973.
+
+const RATIO: f32[6] = [1.0, 2.0, 1.003, 3.0, 0.998, 7.0]
+const SPEED: f32[6] = [1.0, 2.5, 0.7, 2.0, 3.0, 5.0]
+
+params:
+  freq = 110.0 {30.0, 1000.0}
+  index = 1.5 {0.0, 4.0}
+  feedback = 0.6 {0.0, 1.0}
+  decay = 0.5 {0.05, 3.0}
+  rate = 3.0 {0.5, 10.0}
+
+init:
+  ph: f32[6]
+  env: f32[6]
+  fb1 = 0.0
+  fb2 = 0.0
+  count = 0
+
+block:
+  inc: f32[6]
+  fall: f32[6]
+  for k in 0..6:
+    inc[k] = RATIO[k] / SR * freq
+    fall[k] = exp(-6.9077554 * (SPEED[k] / (decay * SR)))
+  period = i32(SR / rate)
+  half = 0.5 * feedback
+  sample:
+    count += 1
+    if count >= period:
+      count = 0
+    a: f32[6]
+    for k in 0..6:
+      p = ph[k] + inc[k]
+      p -= floor(p)
+      ph[k] = p
+      a[k] = TWO_PI * p
+      if count == 1:
+        env[k] = 1.0
+      else:
+        env[k] = env[k] * fall[k]
+    y6 = sin(a[5] + half * (fb1 + fb2)) * env[5]
+    fb2 = fb1
+    fb1 = y6
+    y5 = sin(a[4] + index * y6) * env[4]
+    y4 = sin(a[3] + index * y5) * env[3]
+    y3 = sin(a[2] + index * y4) * env[2]
+    y2 = sin(a[1]) * env[1]
+    y1 = sin(a[0] + index * y2) * env[0]
+    out1 = (y1 + y3) * 0.25

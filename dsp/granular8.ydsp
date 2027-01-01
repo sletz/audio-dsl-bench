@@ -1,0 +1,61 @@
+// granular8: a granulator after Roads 1988: eight overlapping grains read a live buffer. A grain takes its
+// place at random, its length and its speed when it starts, is read with linear interpolation and shaped by a
+// Hann table.
+processor Granular8 {
+    input stream in1;
+    output stream out1;
+    input parameter float size = 100.0 [[ min: 20.0, max: 500.0 ]];
+    input parameter float pitch = 1.5 [[ min: 0.5, max: 2.0 ]];
+    input parameter float spread = 200.0 [[ min: 0.0, max: 500.0 ]];
+    input parameter float mix = 0.7 [[ min: 0.0, max: 1.0 ]];
+    state float buf[65536];
+    state float hann[1024];
+    state float pos[8];
+    state float slide[8];
+    state float scale[8];
+    state int age[8];
+    state int seed;
+    state int count;
+    state int turn;
+    state int w;
+
+    init {
+        for i in 0..1024 { hann[i] = 0.5 - 0.5 * cos (2.0 * pi * float (i) / 1024.0); }
+    }
+
+    process {
+        let ms = 0.001 * sampleRate;
+        let hop = int (max (1.0, size * (0.125 * ms) + 0.5));
+        let x = in1;
+        buf[w & 65535] = x;
+        seed = int32 (int64 (seed) * 1103515245 + 12345);
+        count += 1;
+        if (count >= hop) {
+            count = 0;
+            turn = (turn + 1) & 7;
+            let noise = float (seed) * (1.0 / 2147483647.0);
+            pos[turn] = 1.0 + (0.5 + 0.5 * noise) * (spread * ms) + 8.0 * float (hop) * max (0.0, pitch - 1.0);
+            slide[turn] = 1.0 - pitch;
+            scale[turn] = 128.0 / float (hop);
+            age[turn] = 0;
+        }
+        float acc = 0.0;
+        for k in 0..8 {
+            let a = float (age[k]);
+            let d = max (0.0, min (65000.0, pos[k] + a * slide[k]));
+            let id = int (d);
+            let fr = d - float (id);
+            acc += (buf[(w - id) & 65535] * (1.0 - fr) + buf[(w - id - 1) & 65535] * fr) * hann[int (min (1023.0, a * scale[k])) & 1023];
+            age[k] = age[k] + 1;
+        }
+        w = (w + 1) & 65535;
+        out1 = x * (1.0 - mix) + (mix * 0.5) * acc;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Granular8;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

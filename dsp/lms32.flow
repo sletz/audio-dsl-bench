@@ -1,0 +1,67 @@
+# lms32: a normalised LMS echo canceller: a 32-tap filter of the far signal, adapted every sample, is
+# subtracted from the near signal, and the output is what remains (Widrow and Hoff 1960).
+
+extern {
+    function fabsf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const FLOOR: f32 = 0.01
+
+struct Dsp {
+    rate: f32
+    leak: f32
+    sample_rate: f32
+    keep: f32
+    h: array<f32, 32>
+    buf: array<f32, 64>
+    power: f32
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.keep = ONE - s.leak
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.rate = 0.2
+    s.leak = 0.0001
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let in2: ptr<f32> = ins[1]
+    let out1: ptr<f32> = outs[0]
+    let a: f32 = s.keep
+    let mu: f32 = s.rate
+    let mut pw: f32 = s.power
+    let mut p: i32 = s.w
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        s.buf[p] = x
+        let mut y: f32 = ZERO
+        for k in 0 to 32 step 1 {
+            y += s.h[k] * s.buf[(p - k) & 63]
+        }
+        let o: f32 = s.buf[(p - 32) & 63]
+        pw += x * x - o * o
+        let e: f32 = in2[i] - y
+        let g: f32 = mu * e / (FLOOR + pw)
+        for k in 0 to 32 step 1 {
+            s.h[k] = a * s.h[k] + g * s.buf[(p - k) & 63]
+        }
+        p = (p + 1) & 63
+        out1[i] = e
+    }
+    s.power = pw
+    s.w = p
+}

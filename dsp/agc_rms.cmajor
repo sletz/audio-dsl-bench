@@ -1,0 +1,58 @@
+// agc_rms: automatic gain: the level over a sliding RMS window sets a gain, limited and smoothed, that brings
+// the signal to a target. Source: textbook; the window is a running sum of squares in wrapping 32-bit
+// integers, which does not drift.
+processor AgcRms
+{
+    input stream float in1;
+    output stream float out1;
+    input event float target [[ min: -40.0f, max: 0.0f, init: -18.0f ]];
+    input event float window [[ min: 0.005f, max: 0.15f, init: 0.05f ]];
+    input event float limit [[ min: 0.0f, max: 40.0f, init: 24.0f ]];
+    input event float speed [[ min: 0.01f, max: 2.0f, init: 0.2f ]];
+
+    float targetV = -18.0f;
+    float windowV = 0.05f;
+    float limitV = 24.0f;
+    float speedV = 0.2f;
+    float norm, most, aim, pk, y;
+    int[8192] buf;
+    int len, total;
+    wrap<8192> w;
+
+    event target (float v) { targetV = v; update(); }
+    event window (float v) { windowV = v; update(); }
+    event limit (float v) { limitV = v; update(); }
+    event speed (float v) { speedV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        len = max (1, min (8191, int (windowV * sr)));
+        norm = 1.0f / (262144.0f * float (len));
+        most = pow (10.0f, 0.05f * limitV);
+        aim = pow (10.0f, 0.05f * targetV);
+        pk = exp (-1.0f / (speedV * sr));
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            total += int (min (1.0f, x * x) * 262144.0f);
+            buf[w] = total;
+            let rms = sqrt (float (total - buf[wrap<8192> (w - len)]) * norm);
+            w++;
+            let g = min (most, aim / max (1.0e-6f, rms));
+            y = (1.0f - pk) * g + pk * y;
+            out1 <- x * y;
+            advance();
+        }
+    }
+}

@@ -1,0 +1,55 @@
+// sdft32: a sliding DFT: the lowest 32 bins of a 64-point transform updated every sample, each pole a little
+// inside the unit circle. The output is the magnitude of a band of bins under a triangular weight (Jacobsen
+// and Lyons 2003).
+processor Sdft32 {
+    input stream in1;
+    output stream out1;
+    input parameter float centre = 8.0 [[ min: 0.0, max: 31.0 ]];
+    input parameter float width = 4.0 [[ min: 1.0, max: 16.0 ]];
+    state float re[32];
+    state float im[32];
+    state float c[32];
+    state float s[32];
+    state float g[32];
+    state float buf[64];
+    state float old, centreOld, widthOld;
+    state int w;
+
+    init {
+        for k in 0..32 {
+            c[k] = 0.9995 * cos (2.0 * pi * float (k) / 64.0);
+            s[k] = 0.9995 * sin (2.0 * pi * float (k) / 64.0);
+        }
+        old = pow (0.9995, 64.0);
+    }
+
+    process {
+        if (centre != centreOld || width != widthOld) {
+            for k in 0..32 { g[k] = max (0.0, 1.0 - abs (float (k) - centre) / width); }
+            centreOld = centre;
+            widthOld = width;
+        }
+        let x = in1;
+        let d = x - old * buf[w & 63];
+        buf[w & 63] = x;
+        w = (w + 1) & 63;
+        float acc = 0.0;
+        for k in 0..32 {
+            let a = re[k] + d;
+            let b = im[k];
+            let p = c[k] * a - s[k] * b;
+            let q = s[k] * a + c[k] * b;
+            re[k] = p;
+            im[k] = q;
+            acc += g[k] * (p * p + q * q);
+        }
+        out1 = sqrt (acc) * 0.03125;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Sdft32;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

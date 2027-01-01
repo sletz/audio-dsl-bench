@@ -1,0 +1,4 @@
+# key	faust	onda	cxx	flow	update
+decay	/modal32/decay	decay	p->decay = v	s.decay = v	1
+freq	/modal32/freq	freq	p->freq = v	s.freq = v	1
+stretch	/modal32/stretch	stretch	p->stretch = v	s.stretch = v	1

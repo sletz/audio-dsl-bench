@@ -1,0 +1,110 @@
+# dx_stack6: a six-operator phase modulation voice in the layout of DX7 algorithm 1: operator 2 modulates 1,
+# and 6, 5 and 4 in series modulate 3. Operator 6 feeds back the mean of its last two outputs. Every operator
+# has a decaying envelope, restarted by a counter. After Chowning 1973.
+
+extern {
+    function sinf(x: f32) -> f32
+    function expf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const ZERO: f32 = 0.0
+const HALF: f32 = 0.5
+const GAIN: f32 = 0.25
+const TWO_PI: f32 = 6.2831853071795862
+const DAMP: f32 = -6.9077554
+
+struct Dsp {
+    freq: f32
+    index: f32
+    feedback: f32
+    decay: f32
+    rate: f32
+    sample_rate: f32
+    ratio: array<f32, 6>
+    speed: array<f32, 6>
+    inc: array<f32, 6>
+    fall: array<f32, 6>
+    half: f32
+    period: i32
+    ph: array<f32, 6>
+    env: array<f32, 6>
+    fb1: f32
+    fb2: f32
+    count: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    for k in 0 to 6 step 1 {
+        s.inc[k] = s.ratio[k] / sr * s.freq
+        s.fall[k] = expf(DAMP * (s.speed[k] / (s.decay * sr)))
+    }
+    s.period = (sr / s.rate) as i32
+    s.half = HALF * s.feedback
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 110.0
+    s.index = 1.5
+    s.feedback = 0.6
+    s.decay = 0.5
+    s.rate = 3.0
+    s.sample_rate = sample_rate
+    s.ratio[0] = 1.0
+    s.ratio[1] = 2.0
+    s.ratio[2] = 1.003
+    s.ratio[3] = 3.0
+    s.ratio[4] = 0.998
+    s.ratio[5] = 7.0
+    s.speed[0] = 1.0
+    s.speed[1] = 2.5
+    s.speed[2] = 0.7
+    s.speed[3] = 2.0
+    s.speed[4] = 3.0
+    s.speed[5] = 5.0
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let ix: f32 = s.index
+    let hf: f32 = s.half
+    let per: i32 = s.period
+    let mut f1: f32 = s.fb1
+    let mut f2: f32 = s.fb2
+    let mut c: i32 = s.count
+    for i in 0 to n step 1 {
+        c += 1
+        if c >= per {
+            c = 0
+        }
+        let mut a: array<f32, 6> = [ZERO; 6]
+        for k in 0 to 6 step 1 {
+            let mut p: f32 = s.ph[k] + s.inc[k]
+            p -= floorf(p)
+            s.ph[k] = p
+            a[k] = TWO_PI * p
+            if c == 1 {
+                s.env[k] = ONE
+            } else {
+                s.env[k] = s.env[k] * s.fall[k]
+            }
+        }
+        let y6: f32 = sinf(a[5] + hf * (f1 + f2)) * s.env[5]
+        f2 = f1
+        f1 = y6
+        let y5: f32 = sinf(a[4] + ix * y6) * s.env[4]
+        let y4: f32 = sinf(a[3] + ix * y5) * s.env[3]
+        let y3: f32 = sinf(a[2] + ix * y4) * s.env[2]
+        let y2: f32 = sinf(a[1]) * s.env[1]
+        let y1: f32 = sinf(a[0] + ix * y2) * s.env[0]
+        out1[i] = (y1 + y3) * GAIN
+    }
+    s.fb1 = f1
+    s.fb2 = f2
+    s.count = c
+}

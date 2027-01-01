@@ -1,0 +1,56 @@
+// freq_shifter: a single-sideband frequency shifter: two chains of four second-order allpasses give a pair of
+// signals a quarter cycle apart, which a sine and a cosine move up by shift.
+processor FreqShifter
+{
+    input stream float in1;
+    output stream float out1;
+    input event float shift [[ min: 0.0f, max: 2000.0f, init: 100.0f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 1.0f ]];
+
+    float shiftV = 100.0f;
+    float mixV = 1.0f;
+    let C = float[8] (0.479400866f, 0.876218494f, 0.97659759f, 0.997499256f, 0.161758498f, 0.733028932f, 0.9453497f, 0.990599157f);
+    float inc, ph, late;
+    float[8] x1, x2, y1, y2;
+
+    event shift (float v) { shiftV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        inc = shiftV / sr;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    float ap (wrap<8> k, float x)
+    {
+        let y = C[k] * (x + y2[k]) - x2[k];
+        x2[k] = x1[k];
+        x1[k] = x;
+        y2[k] = y1[k];
+        y1[k] = y;
+        return y;
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            ph += inc;
+            ph -= floor (ph);
+            let r = ap (3, ap (2, ap (1, ap (0, x))));
+            let q = ap (7, ap (6, ap (5, ap (4, x))));
+            let w = float (twoPi) * ph;
+            out1 <- x * (1.0f - mixV) + mixV * (late * cos (w) - q * sin (w));
+            late = r;
+            advance();
+        }
+    }
+}

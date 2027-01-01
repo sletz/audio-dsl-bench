@@ -1,0 +1,128 @@
+// multiband3: a three-band compressor: a fourth-order Linkwitz-Riley crossover, one compressor a band with
+// slower times in the lower bands, and the sum. Source: fi.crossover3LR4 and co.compressor_mono of Faust's
+// libraries.
+processor Multiband3
+{
+    input stream float in1;
+    output stream float out1;
+    input event float low [[ min: 80.0f, max: 800.0f, init: 250.0f ]];
+    input event float high [[ min: 1200.0f, max: 10000.0f, init: 2500.0f ]];
+    input event float threshold [[ min: -60.0f, max: 0.0f, init: -30.0f ]];
+    input event float ratio [[ min: 1.0f, max: 20.0f, init: 3.0f ]];
+    input event float makeup [[ min: 0.0f, max: 24.0f, init: 6.0f ]];
+
+    float lowV = 250.0f;
+    float highV = 2500.0f;
+    float thresholdV = -30.0f;
+    float ratioV = 3.0f;
+    float makeupV = 6.0f;
+    let ATT = float[3] (0.02f, 0.01f, 0.003f);
+    let REL = float[3] (0.2f, 0.1f, 0.05f);
+    let k = 1.4142135623730951f;
+    float ga, ka, da, gb, kb, db, slope, gain;
+    float[3] pa, pr, pk, env, prev, err;
+    float[9] s1, s2;
+
+    event low (float v) { lowV = v; update(); }
+    event high (float v) { highV = v; update(); }
+    event threshold (float v) { thresholdV = v; update(); }
+    event ratio (float v) { ratioV = v; update(); }
+    event makeup (float v) { makeupV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        ga = tan (float (pi) * lowV / sr);
+        ka = ga + k;
+        da = 1.0f / (1.0f + ga * ka);
+        gb = tan (float (pi) * highV / sr);
+        kb = gb + k;
+        db = 1.0f / (1.0f + gb * kb);
+        for (wrap<3> b)
+        {
+            pa[b] = exp (-1.0f / (ATT[b] * sr));
+            pr[b] = exp (-1.0f / (REL[b] * sr));
+            pk[b] = exp (-1.0f / (0.5f * ATT[b] * sr));
+        }
+        slope = 1.0f / ratioV - 1.0f;
+        gain = pow (10.0f, 0.05f * makeupV);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            var lo = x;
+            for (int i = 0; i < 2; ++i)
+            {
+                let hp = (lo - ka * s1.at (i) - s2.at (i)) * da;
+                let v1 = ga * hp + s1.at (i);
+                let v2 = ga * v1 + s2.at (i);
+                s1.at (i) = v1 + ga * hp;
+                s2.at (i) = v2 + ga * v1;
+                lo = v2;
+            }
+            var up = x;
+            for (int i = 2; i < 4; ++i)
+            {
+                let hp = (up - ka * s1.at (i) - s2.at (i)) * da;
+                let v1 = ga * hp + s1.at (i);
+                let v2 = ga * v1 + s2.at (i);
+                s1.at (i) = v1 + ga * hp;
+                s2.at (i) = v2 + ga * v1;
+                up = up - k * v1 - v2;
+            }
+            let h0 = (lo - kb * s1[4] - s2[4]) * db;
+            let w1 = gb * h0 + s1[4];
+            let w2 = gb * w1 + s2[4];
+            s1[4] = w1 + gb * h0;
+            s2[4] = w2 + gb * w1;
+            var mid = up;
+            for (int i = 5; i < 7; ++i)
+            {
+                let hp = (mid - kb * s1.at (i) - s2.at (i)) * db;
+                let v1 = gb * hp + s1.at (i);
+                let v2 = gb * v1 + s2.at (i);
+                s1.at (i) = v1 + gb * hp;
+                s2.at (i) = v2 + gb * v1;
+                mid = v2;
+            }
+            for (int i = 7; i < 9; ++i)
+            {
+                let hp = (up - kb * s1.at (i) - s2.at (i)) * db;
+                let v1 = gb * hp + s1.at (i);
+                let v2 = gb * v1 + s2.at (i);
+                s1.at (i) = v1 + gb * hp;
+                s2.at (i) = v2 + gb * v1;
+                up = up - k * v1 - v2;
+            }
+            float[3] bands;
+            bands[0] = lo - 2.0f * k * w1;
+            bands[1] = mid;
+            bands[2] = up;
+            var acc = 0.0f;
+            for (wrap<3> b)
+            {
+                let y = bands[b];
+                let a = abs (y);
+                let c = a > env[b] ? pa[b] : pr[b];
+                let e = env[b] + (1.0f - c) * (a - env[b]);
+                env[b] = e;
+                let gdb = max (20.0f * log10 (max (1.175494351e-38f, e)) - thresholdV, 0.0f) * slope;
+                let r = pk[b] * (err[b] + (prev[b] - gdb));
+                err[b] = r;
+                prev[b] = gdb;
+                acc += y * pow (10.0f, 0.05f * (gdb + r));
+            }
+            out1 <- acc * gain;
+            advance();
+        }
+    }
+}

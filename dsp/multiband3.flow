@@ -1,0 +1,161 @@
+# multiband3: a three-band compressor: a fourth-order Linkwitz-Riley crossover, one compressor a band with
+# slower times in the lower bands, and the sum. Source: fi.crossover3LR4 and co.compressor_mono of Faust's
+# libraries.
+
+extern {
+    function tanf(x: f32) -> f32
+    function expf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+    function log10f(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const MINUS_ONE: f32 = -1.0
+const ZERO: f32 = 0.0
+const TEN: f32 = 10.0
+const TWENTY: f32 = 20.0
+const DB: f32 = 0.05
+const PI: f32 = 3.14159265358979323846
+const K: f32 = 1.4142135623730951
+const FMIN: f32 = 1.175494351e-38
+
+struct Dsp {
+    low: f32
+    high: f32
+    threshold: f32
+    ratio: f32
+    makeup: f32
+    sample_rate: f32
+    att: array<f32, 3>
+    rel: array<f32, 3>
+    ga: f32
+    ka: f32
+    da: f32
+    gb: f32
+    kb: f32
+    db: f32
+    slope: f32
+    gain: f32
+    pa: array<f32, 3>
+    pr: array<f32, 3>
+    pk: array<f32, 3>
+    s1: array<f32, 9>
+    s2: array<f32, 9>
+    env: array<f32, 3>
+    prev: array<f32, 3>
+    err: array<f32, 3>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.ga = tanf(PI * s.low / sr)
+    s.ka = s.ga + K
+    s.da = ONE / (ONE + s.ga * s.ka)
+    s.gb = tanf(PI * s.high / sr)
+    s.kb = s.gb + K
+    s.db = ONE / (ONE + s.gb * s.kb)
+    for b in 0 to 3 step 1 {
+        s.pa[b] = expf(MINUS_ONE / (s.att[b] * sr))
+        s.pr[b] = expf(MINUS_ONE / (s.rel[b] * sr))
+        s.pk[b] = expf(MINUS_ONE / (HALF * s.att[b] * sr))
+    }
+    s.slope = ONE / s.ratio - ONE
+    s.gain = powf(TEN, DB * s.makeup)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.low = 250.0
+    s.high = 2500.0
+    s.threshold = -30.0
+    s.ratio = 3.0
+    s.makeup = 6.0
+    s.sample_rate = sample_rate
+    s.att[0] = 0.02
+    s.att[1] = 0.01
+    s.att[2] = 0.003
+    s.rel[0] = 0.2
+    s.rel[1] = 0.1
+    s.rel[2] = 0.05
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let g1: f32 = s.ga
+    let k1: f32 = s.ka
+    let d1: f32 = s.da
+    let g2: f32 = s.gb
+    let k2: f32 = s.kb
+    let d2: f32 = s.db
+    let sl: f32 = s.slope
+    let mk: f32 = s.gain
+    let th: f32 = s.threshold
+    for q in 0 to n step 1 {
+        let x: f32 = in1[q]
+        let mut lo: f32 = x
+        for i in 0 to 2 step 1 {
+            let hp: f32 = (lo - k1 * s.s1[i] - s.s2[i]) * d1
+            let v1: f32 = g1 * hp + s.s1[i]
+            let v2: f32 = g1 * v1 + s.s2[i]
+            s.s1[i] = v1 + g1 * hp
+            s.s2[i] = v2 + g1 * v1
+            lo = v2
+        }
+        let mut up: f32 = x
+        for i in 2 to 4 step 1 {
+            let hp: f32 = (up - k1 * s.s1[i] - s.s2[i]) * d1
+            let v1: f32 = g1 * hp + s.s1[i]
+            let v2: f32 = g1 * v1 + s.s2[i]
+            s.s1[i] = v1 + g1 * hp
+            s.s2[i] = v2 + g1 * v1
+            up = up - K * v1 - v2
+        }
+        let h0: f32 = (lo - k2 * s.s1[4] - s.s2[4]) * d2
+        let w1: f32 = g2 * h0 + s.s1[4]
+        let w2: f32 = g2 * w1 + s.s2[4]
+        s.s1[4] = w1 + g2 * h0
+        s.s2[4] = w2 + g2 * w1
+        let mut mid: f32 = up
+        for i in 5 to 7 step 1 {
+            let hp: f32 = (mid - k2 * s.s1[i] - s.s2[i]) * d2
+            let v1: f32 = g2 * hp + s.s1[i]
+            let v2: f32 = g2 * v1 + s.s2[i]
+            s.s1[i] = v1 + g2 * hp
+            s.s2[i] = v2 + g2 * v1
+            mid = v2
+        }
+        for i in 7 to 9 step 1 {
+            let hp: f32 = (up - k2 * s.s1[i] - s.s2[i]) * d2
+            let v1: f32 = g2 * hp + s.s1[i]
+            let v2: f32 = g2 * v1 + s.s2[i]
+            s.s1[i] = v1 + g2 * hp
+            s.s2[i] = v2 + g2 * v1
+            up = up - K * v1 - v2
+        }
+        let mut bands: array<f32, 3> = [ZERO; 3]
+        bands[0] = lo - TWO * K * w1
+        bands[1] = mid
+        bands[2] = up
+        let mut acc: f32 = ZERO
+        for b in 0 to 3 step 1 {
+            let y: f32 = bands[b]
+            let a: f32 = fabsf(y)
+            let c: f32 = if a > s.env[b] { s.pa[b] } else { s.pr[b] }
+            let e: f32 = s.env[b] + (ONE - c) * (a - s.env[b])
+            s.env[b] = e
+            let gdb: f32 = fmaxf(TWENTY * log10f(fmaxf(FMIN, e)) - th, ZERO) * sl
+            let r: f32 = s.pk[b] * (s.err[b] + (s.prev[b] - gdb))
+            s.err[b] = r
+            s.prev[b] = gdb
+            acc += y * powf(TEN, DB * (gdb + r))
+        }
+        out1[q] = acc * mk
+    }
+}

@@ -1,0 +1,41 @@
+# vocoder16: a sixteen-band channel vocoder: matched band-pass filters on the modulator and the carrier, and a
+# one-pole envelope of each modulator band that sets the level of the carrier band.
+
+params:
+  q = 4.0 {1.0, 20.0}
+  follow = 0.01 {0.001, 0.2}
+  gain = 8.0 {0.0, 20.0}
+
+init:
+  m1: f32[16]
+  m2: f32[16]
+  c1: f32[16]
+  c2: f32[16]
+  en: f32[16]
+
+block:
+  fk = 1.0 - exp(-1.0 / (follow * SR))
+  keep = 1.0 - fk
+  b0: f32[16]
+  a1: f32[16]
+  a2: f32[16]
+  for k in 0..16:
+    w = TWO_PI * 100.0 * pow(2.0, 0.4 * f32(k)) / SR
+    al = sin(w) / (2.0 * q)
+    b0[k] = al / (1.0 + al)
+    a1[k] = -2.0 * cos(w) / (1.0 + al)
+    a2[k] = (1.0 - al) / (1.0 + al)
+  sample:
+    m = in1
+    c = in2
+    acc = 0.0
+    for k in 0..16:
+      ym = b0[k] * m + m1[k]
+      m1[k] = m2[k] - a1[k] * ym
+      m2[k] = 0.0 - b0[k] * m - a2[k] * ym
+      yc = b0[k] * c + c1[k]
+      c1[k] = c2[k] - a1[k] * yc
+      c2[k] = 0.0 - b0[k] * c - a2[k] * yc
+      en[k] = fk * abs(ym) + keep * en[k]
+      acc += yc * en[k]
+    out1 = acc * gain

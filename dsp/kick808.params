@@ -1,0 +1,6 @@
+# key	faust	onda	cxx	flow	update
+click	/kick808/click	click	p->click = v	s.click = v	1
+decay	/kick808/decay	decay	p->decay = v	s.decay = v	1
+drive	/kick808/drive	drive	p->drive = v	s.drive = v	1
+pitch	/kick808/pitch	pitch	p->pitch = v	s.pitch = v	1
+rate	/kick808/rate	rate	p->rate = v	s.rate = v	1

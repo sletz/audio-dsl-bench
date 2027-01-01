@@ -1,0 +1,6 @@
+# key	faust	onda	cxx	flow	update
+azimuth	/foa_rotate/azimuth	azimuth	p->azimuth = v	s.azimuth = v	1
+elevation	/foa_rotate/elevation	elevation	p->elevation = v	s.elevation = v	1
+pitch	/foa_rotate/pitch	pitch	p->pitch = v	s.pitch = v	1
+roll	/foa_rotate/roll	roll	p->roll = v	s.roll = v	1
+spin	/foa_rotate/spin	spin	p->spin = v	s.spin = v	1

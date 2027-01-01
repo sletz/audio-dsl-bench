@@ -1,0 +1,36 @@
+// korg35: the low-pass filter of the Korg MS-10 and MS-20 in its linear form: three one-pole sections with
+// zero-delay feedback. Faust's ve.korg35LPF.
+processor Korg35 {
+    input stream in1;
+    output stream out1;
+    input parameter float cutoff = 0.5 [[ min: 0.1, max: 0.95 ]];
+    input parameter float q = 4.0 [[ min: 0.7, max: 9.0 ]];
+    state float s1;
+    state float s2;
+    state float s3;
+
+    process {
+        let ROOT_HALF = 0.7071067812;
+        let g = tan (pi * 2.0 * pow (10.0, 3.0 * cutoff + 1.0) / sampleRate);
+        let k = 2.0 * (q - ROOT_HALF) / (10.0 - ROOT_HALF);
+        let a = g / (1.0 + g);
+        let a2 = 2.0 * a;
+        let b2 = -1.0 / (1.0 + g);
+        let b3 = (k - k * a) / (1.0 + g);
+        let norm = 1.0 / (1.0 - k * a + k * a * a);
+        let d1 = in1 - s1;
+        let d3 = (d1 * a + s1 + s3 * b3 + s2 * b2) * norm - s3;
+        let y = d3 * a + s3;
+        s1 = s1 + d1 * a2;
+        s2 = s2 + (y * k - s2) * a2;
+        s3 = s3 + d3 * a2;
+        out1 = y;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Korg35;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

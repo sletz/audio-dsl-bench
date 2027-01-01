@@ -1,0 +1,40 @@
+// wavetable: a wavetable oscillator: two tables of 2048 points, read with linear interpolation and crossfaded
+// by morph.
+processor Wavetable {
+    output stream out1;
+    input parameter float freq = 220.0 [[ min: 20.0, max: 4000.0 ]];
+    input parameter float morph = 0.5 [[ min: 0.0, max: 1.0 ]];
+    state float ph;
+    state float ta[2048];
+    state float tb[2048];
+
+    init {
+        for i in 0..2048 {
+            float a = 0.0;
+            for h in 0..8 { a += sin (2.0 * pi * float (((h + 1) * i) & 2047) / 2048.0) / float (h + 1); }
+            ta[i] = a;
+            float b = 0.0;
+            for h in 0..4 { b += sin (2.0 * pi * float (((2 * h + 1) * i) & 2047) / 2048.0) / float (2 * h + 1); }
+            tb[i] = b;
+        }
+    }
+
+    process {
+        float p = ph + freq / sampleRate;
+        p -= floor (p);
+        ph = p;
+        let pos = p * 2048.0;
+        let i0 = int (pos) & 2047;
+        let i1 = (i0 + 1) & 2047;
+        let fr = pos - floor (pos);
+        let a = ta[i0] + fr * (ta[i1] - ta[i0]);
+        let b = tb[i0] + fr * (tb[i1] - tb[i0]);
+        out1 = (a * (1.0 - morph) + b * morph) * 0.5;
+    }
+}
+
+graph Main {
+    output stream out1;
+    node p = Wavetable;
+    connection { p.out1 -> out1; }
+}

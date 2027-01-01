@@ -1,0 +1,72 @@
+# bitcrusher: a bit crusher: a counter in whole hertz holds the input at a lower sample rate, and the held
+# value is clipped and rounded to a word length that may be fractional. Source: textbook.
+
+extern {
+    function powf(x: f32, y: f32) -> f32
+    function floorf(x: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const MINUS_ONE: f32 = -1.0
+
+struct Dsp {
+    rate: f32
+    bits: f32
+    drive: f32
+    mix: f32
+    sample_rate: f32
+    hz: i32
+    full: i32
+    steps: f32
+    unit: f32
+    ph: i32
+    held: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.hz = s.rate as i32
+    s.full = sr as i32
+    s.steps = powf(TWO, s.bits - ONE)
+    s.unit = ONE / s.steps
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.rate = 8000.0
+    s.bits = 6.0
+    s.drive = 1.0
+    s.mix = 1.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let d: i32 = s.hz
+    let top: i32 = s.full
+    let st: f32 = s.steps
+    let un: f32 = s.unit
+    let dr: f32 = s.drive
+    let m: f32 = s.mix
+    let mut c: i32 = s.ph
+    let mut h: f32 = s.held
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        c += d
+        if c >= top {
+            c -= top
+            h = x
+        }
+        out1[i] = x * (ONE - m) + m * (floorf(fmaxf(MINUS_ONE, fminf(ONE, dr * h)) * st + HALF) * un)
+    }
+    s.ph = c
+    s.held = h
+}

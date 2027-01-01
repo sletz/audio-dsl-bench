@@ -1,0 +1,60 @@
+// pwm_blamp: a pulse whose width is moved by a sine, both edges rounded by PolyBLEP, mixed with a triangle
+// whose two corners are rounded by PolyBLAMP. After Esqueda, Valimaki and Bilbao 2016.
+processor PwmBlamp {
+    output stream out1;
+    input parameter float freq = 220.0 [[ min: 20.0, max: 4000.0 ]];
+    input parameter float width = 0.5 [[ min: 0.1, max: 0.9 ]];
+    input parameter float depth = 0.3 [[ min: 0.0, max: 0.4 ]];
+    input parameter float rate = 0.7 [[ min: 0.05, max: 10.0 ]];
+    input parameter float mix = 0.5 [[ min: 0.0, max: 1.0 ]];
+    state float ph, lfo;
+
+    func blep (p: float, d: float, r: float): float {
+        if (p < d) {
+            let a = 1.0 - p * r;
+            return -(a * a);
+        }
+        if (p > 1.0 - d) {
+            let b = 1.0 + (p - 1.0) * r;
+            return b * b;
+        }
+        return 0.0;
+    }
+
+    func blamp (p: float, d: float, r: float): float {
+        if (p < d) {
+            let a = 1.0 - p * r;
+            return a * a * a;
+        }
+        if (p > 1.0 - d) {
+            let b = 1.0 + (p - 1.0) * r;
+            return b * b * b;
+        }
+        return 0.0;
+    }
+
+    process {
+        let inc = freq / sampleRate;
+        let r = 1.0 / inc;
+        float p = ph + inc;
+        p -= floor (p);
+        ph = p;
+        float l = lfo + rate / sampleRate;
+        l -= floor (l);
+        lfo = l;
+        let w = max (0.05, min (0.95, width + depth * sin (2.0 * pi * l)));
+        float fall = p + 1.0 - w;
+        fall -= floor (fall);
+        float half = p + 0.5;
+        half -= floor (half);
+        let pulse = 2.0 * (fall - p) + 2.0 * w - 1.0 + blep (p, inc, r) - blep (fall, inc, r);
+        let tri = 1.0 - 4.0 * abs (p - 0.5) + 4.0 / 3.0 * inc * (blamp (p, inc, r) - blamp (half, inc, r));
+        out1 = (pulse * (1.0 - mix) + tri * mix) * 0.5;
+    }
+}
+
+graph Main {
+    output stream out1;
+    node p = PwmBlamp;
+    connection { p.out1 -> out1; }
+}

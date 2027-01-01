@@ -1,0 +1,110 @@
+# geq31: a graphic equaliser: 31 peaking filters in series at the third-octave centres of ISO 266. Each has
+# the transfer function of the RBJ cookbook's peaking filter and is built as a state-variable section, which
+# stays accurate in single precision at 20 Hz. The gains in dB lie on two straight lines through low (20 Hz),
+# mid (630 Hz) and high (20 kHz). Faust's fi.svf.bell.
+
+extern {
+    function tanf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+    function fabsf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const PI: f32 = 3.1415926535897932
+const ZERO: f32 = 0.0
+const K0_499: f32 = 0.499
+const ONE: f32 = 1.0
+const TEN: f32 = 10.0
+const K15_0: f32 = 15.0
+const TWO: f32 = 2.0
+const K40_0: f32 = 40.0
+
+struct Dsp {
+    low: f32
+    mid: f32
+    high: f32
+    q: f32
+    sample_rate: f32
+    g: array<f32, 31>
+    c: array<f32, 31>
+    norm: array<f32, 31>
+    m: array<f32, 31>
+    s1: array<f32, 31>
+    s2: array<f32, 31>
+    F: array<f32, 31>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    for k in 0 to 31 step 1 {
+        let p: f32 = (k as f32) / K15_0
+        let db: f32 = s.low * fmaxf(ZERO, ONE - p) + s.mid * (ONE - fabsf(p - ONE)) + s.high * fmaxf(ZERO, p - ONE)
+        let A: f32 = powf(TEN, db / K40_0)
+        let t: f32 = tanf(fmaxf(ZERO, fminf(PI * s.F[k] / sr, K0_499 * PI)))
+        let r: f32 = ONE / (s.q * A)
+        s.g[k] = t
+        s.c[k] = t + r
+        s.norm[k] = ONE / (ONE + t * (t + r))
+        s.m[k] = r * (A * A - ONE)
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.low = 4.0
+    s.mid = -3.0
+    s.high = 5.0
+    s.q = 4.3
+    s.sample_rate = sample_rate
+    s.F[0] = 20.0
+    s.F[1] = 25.0
+    s.F[2] = 31.5
+    s.F[3] = 40.0
+    s.F[4] = 50.0
+    s.F[5] = 63.0
+    s.F[6] = 80.0
+    s.F[7] = 100.0
+    s.F[8] = 125.0
+    s.F[9] = 160.0
+    s.F[10] = 200.0
+    s.F[11] = 250.0
+    s.F[12] = 315.0
+    s.F[13] = 400.0
+    s.F[14] = 500.0
+    s.F[15] = 630.0
+    s.F[16] = 800.0
+    s.F[17] = 1000.0
+    s.F[18] = 1250.0
+    s.F[19] = 1600.0
+    s.F[20] = 2000.0
+    s.F[21] = 2500.0
+    s.F[22] = 3150.0
+    s.F[23] = 4000.0
+    s.F[24] = 5000.0
+    s.F[25] = 6300.0
+    s.F[26] = 8000.0
+    s.F[27] = 10000.0
+    s.F[28] = 12500.0
+    s.F[29] = 16000.0
+    s.F[30] = 20000.0
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    for i in 0 to n step 1 {
+        let mut x: f32 = in1[i]
+        for k in 0 to 31 step 1 {
+            let d1: f32 = s.g[k] * ((x - s.c[k] * s.s1[k] - s.s2[k]) * s.norm[k])
+            let v1: f32 = d1 + s.s1[k]
+            let d2: f32 = s.g[k] * v1
+            s.s1[k] = v1 + d1
+            s.s2[k] = s.s2[k] + TWO * d2
+            x = x + s.m[k] * v1
+        }
+        out1[i] = x
+    }
+}

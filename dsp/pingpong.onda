@@ -1,0 +1,30 @@
+# pingpong: a stereo ping-pong delay: each channel's line is fed by its own input and by the other channel's
+# echo, which passes a one-pole lowpass. Textbook form.
+
+params:
+  time = 250.0 {10.0, 1000.0}
+  feedback = 0.5 {0.0, 0.95}
+  tone = 4000.0 {200.0, 15000.0}
+  mix = 0.5 {0.0, 1.0}
+
+init:
+  bl: f32[65536]
+  br: f32[65536]
+  yl = 0.0
+  yr = 0.0
+  w = 0
+
+block:
+  k = 1.0 - exp(-TWO_PI * tone / SR)
+  keep = 1.0 - k
+  d = i32(max(1.0, min(65535.0, time * (0.001 * SR) + 0.5)))
+  sample:
+    l = in1
+    r = in2
+    yl = k * bl[(w - d) & 65535] + keep * yl
+    yr = k * br[(w - d) & 65535] + keep * yr
+    bl[w & 65535] = l + feedback * yr
+    br[w & 65535] = r + feedback * yl
+    w = (w + 1) & 65535
+    out1 = l * (1.0 - mix) + mix * yl
+    out2 = r * (1.0 - mix) + mix * yr

@@ -1,0 +1,53 @@
+// foa_rotate: a first-order ambisonic encoder, a rotation of the sound field about its three axes, the
+// vertical one turning at a steady speed, and a decoder to four speakers at the corners of a tetrahedron
+// (Gerzon 1973).
+processor FoaRotate {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    output stream out3;
+    output stream out4;
+    input parameter float azimuth = 30.0 [[ min: -180.0, max: 180.0 ]];
+    input parameter float elevation = 20.0 [[ min: -90.0, max: 90.0 ]];
+    input parameter float spin = 0.5 [[ min: -5.0, max: 5.0 ]];
+    input parameter float pitch = 15.0 [[ min: -90.0, max: 90.0 ]];
+    input parameter float roll = 10.0 [[ min: -90.0, max: 90.0 ]];
+    state float ph;
+
+    process {
+        let rad = pi / 180.0;
+        let x0 = in1 * (cos (azimuth * rad) * cos (elevation * rad));
+        let y0 = in1 * (sin (azimuth * rad) * cos (elevation * rad));
+        let z0 = in1 * sin (elevation * rad);
+        let cr = cos (roll * rad);
+        let sr = sin (roll * rad);
+        let cp = cos (pitch * rad);
+        let sp = sin (pitch * rad);
+        let y1 = cr * y0 - sr * z0;
+        let z1 = sr * y0 + cr * z0;
+        let x2 = sp * z1 + cp * x0;
+        let z2 = cp * z1 - sp * x0;
+        float p = ph + spin / sampleRate;
+        p -= floor (p);
+        ph = p;
+        let cy = cos (2.0 * pi * p);
+        let sy = sin (2.0 * pi * p);
+        let x3 = cy * x2 - sy * y1;
+        let y3 = sy * x2 + cy * y1;
+        let a = 0.35355339 * (in1 * 0.70710678);
+        out1 = a + 0.4330127 * (x3 + y3 + z2);
+        out2 = a + 0.4330127 * (x3 - y3 - z2);
+        out3 = a + 0.4330127 * (y3 - x3 - z2);
+        out4 = a + 0.4330127 * (z2 - x3 - y3);
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    output stream out3;
+    output stream out4;
+    node p = FoaRotate;
+    connection { in1 -> p.in1; p.out1 -> out1; p.out2 -> out2; p.out3 -> out3; p.out4 -> out4; }
+}

@@ -1,0 +1,69 @@
+# pink_noise: white noise from a linear congruential generator through the third-order 1/f filter of
+# no.pink_noise. color fades from the white noise to the pink.
+
+extern {
+    function fabsf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const LCG_MUL: u32 = 1103515245
+const LCG_ADD: u32 = 12345
+const ONE: f32 = 1.0
+const INT_MAX_F: f32 = 2147483647.0
+const A1: f32 = 2.494956002
+const A2: f32 = 2.017265875
+const A3: f32 = 0.5221894
+const B0: f32 = 0.049922035
+const B1: f32 = 0.095993537
+const B2: f32 = 0.050612699
+const B3: f32 = 0.004408786
+
+struct Dsp {
+    color: f32
+    gain: f32
+    sample_rate: f32
+    seed: u32
+    k1: f32
+    k2: f32
+    k3: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.color = 1.0
+    s.gain = 1.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let pink: f32 = s.color
+    let white: f32 = ONE - s.color
+    let g: f32 = s.gain
+    let scale: f32 = ONE / INT_MAX_F
+    let mut sd: u32 = s.seed
+    let mut a: f32 = s.k1
+    let mut b: f32 = s.k2
+    let mut c: f32 = s.k3
+    for i in 0 to n step 1 {
+        sd = sd * LCG_MUL + LCG_ADD
+        let x: f32 = ((sd as i32) as f32) * scale
+        let k0: f32 = x + A1 * a - A2 * b + A3 * c
+        let y: f32 = B0 * k0 - B1 * a + B2 * b - B3 * c
+        c = b
+        b = a
+        a = k0
+        out1[i] = (y * pink + x * white) * g
+    }
+    s.seed = sd
+    s.k1 = a
+    s.k2 = b
+    s.k3 = c
+}

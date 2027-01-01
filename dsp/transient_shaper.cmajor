@@ -1,0 +1,58 @@
+// transient_shaper: a transient shaper: the gain in dB follows the ratio of a fast to a slow envelope, one
+// pair that differs in attack and one that differs in release. Source: the differential envelopes of the SPL
+// Transient Designer.
+processor TransientShaper
+{
+    input stream float in1;
+    output stream float out1;
+    input event float attack [[ min: -1.0f, max: 1.0f, init: 0.5f ]];
+    input event float sustain [[ min: -1.0f, max: 1.0f, init: -0.3f ]];
+    input event float speed [[ min: 0.005f, max: 0.1f, init: 0.02f ]];
+    input event float gain [[ min: -24.0f, max: 12.0f, init: 0.0f ]];
+
+    float attackV = 0.5f;
+    float sustainV = -0.3f;
+    float speedV = 0.02f;
+    float gainV = 0.0f;
+    float pa, ps, pr, pl;
+    float fast, late, slow;
+
+    event attack (float v) { attackV = v; update(); }
+    event sustain (float v) { sustainV = v; update(); }
+    event speed (float v) { speedV = v; update(); }
+    event gain (float v) { gainV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        pa = exp (-1.0f / (0.001f * sr));
+        ps = exp (-1.0f / (speedV * sr));
+        pr = exp (-1.0f / (0.05f * sr));
+        pl = exp (-1.0f / (0.5f * sr));
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            let a = abs (x);
+            let c1 = a > fast ? pa : pr;
+            fast = fast + (1.0f - c1) * (a - fast);
+            let c2 = a > late ? ps : pr;
+            late = late + (1.0f - c2) * (a - late);
+            let c3 = a > slow ? pa : pl;
+            slow = slow + (1.0f - c3) * (a - slow);
+            let r1 = 20.0f * log10 (max (1.175494351e-38f, (fast + 1.0e-6f) / (late + 1.0e-6f)));
+            let r2 = 20.0f * log10 (max (1.175494351e-38f, (slow + 1.0e-6f) / (fast + 1.0e-6f)));
+            out1 <- x * pow (10.0f, 0.05f * (max (-24.0f, min (24.0f, r1 * attackV + r2 * sustainV)) + gainV));
+            advance();
+        }
+    }
+}

@@ -1,0 +1,6 @@
+# key	faust	onda	cxx	flow	update
+attack	/expander/attack	attack	p->attack = v	s.attack = v	1
+hold	/expander/hold	hold	p->hold = v	s.hold = v	1
+release	/expander/release	release	p->release = v	s.release = v	1
+strength	/expander/strength	strength	p->strength = v	s.strength = v	1
+threshold	/expander/threshold	threshold	p->threshold = v	s.threshold = v	1

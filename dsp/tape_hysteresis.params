@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+coercivity	/tape_hysteresis/coercivity	coercivity	p->coercivity = v	s.coercivity = v	1
+drive	/tape_hysteresis/drive	drive	p->drive = v	s.drive = v	1
+level	/tape_hysteresis/level	level	p->level = v	s.level = v	1
+reversible	/tape_hysteresis/reversible	reversible	p->reversible = v	s.reversible = v	1

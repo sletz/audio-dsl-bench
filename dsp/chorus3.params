@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+delay	/chorus3/delay	delay	p->delay = v	s.delay = v	1
+depth	/chorus3/depth	depth	p->depth = v	s.depth = v	1
+mix	/chorus3/mix	mix	p->mix = v	s.mix = v	1
+rate	/chorus3/rate	rate	p->rate = v	s.rate = v	1

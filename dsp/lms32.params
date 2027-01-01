@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+leak	/lms32/leak	leak	p->leak = v	s.leak = v	1
+rate	/lms32/rate	rate	p->rate = v	s.rate = v	1

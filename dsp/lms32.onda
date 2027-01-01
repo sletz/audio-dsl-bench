@@ -1,0 +1,29 @@
+# lms32: a normalised LMS echo canceller: a 32-tap filter of the far signal, adapted every sample, is
+# subtracted from the near signal, and the output is what remains (Widrow and Hoff 1960).
+
+params:
+  rate = 0.2 {0.01, 1.0}
+  leak = 0.0001 {0.0, 0.01}
+
+init:
+  h: f32[32]
+  buf: f32[64]
+  power = 0.0
+  w = 0
+
+block:
+  keep = 1.0 - leak
+  sample:
+    x = in1
+    buf[w & 63] = x
+    y = 0.0
+    for k in 0..32:
+      y += h[k] * buf[(w - k) & 63]
+    o = buf[(w - 32) & 63]
+    power += x * x - o * o
+    e = in2 - y
+    g = rate * e / (0.01 + power)
+    for k in 0..32:
+      h[k] = keep * h[k] + g * buf[(w - k) & 63]
+    w = (w + 1) & 63
+    out1 = e

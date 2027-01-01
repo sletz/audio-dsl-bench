@@ -1,0 +1,68 @@
+# modal32: a struck bar as 32 two-pole resonators in parallel, with stretched partials and a decay that
+# shortens with the partial's number. The input excites every mode.
+
+extern {
+    function sqrtf(x: f32) -> f32
+    function expf(x: f32) -> f32
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const ZERO: f32 = 0.0
+const TWO_PI: f32 = 6.2831853071795862
+const DAMP: f32 = -6.9077554
+const TILT: f32 = 0.1
+const GAIN: f32 = 0.02
+
+struct Dsp {
+    freq: f32
+    decay: f32
+    stretch: f32
+    sample_rate: f32
+    a1: array<f32, 32>
+    a2: array<f32, 32>
+    g: array<f32, 32>
+    y1: array<f32, 32>
+    y2: array<f32, 32>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    for k in 0 to 32 step 1 {
+        let m: f32 = (k as f32) + ONE
+        let w: f32 = TWO_PI * s.freq * m * sqrtf(ONE + s.stretch * m * m) / sr
+        let r: f32 = expf(DAMP * (ONE + TILT * m) / (s.decay * sr))
+        s.a1[k] = TWO * r * cosf(w)
+        s.a2[k] = r * r
+        s.g[k] = sinf(w) / m
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 110.0
+    s.decay = 1.0
+    s.stretch = 0.0005
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        let mut acc: f32 = ZERO
+        for k in 0 to 32 step 1 {
+            let y: f32 = x * s.g[k] + s.a1[k] * s.y1[k] - s.a2[k] * s.y2[k]
+            s.y2[k] = s.y1[k]
+            s.y1[k] = y
+            acc += y
+        }
+        out1[i] = acc * GAIN
+    }
+}

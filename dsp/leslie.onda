@@ -1,0 +1,55 @@
+# leslie: a rotary speaker after Smith, Serafin, Abel and Berners 2002: a second-order crossover, a horn and a
+# drum that reach their speed at a constant acceleration each, and for each of two microphones a moving delay
+# and a level per rotor.
+
+params:
+  speed = 6.0 {0.5, 8.0}
+  crossover = 800.0 {300.0, 2000.0}
+  doppler = 0.8 {0.0, 1.0}
+  tremolo = 0.5 {0.0, 1.0}
+
+init:
+  s1 = 0.0
+  s2 = 0.0
+  sp: f32[2]
+  ph: f32[2]
+  buf: f32[2048]
+  w = 0
+
+block:
+  ms = 0.001 * SR
+  per = 1.0 / SR
+  g = tan(PI * crossover / SR)
+  a1 = 1.0 / (1.0 + g * (g + 2.0))
+  a2 = g * a1
+  rate: f32[2] = [0.85 * speed, speed]
+  pull: f32[2] = [2.0 / SR, 8.0 / SR]
+  swing: f32[2] = [0.2 * doppler, 0.5 * doppler]
+  sample:
+    x = in1
+    b = a1 * s1 + a2 * (x - s2)
+    low = s2 + g * b
+    s1 = 2.0 * b - s1
+    s2 = 2.0 * low - s2
+    buf[w & 1023] = low
+    buf[1024 + (w & 1023)] = x - 2.0 * b - low
+    l = 0.0
+    r = 0.0
+    for k in 0..2:
+      sp[k] = sp[k] + max(0.0 - pull[k], min(pull[k], rate[k] - sp[k]))
+      p = ph[k] + sp[k] * per
+      p -= floor(p)
+      ph[k] = p
+      c = cos(TWO_PI * p)
+      s = sin(TWO_PI * p)
+      dl = (0.6 + swing[k] * c) * ms
+      il = i32(max(0.0, min(1000.0, dl)))
+      fl = dl - f32(il)
+      dr = (0.6 + swing[k] * s) * ms
+      ir = i32(max(0.0, min(1000.0, dr)))
+      fr = dr - f32(ir)
+      l += (buf[k * 1024 + ((w - il) & 1023)] * (1.0 - fl) + buf[k * 1024 + ((w - il - 1) & 1023)] * fl) * (1.0 - tremolo * (0.5 + 0.5 * c))
+      r += (buf[k * 1024 + ((w - ir) & 1023)] * (1.0 - fr) + buf[k * 1024 + ((w - ir - 1) & 1023)] * fr) * (1.0 - tremolo * (0.5 + 0.5 * s))
+    w = (w + 1) & 1023
+    out1 = l
+    out2 = r

@@ -1,0 +1,4 @@
+# key	faust	onda	cxx	flow	update
+decay	/stiff_string/decay	decay	p->decay = v	s.decay = v	1
+freq	/stiff_string/freq	freq	p->freq = v	s.freq = v	1
+stiffness	/stiff_string/stiffness	stiffness	p->stiffness = v	s.stiffness = v	1

@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+threshold	/autocorr64/threshold	threshold	p->threshold = v	s.threshold = v	1
+time	/autocorr64/time	time	p->time = v	s.time = v	1

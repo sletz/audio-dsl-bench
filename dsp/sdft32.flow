@@ -1,0 +1,81 @@
+# sdft32: a sliding DFT: the lowest 32 bins of a 64-point transform updated every sample, each pole a little
+# inside the unit circle. The output is the magnitude of a band of bins under a triangular weight (Jacobsen
+# and Lyons 2003).
+
+extern {
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+    function sqrtf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const TWO_PI: f32 = 6.2831853071795862
+const SIZE: f32 = 64.0
+const RADIUS: f32 = 0.9995
+const LEVEL: f32 = 0.03125
+
+struct Dsp {
+    centre: f32
+    width: f32
+    sample_rate: f32
+    re: array<f32, 32>
+    im: array<f32, 32>
+    c: array<f32, 32>
+    sn: array<f32, 32>
+    g: array<f32, 32>
+    old: f32
+    buf: array<f32, 64>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    for k in 0 to 32 step 1 {
+        s.g[k] = fmaxf(ZERO, ONE - fabsf((k as f32) - s.centre) / s.width)
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.centre = 8.0
+    s.width = 4.0
+    s.sample_rate = sample_rate
+    for k in 0 to 32 step 1 {
+        s.c[k] = RADIUS * cosf(TWO_PI * (k as f32) / SIZE)
+        s.sn[k] = RADIUS * sinf(TWO_PI * (k as f32) / SIZE)
+    }
+    s.old = powf(RADIUS, SIZE)
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let old: f32 = s.old
+    let mut pos: i32 = s.w
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        let d: f32 = x - old * s.buf[pos]
+        s.buf[pos] = x
+        pos = (pos + 1) & 63
+        let mut acc: f32 = ZERO
+        for k in 0 to 32 step 1 {
+            let a: f32 = s.re[k] + d
+            let b: f32 = s.im[k]
+            let p: f32 = s.c[k] * a - s.sn[k] * b
+            let q: f32 = s.sn[k] * a + s.c[k] * b
+            s.re[k] = p
+            s.im[k] = q
+            acc += s.g[k] * (p * p + q * q)
+        }
+        out1[i] = sqrtf(acc) * LEVEL
+    }
+    s.w = pos
+}

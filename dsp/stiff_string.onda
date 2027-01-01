@@ -1,0 +1,42 @@
+# stiff_string: a stiff string of 64 points between simple supports, moved by an explicit finite-difference
+# scheme with two losses and struck twice a second by a short parabolic force (Bilbao 2009).
+
+params:
+  freq = 110.0 {40.0, 250.0}
+  stiffness = 0.2 {0.0, 1.0}
+  decay = 2.0 {0.2, 10.0}
+
+init:
+  u: f32[68]
+  w: f32[68]
+  count = 0
+
+block:
+  lam = 130.0 * freq / SR
+  mu = 0.3 * stiffness
+  loss = 6.9077554 / (decay * SR)
+  g = 1.0 / (1.0 + loss)
+  keep = (1.0 - loss) * g
+  kt = lam * lam * g
+  ks = mu * mu * g
+  kb = 16.9 / SR * g
+  period = i32(0.5 * SR)
+  sample:
+    t = f32(count) * (1.0 / 48.0)
+    count += 1
+    if count >= period:
+      count = 0
+    u[0] = -u[2]
+    u[67] = -u[65]
+    next: f32[64]
+    for k in 0..64:
+      i = k + 2
+      d2 = u[i - 1] - 2.0 * u[i] + u[i + 1]
+      d4 = u[i - 2] - 4.0 * (u[i - 1] + u[i + 1]) + 6.0 * u[i] + u[i + 2]
+      dw = w[i - 1] - 2.0 * w[i] + w[i + 1]
+      next[k] = keep * w[i] + kt * d2 - ks * d4 + kb * dw
+    next[12] += 0.05 * max(0.0, t * (1.0 - t))
+    for k in 0..64:
+      w[k + 2] = next[k]
+      u[k + 2] += next[k]
+    out1 = u[51]

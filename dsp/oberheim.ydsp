@@ -1,0 +1,42 @@
+// oberheim: the state-variable filter of the Oberheim SEM with a cubic clipper on its band-pass integrator,
+// and its band-stop, band-pass, high-pass and low-pass outputs. Faust's ve.oberheim.
+processor Oberheim {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    output stream out3;
+    output stream out4;
+    input parameter float cutoff = 0.5 [[ min: 0.1, max: 0.95 ]];
+    input parameter float q = 2.0 [[ min: 0.5, max: 10.0 ]];
+    state float s1;
+    state float s2;
+
+    process {
+        let THIRD = 0.3333333333;
+        let g = tan (pi * 2.0 * pow (10.0, 3.0 * cutoff + 1.0) / sampleRate);
+        let g2 = 2.0 * g;
+        let fb = 1.0 / q + g;
+        let norm = 1.0 / (1.0 + g / q + g * g);
+        let hp = (in1 - s2 - s1 * fb) * norm;
+        let v = hp * g;
+        let u = max (-1.0, min (1.0, v + s1));
+        let bp = u - u * u * u * THIRD;
+        let lp = bp * g + s2;
+        s1 = v + bp;
+        s2 = s2 + bp * g2;
+        out1 = lp + hp;
+        out2 = bp;
+        out3 = hp;
+        out4 = lp;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    output stream out3;
+    output stream out4;
+    node p = Oberheim;
+    connection { in1 -> p.in1; p.out1 -> out1; p.out2 -> out2; p.out3 -> out3; p.out4 -> out4; }
+}

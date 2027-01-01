@@ -1,0 +1,33 @@
+# spring: a spring reverberator after Abel, Berners, Costello and Smith 2006: a feedback delay of 47 ms whose
+# loop holds 32 allpasses stretched to four samples, which spread the echoes into chirps, and a one-pole
+# lowpass.
+
+params:
+  dispersion = 0.6 {0.1, 0.8}
+  feedback = 0.6 {0.0, 0.9}
+  tone = 4000.0 {500.0, 10000.0}
+  mix = 0.5 {0.0, 1.0}
+
+init:
+  buf: f32[16384]
+  ap: f32[128]
+  lp = 0.0
+  w = 0
+
+block:
+  k = 1.0 - exp(-TWO_PI * tone / SR)
+  keep = 1.0 - k
+  d = i32(max(1.0, min(16383.0, 0.046875 * SR)))
+  a = dispersion
+  sample:
+    x = in1
+    v = buf[(w - d) & 16383]
+    for i in 0..32:
+      old = ap[i * 4 + (w & 3)]
+      s = v - a * old
+      ap[i * 4 + (w & 3)] = s
+      v = old + a * s
+    lp = k * v + keep * lp
+    buf[w & 16383] = x - feedback * lp
+    w = (w + 1) & 16383
+    out1 = x * (1.0 - mix) + mix * lp

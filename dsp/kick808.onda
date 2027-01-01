@@ -1,0 +1,62 @@
+# kick808: a bass drum retriggered by a counter: sy.kick, a table sine whose pitch and level follow two linear
+# ADSR envelopes, through tanh. The attack is fixed at 5 ms and the gate is open for half of each period.
+
+params:
+  pitch = 55.0 {30.0, 120.0}
+  click = 0.1 {0.005, 1.0}
+  decay = 0.4 {0.005, 4.0}
+  drive = 2.0 {1.0, 10.0}
+  rate = 2.0 {0.5, 8.0}
+
+init:
+  sine: f32[65536]
+  for i in 0..65536:
+    sine[i] = sin(f32(i) * TWO_PI / 65536.0)
+  an = max(1.0, 0.005 * SR)
+  up = 1.0 / an
+  rel = 1.0 / max(1.0, 0.1 * SR)
+  count = 0
+  held = 0
+  off = 0
+  on = 0.0
+  p: i32 = 0
+  q: i32 = 0
+  pm: i32 = 0
+  qm: i32 = 0
+
+block:
+  period = i32(SR / rate)
+  open = period / 2
+  fallA = 1.0 / max(1.0, decay * SR)
+  topA = 1.0 + an * fallA
+  fallP = 1.0 / max(1.0, click * SR)
+  topP = 1.0 + an * fallP
+  step = 1.0 / SR * pitch
+  sample:
+    count += 1
+    if count >= period:
+      count = 0
+    gate = 0
+    if count < open:
+      gate = 1
+    if held < gate:
+      on = 0.0
+    on = on + f32(gate)
+    held = gate
+    if gate == 0:
+      off += 1
+    else:
+      off = 0
+    rise = on * up
+    fade = 1.0 - f32(off) * rel
+    env = max(0.0, min(rise, max(0.0, topA - on * fallA)) * fade)
+    bend = max(0.0, min(rise, max(0.0, topP - on * fallP)) * fade)
+    inc = (1.0 + bend * 4.0) * step
+    x = 1073741824.0 * (inc - round(inc))
+    whole = floor(x)
+    t = q + i32(16777216.0 * (x - whole))
+    q = t & qm
+    p = (p + i32(whole) + (t >> 24)) & pm
+    pm = 1073741823
+    qm = 16777215
+    out1 = tanh(env * sine[p >> 14] * drive)
