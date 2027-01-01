@@ -1,0 +1,137 @@
+# hihat6: a hi-hat in the manner of the TR-808 metal voice: six square waves at its six frequencies,
+# fi.resonbp, fi.resonhp at 7 kHz and a decaying envelope restarted by a counter. An edge of a square is
+# averaged over the sample in which it falls. The phases count in Hz and wrap at the sample rate, so no
+# increment is rounded by a division.
+
+extern {
+    function tanf(x: f32) -> f32
+    function expf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const MIX: f32 = 0.2
+const SCALE: f32 = 1.25
+const SQUARED: f32 = 0.64
+const HIGH: f32 = 7000.0
+const PI: f32 = 3.1415926535897932
+const DAMP: f32 = -6.9077554
+
+struct Dsp {
+    tune: f32
+    tone: f32
+    decay: f32
+    rate: f32
+    sample_rate: f32
+    hz: array<f32, 6>
+    inc: array<f32, 6>
+    back: array<f32, 6>
+    r: array<f32, 6>
+    gh: f32
+    dh: f32
+    g: f32
+    d: f32
+    fall: f32
+    period: i32
+    ph: array<f32, 6>
+    b1: f32
+    b0: f32
+    h1: f32
+    h0: f32
+    env: f32
+    count: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    for k in 0 to 6 step 1 {
+        s.inc[k] = s.tune * s.hz[k]
+        s.back[k] = s.inc[k] - sr
+        s.r[k] = TWO / s.inc[k]
+    }
+    s.g = tanf(PI * s.tone / sr)
+    s.d = ONE / (ONE + s.g * (HALF + s.g))
+    s.fall = expf(DAMP / (s.decay * sr))
+    s.period = (sr / s.rate) as i32
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.tune = 1.0
+    s.tone = 9000.0
+    s.decay = 0.1
+    s.rate = 8.0
+    s.sample_rate = sample_rate
+    s.hz[0] = 205.3
+    s.hz[1] = 304.4
+    s.hz[2] = 369.6
+    s.hz[3] = 522.7
+    s.hz[4] = 540.0
+    s.hz[5] = 800.0
+    s.gh = SCALE * tanf(PI * HIGH / sample_rate)
+    s.dh = ONE / (ONE + s.gh * (ONE + SQUARED * s.gh))
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let fs: f32 = s.sample_rate
+    let half: f32 = HALF * fs
+    let gb: f32 = s.g
+    let db: f32 = s.d
+    let gp: f32 = s.gh
+    let dp: f32 = s.dh
+    let fl: f32 = s.fall
+    let per: i32 = s.period
+    let mut s1: f32 = s.b1
+    let mut s0: f32 = s.b0
+    let mut r1: f32 = s.h1
+    let mut r0: f32 = s.h0
+    let mut e: f32 = s.env
+    let mut c: i32 = s.count
+    for i in 0 to n step 1 {
+        let mut acc: f32 = ZERO
+        for k in 0 to 6 step 1 {
+            let mut p: f32 = s.ph[k] + s.inc[k]
+            if p >= fs {
+                p = s.ph[k] + s.back[k]
+            }
+            s.ph[k] = p
+            if p < half {
+                acc += fminf(ONE, p * s.r[k] - ONE)
+            } else {
+                acc -= fminf(ONE, (p - half) * s.r[k] - ONE)
+            }
+        }
+        let u: f32 = (acc * MIX - HALF * s1 - (gb * s1 + s0)) * db
+        let v1: f32 = gb * u + s1
+        let v0: f32 = gb * v1 + s0
+        s1 = TWO * v1 - s1
+        s0 = TWO * v0 - s0
+        let y: f32 = (v1 - r1 - SQUARED * (gp * r1 + r0)) * dp
+        let w1: f32 = gp * y + r1
+        let w0: f32 = gp * w1 + r0
+        r1 = TWO * w1 - r1
+        r0 = TWO * w0 - r0
+        c += 1
+        if c >= per {
+            c = 0
+        }
+        if c == 1 {
+            e = ONE
+        } else {
+            e = e * fl
+        }
+        out1[i] = y * e
+    }
+    s.b1 = s1
+    s.b0 = s0
+    s.h1 = r1
+    s.h0 = r0
+    s.env = e
+    s.count = c
+}

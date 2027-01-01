@@ -1,0 +1,109 @@
+# formant5: a voice in the manner of Klatt's parallel synthesizer (1980): an impulse train, each impulse
+# shared between its two nearest samples, through five two-pole formant resonators in parallel, moved between
+# two vowels.
+
+extern {
+    function expf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const GAIN: f32 = 4.0
+const MINUS_PI: f32 = -3.1415926535897932
+const TWO_PI: f32 = 6.2831853071795862
+const MINUS_TWO_PI: f32 = -6.2831853071795862
+
+struct Dsp {
+    freq: f32
+    vowel: f32
+    size: f32
+    width: f32
+    sample_rate: f32
+    hza: array<f32, 5>
+    hzb: array<f32, 5>
+    bw: array<f32, 5>
+    amp: array<f32, 5>
+    a: array<f32, 5>
+    b: array<f32, 5>
+    c: array<f32, 5>
+    y1: array<f32, 5>
+    y2: array<f32, 5>
+    inc: f32
+    r: f32
+    ph: f32
+    late: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    for i in 0 to 5 step 1 {
+        let f: f32 = (s.hza[i] + s.vowel * (s.hzb[i] - s.hza[i])) * s.size
+        s.c[i] = expf(MINUS_TWO_PI * s.bw[i] * s.width / sr)
+        s.b[i] = TWO * expf(MINUS_PI * s.bw[i] * s.width / sr) * cosf(TWO_PI * f / sr)
+        s.a[i] = (ONE - s.b[i] + s.c[i]) * s.amp[i]
+    }
+    s.inc = s.freq / sr
+    s.r = ONE / s.inc
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 120.0
+    s.vowel = 0.3
+    s.size = 1.0
+    s.width = 1.0
+    s.sample_rate = sample_rate
+    s.hza[0] = 730.0
+    s.hza[1] = 1090.0
+    s.hza[2] = 2440.0
+    s.hza[3] = 3400.0
+    s.hza[4] = 4500.0
+    s.hzb[0] = 270.0
+    s.hzb[1] = 2290.0
+    s.hzb[2] = 3010.0
+    s.hzb[3] = 3700.0
+    s.hzb[4] = 4600.0
+    s.bw[0] = 60.0
+    s.bw[1] = 90.0
+    s.bw[2] = 130.0
+    s.bw[3] = 150.0
+    s.bw[4] = 200.0
+    s.amp[0] = 1.0
+    s.amp[1] = -0.6
+    s.amp[2] = 0.35
+    s.amp[3] = -0.2
+    s.amp[4] = 0.1
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let d: f32 = s.inc
+    let ri: f32 = s.r
+    let mut p: f32 = s.ph
+    let mut l: f32 = s.late
+    for q in 0 to n step 1 {
+        let mut x: f32 = l
+        l = ZERO
+        p += d
+        if p >= ONE {
+            p -= ONE
+            let t: f32 = p * ri
+            x += t
+            l = ONE - t
+        }
+        let mut acc: f32 = ZERO
+        for i in 0 to 5 step 1 {
+            let y: f32 = s.a[i] * x - s.c[i] * s.y2[i] + s.b[i] * s.y1[i]
+            s.y2[i] = s.y1[i]
+            s.y1[i] = y
+            acc += y
+        }
+        out1[q] = acc * GAIN
+    }
+    s.ph = p
+    s.late = l
+}

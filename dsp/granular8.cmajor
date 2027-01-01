@@ -1,0 +1,79 @@
+// granular8: a granulator after Roads 1988: eight overlapping grains read a live buffer. A grain takes its
+// place at random, its length and its speed when it starts, is read with linear interpolation and shaped by a
+// Hann table.
+processor Granular8
+{
+    input stream float in1;
+    output stream float out1;
+    input event float size [[ min: 20.0f, max: 500.0f, init: 100.0f ]];
+    input event float pitch [[ min: 0.5f, max: 2.0f, init: 1.5f ]];
+    input event float spread [[ min: 0.0f, max: 500.0f, init: 200.0f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 0.7f ]];
+
+    float sizeV = 100.0f;
+    float pitchV = 1.5f;
+    float spreadV = 200.0f;
+    float mixV = 0.7f;
+    float ms;
+    int hop, count, seed;
+    float[65536] buf;
+    float[1024] hann;
+    float[8] pos, slide, scale;
+    int[8] age;
+    wrap<8> turn;
+    wrap<65536> w;
+
+    event size (float v) { sizeV = v; update(); }
+    event pitch (float v) { pitchV = v; update(); }
+    event spread (float v) { spreadV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        ms = 0.001f * sr;
+        hop = int (max (1.0f, sizeV * (0.125f * ms) + 0.5f));
+    }
+
+    void init()
+    {
+        for (wrap<1024> i)
+            hann[i] = 0.5f - 0.5f * cos (float (twoPi) * float (i) / 1024.0f);
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            buf[w] = x;
+            seed = seed * 1103515245 + 12345;
+            count++;
+            if (count >= hop)
+            {
+                count = 0;
+                turn++;
+                let noise = float (seed) * (1.0f / 2147483647.0f);
+                pos[turn] = 1.0f + (0.5f + 0.5f * noise) * (spreadV * ms) + 8.0f * float (hop) * max (0.0f, pitchV - 1.0f);
+                slide[turn] = 1.0f - pitchV;
+                scale[turn] = 128.0f / float (hop);
+                age[turn] = 0;
+            }
+            var acc = 0.0f;
+            for (wrap<8> k)
+            {
+                let a = float (age[k]);
+                let d = max (0.0f, min (65000.0f, pos[k] + a * slide[k]));
+                let id = int (d);
+                let fr = d - float (id);
+                acc += (buf[wrap<65536> (w - id)] * (1.0f - fr) + buf[wrap<65536> (w - id - 1)] * fr)
+                    * hann[wrap<1024> (int (min (1023.0f, a * scale[k])))];
+                age[k] = age[k] + 1;
+            }
+            w++;
+            out1 <- x * (1.0f - mixV) + (mixV * 0.5f) * acc;
+            advance();
+        }
+    }
+}

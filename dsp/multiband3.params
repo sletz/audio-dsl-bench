@@ -1,0 +1,6 @@
+# key	faust	onda	cxx	flow	update
+high	/multiband3/high	high	p->high = v	s.high = v	1
+low	/multiband3/low	low	p->low = v	s.low = v	1
+makeup	/multiband3/makeup	makeup	p->makeup = v	s.makeup = v	1
+ratio	/multiband3/ratio	ratio	p->ratio = v	s.ratio = v	1
+threshold	/multiband3/threshold	threshold	p->threshold = v	s.threshold = v	1

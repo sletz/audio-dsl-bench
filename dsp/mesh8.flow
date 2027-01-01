@@ -1,0 +1,59 @@
+# mesh8: a square membrane of eight by eight points with fixed edges, moved by finite differences. The input
+# pushes one point and the output listens at another.
+
+extern {
+    function fabsf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const FOUR: f32 = 4.0
+const PUSH: f32 = 0.1
+
+struct Dsp {
+    tension: f32
+    loss: f32
+    sample_rate: f32
+    u: array<f32, 100>
+    v: array<f32, 100>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.tension = 0.25
+    s.loss = 0.999
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let ls: f32 = s.loss
+    let ten: f32 = s.tension
+    for q in 0 to n step 1 {
+        let mut next: array<f32, 64> = [ZERO; 64]
+        for r in 0 to 8 step 1 {
+            for c in 0 to 8 step 1 {
+                let i: i32 = r * 10 + c + 11
+                let a: f32 = s.u[i]
+                next[r * 8 + c] = a + ls * (a - s.v[i]) + ten * (s.u[i - 10] + s.u[i + 10] + s.u[i - 1] + s.u[i + 1] - FOUR * a)
+            }
+        }
+        next[19] = next[19] + PUSH * in1[q]
+        for r in 0 to 8 step 1 {
+            for c in 0 to 8 step 1 {
+                let i: i32 = r * 10 + c + 11
+                s.v[i] = s.u[i]
+                s.u[i] = next[r * 8 + c]
+            }
+        }
+        out1[q] = next[45]
+    }
+}

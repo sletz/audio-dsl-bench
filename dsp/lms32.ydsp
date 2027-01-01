@@ -1,0 +1,36 @@
+// lms32: a normalised LMS echo canceller: a 32-tap filter of the far signal, adapted every sample, is
+// subtracted from the near signal, and the output is what remains (Widrow and Hoff 1960).
+processor Lms32 {
+    input stream in1;
+    input stream in2;
+    output stream out1;
+    input parameter float rate = 0.2 [[ min: 0.01, max: 1.0 ]];
+    input parameter float leak = 0.0001 [[ min: 0.0, max: 0.01 ]];
+    state float h[32];
+    state float buf[64];
+    state float power;
+    state int w;
+
+    process {
+        let keep = 1.0 - leak;
+        let x = in1;
+        buf[w & 63] = x;
+        float y = 0.0;
+        for k in 0..32 { y += h[k] * buf[(w - k) & 63]; }
+        let o = buf[(w - 32) & 63];
+        power += x * x - o * o;
+        let err = in2 - y;
+        let g = rate * err / (0.01 + power);
+        for k in 0..32 { h[k] = keep * h[k] + g * buf[(w - k) & 63]; }
+        w = (w + 1) & 63;
+        out1 = err;
+    }
+}
+
+graph Main {
+    input stream in1;
+    input stream in2;
+    output stream out1;
+    node p = Lms32;
+    connection { in1 -> p.in1; in2 -> p.in2; p.out1 -> out1; }
+}

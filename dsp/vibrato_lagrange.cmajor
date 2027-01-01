@@ -1,0 +1,58 @@
+// vibrato_lagrange: a vibrato: a delay around 5 ms moved by a sine and read by third-order Lagrange
+// interpolation, de.fdelay3 of Faust's libraries.
+processor VibratoLagrange
+{
+    input stream float in1;
+    output stream float out1;
+    input event float rate [[ min: 0.1f, max: 12.0f, init: 5.0f ]];
+    input event float depth [[ min: 0.0f, max: 4.0f, init: 1.0f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 1.0f ]];
+
+    float rateV = 5.0f;
+    float depthV = 1.0f;
+    float mixV = 1.0f;
+    float inc, ms, ph;
+    float[2048] buf;
+    wrap<2048> w;
+
+    event rate (float v) { rateV = v; update(); }
+    event depth (float v) { depthV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        inc = rateV * (1.0f / sr);
+        ms = 0.001f * sr;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            ph += inc;
+            ph -= floor (ph);
+            buf[w] = x;
+            let dm = (5.0f + depthV * sin (float (twoPi) * ph)) * ms - 0.999995f;
+            let id = int (max (0.0f, min (2044.0f, dm)));
+            let f0 = 0.999995f + (dm - floor (dm));
+            let f1 = f0 - 1.0f;
+            let f2 = f0 - 2.0f;
+            let f3 = f0 - 3.0f;
+            let y = buf[wrap<2048> (w - id)] * (f1 * f2 * f3 * (-1.0f / 6.0f))
+                  + buf[wrap<2048> (w - id - 1)] * (f0 * f2 * f3 * 0.5f)
+                  + buf[wrap<2048> (w - id - 2)] * (f0 * f1 * f3 * -0.5f)
+                  + buf[wrap<2048> (w - id - 3)] * (f0 * f1 * f2 * (1.0f / 6.0f));
+            w++;
+            out1 <- x * (1.0f - mixV) + mixV * y;
+            advance();
+        }
+    }
+}

@@ -1,0 +1,47 @@
+// sync_saw: a sawtooth restarted by a second, slower oscillator (hard sync). The step where the sawtooth wraps
+// and the step where it is restarted are both rounded by PolyBLEP, which costs one sample of delay. After
+// Valimaki and Huovilainen 2007.
+processor SyncSaw {
+    output stream out1;
+    input parameter float freq = 110.0 [[ min: 20.0, max: 1000.0 ]];
+    input parameter float ratio = 2.7 [[ min: 1.0, max: 8.0 ]];
+    state float m, s, last;
+
+    process {
+        let im = freq / sampleRate;
+        let is = im * ratio;
+        let rm = 1.0 / im;
+        let rs = 1.0 / is;
+        float t = 0.0;
+        float early = 0.0;
+        float late = 0.0;
+        float m1 = m + im;
+        let sync = m1 >= 1.0;
+        if (sync) {
+            m1 -= 1.0;
+            t = m1 * rm;
+        }
+        m = m1;
+        float s1 = s + is * (1.0 - t);
+        if (s1 >= 1.0) {
+            s1 -= 1.0;
+            let tw = t + s1 * rs;
+            early = tw * tw;
+            late = (1.0 - tw) * (1.0 - tw);
+        }
+        if (sync) {
+            early += s1 * t * t;
+            late += s1 * (1.0 - t) * (1.0 - t);
+            s1 = is * t;
+        }
+        s = s1;
+        out1 = (last - early) * 0.5;
+        last = 2.0 * s1 - 1.0 + late;
+    }
+}
+
+graph Main {
+    output stream out1;
+    node p = SyncSaw;
+    connection { p.out1 -> out1; }
+}

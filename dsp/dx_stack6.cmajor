@@ -1,0 +1,76 @@
+// dx_stack6: a six-operator phase modulation voice in the layout of DX7 algorithm 1: operator 2 modulates 1,
+// and 6, 5 and 4 in series modulate 3. Operator 6 feeds back the mean of its last two outputs. Every operator
+// has a decaying envelope, restarted by a counter. After Chowning 1973.
+processor DxStack6
+{
+    output stream float out1;
+    input event float freq [[ min: 30.0f, max: 1000.0f, init: 110.0f ]];
+    input event float index [[ min: 0.0f, max: 4.0f, init: 1.5f ]];
+    input event float feedback [[ min: 0.0f, max: 1.0f, init: 0.6f ]];
+    input event float decay [[ min: 0.05f, max: 3.0f, init: 0.5f ]];
+    input event float rate [[ min: 0.5f, max: 10.0f, init: 3.0f ]];
+
+    float freqV = 110.0f;
+    float indexV = 1.5f;
+    float feedbackV = 0.6f;
+    float decayV = 0.5f;
+    float rateV = 3.0f;
+    let RATIO = float[6] (1.0f, 2.0f, 1.003f, 3.0f, 0.998f, 7.0f);
+    let SPEED = float[6] (1.0f, 2.5f, 0.7f, 2.0f, 3.0f, 5.0f);
+    float[6] inc, fall, ph, env;
+    float half, fb1, fb2;
+    int period, count;
+
+    event freq (float v) { freqV = v; update(); }
+    event index (float v) { indexV = v; update(); }
+    event feedback (float v) { feedbackV = v; update(); }
+    event decay (float v) { decayV = v; update(); }
+    event rate (float v) { rateV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<6> k)
+        {
+            inc[k] = RATIO[k] / sr * freqV;
+            fall[k] = exp (-6.9077554f * (SPEED[k] / (decayV * sr)));
+        }
+        period = int (sr / rateV);
+        half = 0.5f * feedbackV;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            ++count;
+            if (count >= period)
+                count = 0;
+            float[6] a;
+            for (wrap<6> k)
+            {
+                var p = ph[k] + inc[k];
+                p -= floor (p);
+                ph[k] = p;
+                a[k] = float (twoPi) * p;
+                env[k] = count == 1 ? 1.0f : env[k] * fall[k];
+            }
+            let y6 = sin (a[5] + half * (fb1 + fb2)) * env[5];
+            fb2 = fb1;
+            fb1 = y6;
+            let y5 = sin (a[4] + indexV * y6) * env[4];
+            let y4 = sin (a[3] + indexV * y5) * env[3];
+            let y3 = sin (a[2] + indexV * y4) * env[2];
+            let y2 = sin (a[1]) * env[1];
+            let y1 = sin (a[0] + indexV * y2) * env[0];
+            out1 <- (y1 + y3) * 0.25f;
+            advance();
+        }
+    }
+}

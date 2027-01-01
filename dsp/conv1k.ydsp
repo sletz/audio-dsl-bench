@@ -1,0 +1,32 @@
+// conv1k: a direct convolution with a fixed response of 1024 points, a decaying noise made by an integer
+// formula. Textbook form.
+processor Conv1k {
+    input stream in1;
+    output stream out1;
+    input parameter float gain = 0.3 [[ min: 0.0, max: 1.0 ]];
+    input parameter float mix = 0.5 [[ min: 0.0, max: 1.0 ]];
+    state float h[1024];
+    state float buf[2048];
+    state int w;
+
+    init {
+        for i in 0..1024 { h[i] = (float ((i * i * i + 37 * i + 11) % 1021) / 510.0 - 1.0) * exp (-0.005 * float (i)); }
+    }
+
+    process {
+        let x = in1;
+        buf[w] = x;
+        buf[w + 1024] = x;
+        float acc = 0.0;
+        for i in 0..1024 { acc += h[i] * buf[w + 1024 - i]; }
+        w = (w + 1) & 1023;
+        out1 = x * (1.0 - mix) + (mix * gain) * acc;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Conv1k;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

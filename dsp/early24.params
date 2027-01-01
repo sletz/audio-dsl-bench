@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+mix	/early24/mix	mix	p->mix = v	s.mix = v	1
+size	/early24/size	size	p->size = v	s.size = v	1
+tone	/early24/tone	tone	p->tone = v	s.tone = v	1
+width	/early24/width	width	p->width = v	s.width = v	1

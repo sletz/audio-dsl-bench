@@ -1,0 +1,28 @@
+# wavefolder: the Buchla 259 timbre circuit up to 5.4 V, the range in which four of its folding cells conduct:
+# four dead-zone stages in parallel with the input, then the circuit's one-pole lowpass. Source: Esqueda et
+# al. 2017, without the antialiasing.
+
+params:
+  timbre = 8.0 {0.5, 20.0}
+  symmetry = 0.3 {-2.0, 2.0}
+  tone = 1330.0 {200.0, 12000.0}
+  level = 0.5 {0.0, 1.0}
+
+init:
+  lp = 0.0
+
+block:
+  k = 1.0 - exp(-TWO_PI * tone / SR)
+  keep = 1.0 - k
+  sample:
+    v = min(5.4, max(-5.4, timbre * in1 + symmetry))
+    a = abs(v)
+    c1 = 0.8333 * max(0.0, a - 0.6)
+    c2 = 0.5743 * max(0.0, a - 1.8)
+    c3 = 0.3768 * max(0.0, a - 2.994)
+    c4 = 0.2673 * max(0.0, a - 4.08)
+    y = 5.0 * a - 12.0 * c1 + 17.647 * c2 - 27.777 * c3 + 36.363 * c4
+    if v < 0.0:
+      y = -y
+    lp = k * y + keep * lp
+    out1 = lp * level

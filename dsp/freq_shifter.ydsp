@@ -1,0 +1,58 @@
+// freq_shifter: a single-sideband frequency shifter: two chains of four second-order allpasses give a pair of
+// signals a quarter cycle apart, which a sine and a cosine move up by shift.
+processor FreqShifter {
+    input stream in1;
+    output stream out1;
+    input parameter float shift = 100.0 [[ min: 0.0, max: 2000.0 ]];
+    input parameter float mix = 1.0 [[ min: 0.0, max: 1.0 ]];
+    state float C[8];
+    state float ph, late;
+    state float x1[8];
+    state float x2[8];
+    state float y1[8];
+    state float y2[8];
+
+    init {
+        C[0] = 0.479400866;
+        C[1] = 0.876218494;
+        C[2] = 0.97659759;
+        C[3] = 0.997499256;
+        C[4] = 0.161758498;
+        C[5] = 0.733028932;
+        C[6] = 0.9453497;
+        C[7] = 0.990599157;
+    }
+
+    process {
+        let x = in1;
+        float p = ph + shift / sampleRate;
+        p -= floor (p);
+        ph = p;
+        float r = x;
+        float q = x;
+        for k in 0..4 {
+            let y = C[k] * (r + y2[k]) - x2[k];
+            x2[k] = x1[k];
+            x1[k] = r;
+            y2[k] = y1[k];
+            y1[k] = y;
+            r = y;
+            let z = C[k + 4] * (q + y2[k + 4]) - x2[k + 4];
+            x2[k + 4] = x1[k + 4];
+            x1[k + 4] = q;
+            y2[k + 4] = y1[k + 4];
+            y1[k + 4] = z;
+            q = z;
+        }
+        let w = 2.0 * pi * p;
+        out1 = x * (1.0 - mix) + mix * (late * cos (w) - q * sin (w));
+        late = r;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = FreqShifter;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

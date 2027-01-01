@@ -1,0 +1,57 @@
+// modal32: a struck bar as 32 two-pole resonators in parallel, with stretched partials and a decay that
+// shortens with the partial's number. The input excites every mode.
+processor Modal32
+{
+    input stream float in1;
+    output stream float out1;
+    input event float freq [[ min: 40.0f, max: 400.0f, init: 110.0f ]];
+    input event float decay [[ min: 0.05f, max: 8.0f, init: 1.0f ]];
+    input event float stretch [[ min: 0.0f, max: 0.001f, init: 0.0005f ]];
+
+    float freqV = 110.0f;
+    float decayV = 1.0f;
+    float stretchV = 0.0005f;
+    float[32] a1, a2, g, y1, y2;
+
+    event freq (float v) { freqV = v; update(); }
+    event decay (float v) { decayV = v; update(); }
+    event stretch (float v) { stretchV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<32> k)
+        {
+            let m = float (k) + 1.0f;
+            let w = float (twoPi) * freqV * m * sqrt (1.0f + stretchV * m * m) / sr;
+            let r = exp (-6.9077554f * (1.0f + 0.1f * m) / (decayV * sr));
+            a1[k] = 2.0f * r * cos (w);
+            a2[k] = r * r;
+            g[k] = sin (w) / m;
+        }
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            var acc = 0.0f;
+            for (wrap<32> k)
+            {
+                let y = x * g[k] + a1[k] * y1[k] - a2[k] * y2[k];
+                y2[k] = y1[k];
+                y1[k] = y;
+                acc += y;
+            }
+            out1 <- acc * 0.02f;
+            advance();
+        }
+    }
+}

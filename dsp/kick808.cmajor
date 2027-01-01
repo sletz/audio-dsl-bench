@@ -1,0 +1,78 @@
+// kick808: a bass drum retriggered by a counter: sy.kick, a table sine whose pitch and level follow two linear
+// ADSR envelopes, through tanh. The attack is fixed at 5 ms and the gate is open for half of each period.
+processor Kick808
+{
+    output stream float out1;
+    input event float pitch [[ min: 30.0f, max: 120.0f, init: 55.0f ]];
+    input event float click [[ min: 0.005f, max: 1.0f, init: 0.1f ]];
+    input event float decay [[ min: 0.005f, max: 4.0f, init: 0.4f ]];
+    input event float drive [[ min: 1.0f, max: 10.0f, init: 2.0f ]];
+    input event float rate [[ min: 0.5f, max: 8.0f, init: 2.0f ]];
+
+    float pitchV = 55.0f;
+    float clickV = 0.1f;
+    float decayV = 0.4f;
+    float driveV = 2.0f;
+    float rateV = 2.0f;
+    float[65536] sine;
+    float an, up, rel, fallA, topA, fallP, topP, step, on;
+    int period, count, held, off, p, q, pm, qm;
+
+    event pitch (float v) { pitchV = v; update(); }
+    event click (float v) { clickV = v; update(); }
+    event decay (float v) { decayV = v; update(); }
+    event drive (float v) { driveV = v; update(); }
+    event rate (float v) { rateV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        period = int (sr / rateV);
+        fallA = 1.0f / max (1.0f, decayV * sr);
+        topA = 1.0f + an * fallA;
+        fallP = 1.0f / max (1.0f, clickV * sr);
+        topP = 1.0f + an * fallP;
+        step = 1.0f / sr * pitchV;
+    }
+
+    void init()
+    {
+        for (wrap<65536> i)
+            sine[i] = sin (float (i) * float (twoPi) / 65536.0f);
+        let fs = float (processor.frequency);
+        an = max (1.0f, 0.005f * fs);
+        up = 1.0f / an;
+        rel = 1.0f / max (1.0f, 0.1f * fs);
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            ++count;
+            if (count >= period)
+                count = 0;
+            let gate = count < period / 2 ? 1 : 0;
+            if (held < gate)
+                on = 0.0f;
+            on += float (gate);
+            held = gate;
+            off = gate == 0 ? off + 1 : 0;
+            let rise = on * up;
+            let fade = 1.0f - float (off) * rel;
+            let env = max (0.0f, min (rise, max (0.0f, topA - on * fallA)) * fade);
+            let bend = max (0.0f, min (rise, max (0.0f, topP - on * fallP)) * fade);
+            let inc = (1.0f + bend * 4.0f) * step;
+            let x = 1073741824.0f * (inc - float (roundToInt (inc)));
+            let whole = floor (x);
+            let t = q + int (16777216.0f * (x - whole));
+            q = t & qm;
+            p = (p + int (whole) + (t >> 24)) & pm;
+            pm = 1073741823;
+            qm = 16777215;
+            out1 <- tanh (env * sine[wrap<65536> (p >> 14)] * driveV);
+            advance();
+        }
+    }
+}

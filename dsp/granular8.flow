@@ -1,0 +1,107 @@
+# granular8: a granulator after Roads 1988: eight overlapping grains read a live buffer. A grain takes its
+# place at random, its length and its speed when it starts, is read with linear interpolation and shaped by a
+# Hann table.
+
+extern {
+    function cosf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const ZERO: f32 = 0.0
+const HALF: f32 = 0.5
+const EIGHT: f32 = 8.0
+const EIGHTH: f32 = 0.125
+const MS: f32 = 0.001
+const TWO_PI: f32 = 6.2831853071795862
+const POINTS: f32 = 1024.0
+const LAST: f32 = 1023.0
+const POINTS_A_HOP: f32 = 128.0
+const LONGEST: f32 = 65000.0
+const INT_MAX_F: f32 = 2147483647.0
+const LCG_MUL: u32 = 1103515245
+const LCG_ADD: u32 = 12345
+
+struct Dsp {
+    size: f32
+    pitch: f32
+    spread: f32
+    mix: f32
+    sample_rate: f32
+    ms: f32
+    hop: i32
+    buf: array<f32, 65536>
+    hann: array<f32, 1024>
+    pos: array<f32, 8>
+    slide: array<f32, 8>
+    scale: array<f32, 8>
+    age: array<i32, 8>
+    seed: u32
+    count: i32
+    turn: i32
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.ms = MS * sr
+    s.hop = fmaxf(ONE, s.size * (EIGHTH * s.ms) + HALF) as i32
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.size = 100.0
+    s.pitch = 1.5
+    s.spread = 200.0
+    s.mix = 0.7
+    s.sample_rate = sample_rate
+    for i in 0 to 1024 step 1 {
+        s.hann[i] = HALF - HALF * cosf(TWO_PI * (i as f32) / POINTS)
+    }
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let m: f32 = s.mix
+    let wet: f32 = s.mix * HALF
+    let h: i32 = s.hop
+    let unit: f32 = ONE / INT_MAX_F
+    let mut r: u32 = s.seed
+    let mut c: i32 = s.w
+    let mut t: i32 = s.count
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        s.buf[c] = x
+        r = r * LCG_MUL + LCG_ADD
+        t += 1
+        if t >= h {
+            t = 0
+            let v: i32 = (s.turn + 1) & 7
+            s.turn = v
+            let noise: f32 = ((r as i32) as f32) * unit
+            s.pos[v] = ONE + (HALF + HALF * noise) * (s.spread * s.ms) + EIGHT * (h as f32) * fmaxf(ZERO, s.pitch - ONE)
+            s.slide[v] = ONE - s.pitch
+            s.scale[v] = POINTS_A_HOP / (h as f32)
+            s.age[v] = 0
+        }
+        let mut acc: f32 = ZERO
+        for k in 0 to 8 step 1 {
+            let a: f32 = s.age[k] as f32
+            let d: f32 = fmaxf(ZERO, fminf(LONGEST, s.pos[k] + a * s.slide[k]))
+            let id: i32 = d as i32
+            let fr: f32 = d - (id as f32)
+            let at: i32 = (fminf(LAST, a * s.scale[k]) as i32) & 1023
+            acc += (s.buf[(c - id) & 65535] * (ONE - fr) + s.buf[(c - id - 1) & 65535] * fr) * s.hann[at]
+            s.age[k] = s.age[k] + 1
+        }
+        c = (c + 1) & 65535
+        out1[i] = x * (ONE - m) + wet * acc
+    }
+    s.seed = r
+    s.count = t
+    s.w = c
+}

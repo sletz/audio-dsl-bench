@@ -1,0 +1,28 @@
+# saw_blep: a sawtooth whose step is rounded by a two-sample polynomial (PolyBLEP), then a one-pole lowpass.
+
+params:
+  freq = 220.0 {20.0, 4000.0}
+  cutoff = 4000.0 {50.0, 15000.0}
+
+init:
+  ph = 0.0
+  lp = 0.0
+
+block:
+  inc = freq / SR
+  a = 1.0 - exp(-TWO_PI * cutoff / SR)
+  keep = 1.0 - a
+  sample:
+    p = ph + inc
+    p -= floor(p)
+    ph = p
+    b = 0.0
+    if p < inc:
+      u = p / inc
+      b = 2.0 * u - u * u - 1.0
+    else:
+      if p > 1.0 - inc:
+        u = (p - 1.0) / inc
+        b = u * u + 2.0 * u + 1.0
+    lp = a * (2.0 * p - 1.0 - b) + keep * lp
+    out1 = lp * 0.5

@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+depth	/lattice8/depth	depth	p->depth = v	s.depth = v	1
+gain	/lattice8/gain	gain	p->gain = v	s.gain = v	1

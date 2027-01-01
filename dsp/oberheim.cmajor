@@ -1,0 +1,56 @@
+// oberheim: the state-variable filter of the Oberheim SEM with a cubic clipper on its band-pass integrator,
+// and its band-stop, band-pass, high-pass and low-pass outputs. Faust's ve.oberheim.
+processor Oberheim
+{
+    input stream float in1;
+    output stream float out1;
+    output stream float out2;
+    output stream float out3;
+    output stream float out4;
+    input event float cutoff [[ min: 0.1f, max: 0.95f, init: 0.5f ]];
+    input event float q [[ min: 0.5f, max: 10.0f, init: 2.0f ]];
+
+    float cutoffV = 0.5f;
+    float qV = 2.0f;
+    let THIRD = 0.3333333333f;
+    float g, g2, fb, norm;
+    float s1;
+    float s2;
+
+    event cutoff (float v) { cutoffV = v; update(); }
+    event q (float v) { qV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        g = tan (float (pi) * 2.0f * pow (10.0f, 3.0f * cutoffV + 1.0f) / sr);
+        g2 = 2.0f * g;
+        fb = 1.0f / qV + g;
+        norm = 1.0f / (1.0f + g / qV + g * g);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let hp = (in1 - s2 - s1 * fb) * norm;
+            let v = hp * g;
+            let u = max (-1.0f, min (1.0f, v + s1));
+            let bp = u - u * u * u * THIRD;
+            let lp = bp * g + s2;
+            s1 = v + bp;
+            s2 = s2 + bp * g2;
+            out1 <- lp + hp;
+            out2 <- bp;
+            out3 <- hp;
+            out4 <- lp;
+            advance();
+        }
+    }
+}

@@ -1,0 +1,69 @@
+// tube_stage: a 12AX7 triode stage: a table of 1024 plate voltages solved once from Koren's equation and a 100
+// kilohm load on 250 V, a bias that sinks while the grid conducts, and a DC blocker. Source: Koren 1996.
+processor TubeStage
+{
+    input stream float in1;
+    output stream float out1;
+    input event float drive [[ min: 0.5f, max: 20.0f, init: 5.0f ]];
+    input event float bias [[ min: -3.0f, max: 0.0f, init: -1.2f ]];
+    input event float sag [[ min: 0.0f, max: 10.0f, init: 3.0f ]];
+    input event float level [[ min: 0.0f, max: 2.0f, init: 1.0f ]];
+
+    float driveV = 5.0f;
+    float biasV = -1.2f;
+    float sagV = 3.0f;
+    float levelV = 1.0f;
+    float k, p, g, c, x1, y;
+    float[1024] table;
+
+    event drive (float v) { driveV = v; update(); }
+    event bias (float v) { biasV = v; update(); }
+    event sag (float v) { sagV = v; update(); }
+    event level (float v) { levelV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        k = 1.0f - exp (-1.0f / (0.01f * sr));
+        p = pow (0.995f, 44100.0f / sr);
+        g = 0.01f * levelV;
+    }
+
+    void init()
+    {
+        for (wrap<1024> i)
+        {
+            let vg = -6.0f + 8.0f * float (int (i)) / 1023.0f;
+            var a = 0.0f;
+            var b = 250.0f;
+            for (int j = 0; j < 24; ++j)
+            {
+                let m = 0.5f * (a + b);
+                let e1 = m / 600.0f * log (1.0f + exp (600.0f * (0.01f + vg / sqrt (300.0f + m * m))));
+                if (m > 250.0f - 100000.0f * (2.0f * pow (e1, 1.4f) / 1060.0f))
+                    b = m;
+                else
+                    a = m;
+            }
+            table[i] = 0.5f * (a + b);
+        }
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let vg = driveV * in1 + biasV - sagV * c;
+            c += k * (max (0.0f, vg) - c);
+            let pos = max (0.0f, min (1022.999f, (vg + 6.0f) * 127.875f));
+            let i0 = int (pos);
+            let a = table.at (i0);
+            let v = a + (pos - float (i0)) * (table.at (i0 + 1) - a);
+            y = v - x1 + p * y;
+            x1 = v;
+            out1 <- y * g;
+            advance();
+        }
+    }
+}

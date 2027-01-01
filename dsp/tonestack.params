@@ -1,0 +1,4 @@
+# key	faust	onda	cxx	flow	update
+bass	/tonestack/bass	bass	p->bass = v	s.bass = v	1
+middle	/tonestack/middle	middle	p->middle = v	s.middle = v	1
+treble	/tonestack/treble	treble	p->treble = v	s.treble = v	1

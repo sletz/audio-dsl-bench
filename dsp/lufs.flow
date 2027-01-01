@@ -1,0 +1,108 @@
+# lufs: a stereo loudness meter: the K-weighting filter on each channel, the mean square over a sliding
+# window, and the level of their sum in units of 100 LUFS (an.loudness_meansquare and an.meansquare2lufs of
+# Faust's analyzers.lib, after ITU-R BS.1770).
+
+extern {
+    function tanf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function powf(x: f32, y: f32) -> f32
+    function log10f(x: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 2
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+
+const TEN: f32 = 10.0
+const TWENTY: f32 = 20.0
+const TENTH: f32 = 0.1
+const TINY: f32 = 0.0000000001
+const W1: f32 = 5283.4149958
+const W2: f32 = 119.8061151
+const SQRT2: f32 = 1.4142135
+const INV_Q: f32 = 1.998692740
+const Q2: f32 = 0.2503271443
+const V0: f32 = 1.5848931925
+const SQRT_V0: f32 = 1.2589254118
+const NORM: f32 = 0.86000987
+
+struct Dsp {
+    trim: f32
+    window: f32
+    sample_rate: f32
+    gain: f32
+    scale: f32
+    g1: f32
+    d1: f32
+    g2: f32
+    d2: f32
+    size: i32
+    w: i32
+    a1: array<f32, 2>
+    a0: array<f32, 2>
+    b1: array<f32, 2>
+    b0: array<f32, 2>
+    total: array<f32, 2>
+    ring: array<f32, 262144>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.gain = powf(TEN, s.trim / TWENTY)
+    let len: f32 = floorf(s.window * sr + HALF)
+    s.size = len as i32
+    s.scale = NORM / len
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.trim = 0.0
+    s.window = 0.4
+    s.sample_rate = sample_rate
+    s.g1 = SQRT2 * tanf(W1 / sample_rate)
+    s.d1 = ONE / (ONE + s.g1 * (ONE + HALF * s.g1))
+    s.g2 = INV_Q * tanf(W2 / sample_rate)
+    s.d2 = ONE / (ONE + s.g2 * (ONE + Q2 * s.g2))
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let in2: ptr<f32> = ins[1]
+    let out1: ptr<f32> = outs[0]
+    let g1: f32 = s.g1
+    let d1: f32 = s.d1
+    let g2: f32 = s.g2
+    let d2: f32 = s.d2
+    let size: i32 = s.size
+    let mut p: i32 = s.w
+    for i in 0 to n step 1 {
+        let mut x: array<f32, 2> = [ZERO; 2]
+        x[0] = in1[i] * s.gain
+        x[1] = in2[i] * s.gain
+        let mut acc: f32 = ZERO
+        for c in 0 to 2 step 1 {
+            let u: f32 = (x[c] - s.a1[c] - HALF * (g1 * s.a1[c] + s.a0[c])) * d1
+            let v1: f32 = g1 * u + s.a1[c]
+            let v0: f32 = g1 * v1 + s.a0[c]
+            let y: f32 = V0 * u + SQRT_V0 * v1 + HALF * v0
+            s.a1[c] = TWO * v1 - s.a1[c]
+            s.a0[c] = TWO * v0 - s.a0[c]
+            let z: f32 = (y - s.b1[c] - Q2 * (g2 * s.b1[c] + s.b0[c])) * d2
+            let q1: f32 = g2 * z + s.b1[c]
+            let q0: f32 = g2 * q1 + s.b0[c]
+            s.b1[c] = TWO * q1 - s.b1[c]
+            s.b0[c] = TWO * q0 - s.b0[c]
+            let t: f32 = s.total[c] + z * z
+            s.total[c] = t
+            s.ring[c * 131072 + p] = t
+            acc += t - s.ring[c * 131072 + ((p - size) & 131071)]
+        }
+        p = (p + 1) & 131071
+        out1[i] = TENTH * log10f(fmaxf(TINY, acc * s.scale))
+    }
+    s.w = p
+}

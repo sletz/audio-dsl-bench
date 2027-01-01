@@ -1,0 +1,67 @@
+// jcrev: Chowning's reverberator: three allpasses in series, then four feedback combs in parallel, mixed to
+// four outputs. re.jcrev of Faust's libraries with a gain and a dry and wet mix.
+processor Jcrev {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    output stream out3;
+    output stream out4;
+    input parameter float gain = 1.0 [[ min: 0.0, max: 4.0 ]];
+    input parameter float mix = 0.5 [[ min: 0.0, max: 1.0 ]];
+    state int N[4];
+    state float G[4];
+    state float a0[512];
+    state float a1[128];
+    state float a2[64];
+    state float c[16384];
+    state float y[4];
+    state int w;
+
+    init {
+        N[0] = 1601;
+        N[1] = 1867;
+        N[2] = 2053;
+        N[3] = 2251;
+        G[0] = 0.802;
+        G[1] = 0.773;
+        G[2] = 0.753;
+        G[3] = 0.733;
+    }
+
+    process {
+        let wet = mix * gain;
+        let x = in1;
+        let o0 = a0[(w - 347) & 511];
+        let v0 = 0.06 * x + 0.7 * o0;
+        a0[w & 511] = v0;
+        let o1 = a1[(w - 113) & 127];
+        let v1 = o0 - 0.7 * v0 + 0.7 * o1;
+        a1[w & 127] = v1;
+        let o2 = a2[(w - 37) & 63];
+        let v2 = o1 - 0.7 * v1 + 0.7 * o2;
+        a2[w & 63] = v2;
+        let s = o2 - 0.7 * v2;
+        for i in 0..4 {
+            y[i] = c[i * 4096 + ((w - 1) & 4095)];
+            c[i * 4096 + (w & 4095)] = s + G[i] * c[i * 4096 + ((w - N[i]) & 4095)];
+        }
+        w = (w + 1) & 4095;
+        let p = y[0] + y[1] + y[2] + y[3];
+        let a = y[1] - y[0] - y[2] + y[3];
+        let dry = x * (1.0 - mix);
+        out1 = dry + wet * p;
+        out2 = dry - wet * p;
+        out3 = dry + wet * a;
+        out4 = dry - wet * a;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    output stream out3;
+    output stream out4;
+    node p = Jcrev;
+    connection { in1 -> p.in1; p.out1 -> out1; p.out2 -> out2; p.out3 -> out3; p.out4 -> out4; }
+}

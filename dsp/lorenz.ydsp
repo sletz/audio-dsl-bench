@@ -1,0 +1,40 @@
+// lorenz: the Lorenz system integrated by Euler steps, x and y as a stereo pair. speed is the system's time
+// per second. The system is chaotic and two roundings drift apart, so the state is restarted every 4096
+// samples. Lorenz 1963.
+processor Lorenz {
+    output stream out1;
+    output stream out2;
+    input parameter float speed = 50.0 [[ min: 5.0, max: 100.0 ]];
+    input parameter float sigma = 10.0 [[ min: 5.0, max: 15.0 ]];
+    input parameter float rho = 28.0 [[ min: 20.0, max: 40.0 ]];
+    input parameter float beta = 2.6666667 [[ min: 1.0, max: 4.0 ]];
+    state float x, y, z;
+    state int count;
+
+    process {
+        let dt = 1.0 / sampleRate * speed;
+        let ds = 1.0 / sampleRate * (speed * sigma);
+        count = (count + 1) & 4095;
+        if (count == 1) {
+            x = 1.0;
+            y = 1.0;
+            z = rho - 1.0;
+        } else {
+            let nx = x + ds * (y - x);
+            let ny = y + dt * (x * (rho - z) - y);
+            let nz = z + dt * (x * y - beta * z);
+            x = nx;
+            y = ny;
+            z = nz;
+        }
+        out1 = x * 0.04;
+        out2 = y * 0.04;
+    }
+}
+
+graph Main {
+    output stream out1;
+    output stream out2;
+    node p = Lorenz;
+    connection { p.out1 -> out1; p.out2 -> out2; }
+}

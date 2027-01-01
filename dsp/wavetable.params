@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+freq	/wavetable/freq	freq	p->freq = v	s.freq = v	1
+morph	/wavetable/morph	morph	p->morph = v	s.morph = v	1

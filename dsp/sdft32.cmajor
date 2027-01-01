@@ -1,0 +1,62 @@
+// sdft32: a sliding DFT: the lowest 32 bins of a 64-point transform updated every sample, each pole a little
+// inside the unit circle. The output is the magnitude of a band of bins under a triangular weight (Jacobsen
+// and Lyons 2003).
+processor Sdft32
+{
+    input stream float in1;
+    output stream float out1;
+    input event float centre [[ min: 0.0f, max: 31.0f, init: 8.0f ]];
+    input event float width [[ min: 1.0f, max: 16.0f, init: 4.0f ]];
+
+    float centreV = 8.0f;
+    float widthV = 4.0f;
+    float[32] re, im, c, s, g;
+    float old;
+    float[64] buf;
+    wrap<64> w;
+
+    event centre (float v) { centreV = v; update(); }
+    event width (float v) { widthV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<32> k)
+            g[k] = max (0.0f, 1.0f - abs (float (k) - centreV) / widthV);
+    }
+
+    void init()
+    {
+        for (wrap<32> k)
+        {
+            c[k] = 0.9995f * cos (float (twoPi) * float (k) / 64.0f);
+            s[k] = 0.9995f * sin (float (twoPi) * float (k) / 64.0f);
+        }
+        old = pow (0.9995f, 64.0f);
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            let d = x - old * buf[w];
+            buf[w] = x;
+            w++;
+            var acc = 0.0f;
+            for (wrap<32> k)
+            {
+                let a = re[k] + d;
+                let b = im[k];
+                let p = c[k] * a - s[k] * b;
+                let q = s[k] * a + c[k] * b;
+                re[k] = p;
+                im[k] = q;
+                acc += g[k] * (p * p + q * q);
+            }
+            out1 <- sqrt (acc) * 0.03125f;
+            advance();
+        }
+    }
+}

@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+centre	/sdft32/centre	centre	p->centre = v	s.centre = v	1
+width	/sdft32/width	width	p->width = v	s.width = v	1

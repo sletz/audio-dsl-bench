@@ -1,0 +1,28 @@
+# mesh8: a square membrane of eight by eight points with fixed edges, moved by finite differences. The input
+# pushes one point and the output listens at another.
+
+params:
+  tension = 0.25 {0.01, 0.45}
+  loss = 0.999 {0.9, 0.9999}
+
+init:
+  u: f32[100]
+  v: f32[100]
+
+block:
+  ten = tension
+  ls = loss
+  sample:
+    next: f32[64]
+    for r in 0..8:
+      for c in 0..8:
+        i = r * 10 + c + 11
+        a = u[i]
+        next[r * 8 + c] = a + ls * (a - v[i]) + ten * (u[i - 10] + u[i + 10] + u[i - 1] + u[i + 1] - 4.0 * a)
+    next[19] += 0.1 * in1
+    for r in 0..8:
+      for c in 0..8:
+        i = r * 10 + c + 11
+        v[i] = u[i]
+        u[i] = next[r * 8 + c]
+    out1 = next[45]

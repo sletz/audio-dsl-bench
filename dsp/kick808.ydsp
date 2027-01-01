@@ -1,0 +1,55 @@
+// kick808: a bass drum retriggered by a counter: sy.kick, a table sine whose pitch and level follow two linear
+// ADSR envelopes, through tanh. The attack is fixed at 5 ms and the gate is open for half of each period.
+processor Kick808 {
+    output stream out1;
+    input parameter float pitch = 55.0 [[ min: 30.0, max: 120.0 ]];
+    input parameter float click = 0.1 [[ min: 0.005, max: 1.0 ]];
+    input parameter float decay = 0.4 [[ min: 0.005, max: 4.0 ]];
+    input parameter float drive = 2.0 [[ min: 1.0, max: 10.0 ]];
+    input parameter float rate = 2.0 [[ min: 0.5, max: 8.0 ]];
+    state float sine[65536];
+    state float an, up, rel, on;
+    state int count, held, off, p, q, pm, qm;
+
+    init {
+        for i in 0..65536 { sine[i] = sin (float (i) * (2.0 * pi) / 65536.0); }
+        an = max (1.0, 0.005 * sampleRate);
+        up = 1.0 / an;
+        rel = 1.0 / max (1.0, 0.1 * sampleRate);
+    }
+
+    process {
+        let period = int (sampleRate / rate);
+        let fallA = 1.0 / max (1.0, decay * sampleRate);
+        let topA = 1.0 + an * fallA;
+        let fallP = 1.0 / max (1.0, click * sampleRate);
+        let topP = 1.0 + an * fallP;
+        let step = 1.0 / sampleRate * pitch;
+        count += 1;
+        if (count >= period) { count = 0; }
+        let gate = count < period / 2 ? 1 : 0;
+        if (held < gate) { on = 0.0; }
+        on += float (gate);
+        held = gate;
+        off = gate == 0 ? off + 1 : 0;
+        let rise = on * up;
+        let fade = 1.0 - float (off) * rel;
+        let env = max (0.0, min (rise, max (0.0, topA - on * fallA)) * fade);
+        let bend = max (0.0, min (rise, max (0.0, topP - on * fallP)) * fade);
+        let inc = (1.0 + bend * 4.0) * step;
+        let x = 1073741824.0 * (inc - rint (inc));
+        let whole = floor (x);
+        let t = q + int (16777216.0 * (x - whole));
+        q = t & qm;
+        p = (p + int (whole) + (t >> 24)) & pm;
+        pm = 1073741823;
+        qm = 16777215;
+        out1 = tanh (env * sine[p >> 14] * drive);
+    }
+}
+
+graph Main {
+    output stream out1;
+    node p = Kick808;
+    connection { p.out1 -> out1; }
+}

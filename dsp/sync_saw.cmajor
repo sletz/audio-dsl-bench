@@ -1,0 +1,66 @@
+// sync_saw: a sawtooth restarted by a second, slower oscillator (hard sync). The step where the sawtooth wraps
+// and the step where it is restarted are both rounded by PolyBLEP, which costs one sample of delay. After
+// Valimaki and Huovilainen 2007.
+processor SyncSaw
+{
+    output stream float out1;
+    input event float freq [[ min: 20.0f, max: 1000.0f, init: 110.0f ]];
+    input event float ratio [[ min: 1.0f, max: 8.0f, init: 2.7f ]];
+
+    float freqV = 110.0f;
+    float ratioV = 2.7f;
+    float im, is, rm, rs, m, s, last;
+
+    event freq (float v) { freqV = v; update(); }
+    event ratio (float v) { ratioV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        im = freqV / sr;
+        is = im * ratioV;
+        rm = 1.0f / im;
+        rs = 1.0f / is;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            var t = 0.0f;
+            var sync = false;
+            m += im;
+            if (m >= 1.0f)
+            {
+                m -= 1.0f;
+                t = m * rm;
+                sync = true;
+            }
+            s += is * (1.0f - t);
+            var early = 0.0f;
+            var late = 0.0f;
+            if (s >= 1.0f)
+            {
+                s -= 1.0f;
+                let tw = t + s * rs;
+                early = tw * tw;
+                late = (1.0f - tw) * (1.0f - tw);
+            }
+            if (sync)
+            {
+                early += s * t * t;
+                late += s * (1.0f - t) * (1.0f - t);
+                s = is * t;
+            }
+            out1 <- (last - early) * 0.5f;
+            last = 2.0f * s - 1.0f + late;
+            advance();
+        }
+    }
+}

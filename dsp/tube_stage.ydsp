@@ -1,0 +1,47 @@
+// tube_stage: a 12AX7 triode stage: a table of 1024 plate voltages solved once from Koren's equation and a 100
+// kilohm load on 250 V, a bias that sinks while the grid conducts, and a DC blocker. Source: Koren 1996.
+processor TubeStage {
+    input stream in1;
+    output stream out1;
+    input parameter float drive = 5.0 [[ min: 0.5, max: 20.0 ]];
+    input parameter float bias = -1.2 [[ min: -3.0, max: 0.0 ]];
+    input parameter float sag = 3.0 [[ min: 0.0, max: 10.0 ]];
+    input parameter float level = 1.0 [[ min: 0.0, max: 2.0 ]];
+    state float table[1024];
+    state float c, x1, y;
+
+    init {
+        for i in 0..1024 {
+            let vg = -6.0 + 8.0 * float (i) / 1023.0;
+            float a = 0.0;
+            float b = 250.0;
+            for j in 0..24 {
+                let m = 0.5 * (a + b);
+                let e1 = m / 600.0 * log (1.0 + exp (600.0 * (0.01 + vg / sqrt (300.0 + m * m))));
+                if (m > 250.0 - 100000.0 * (2.0 * pow (e1, 1.4) / 1060.0)) { b = m; } else { a = m; }
+            }
+            table[i] = 0.5 * (a + b);
+        }
+    }
+
+    process {
+        let k = 1.0 - exp (-1.0 / (0.01 * sampleRate));
+        let p = pow (0.995, 44100.0 / sampleRate);
+        let vg = drive * in1 + bias - sag * c;
+        c += k * (max (0.0, vg) - c);
+        let pos = max (0.0, min (1022.999, (vg + 6.0) * 127.875));
+        let i0 = int (pos);
+        let a = table[i0];
+        let v = a + (pos - float (i0)) * (table[i0 + 1] - a);
+        y = v - x1 + p * y;
+        x1 = v;
+        out1 = y * (0.01 * level);
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = TubeStage;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

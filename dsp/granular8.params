@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+mix	/granular8/mix	mix	p->mix = v	s.mix = v	1
+pitch	/granular8/pitch	pitch	p->pitch = v	s.pitch = v	1
+size	/granular8/size	size	p->size = v	s.size = v	1
+spread	/granular8/spread	spread	p->spread = v	s.spread = v	1

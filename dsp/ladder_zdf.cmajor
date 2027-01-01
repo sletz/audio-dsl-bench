@@ -1,0 +1,62 @@
+// ladder_zdf: the linear four-pole ladder low-pass filter with its feedback solved without a delay. Faust's
+// ve.moogLadder.
+processor LadderZdf
+{
+    input stream float in1;
+    output stream float out1;
+    input event float cutoff [[ min: 0.1f, max: 0.95f, init: 0.5f ]];
+    input event float q [[ min: 0.7f, max: 20.0f, init: 8.0f ]];
+
+    float cutoffV = 0.5f;
+    float qV = 8.0f;
+    let ROOT_HALF = 0.7071067812f;
+    float g, k, norm, c1, c2, c3, c4;
+    float s1;
+    float s2;
+    float s3;
+    float s4;
+
+    event cutoff (float v) { cutoffV = v; update(); }
+    event q (float v) { qV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        let w = tan (float (pi) * 2.0f * pow (10.0f, 3.0f * cutoffV + 1.0f) / sr);
+        g = w / (1.0f + w);
+        k = 4.0f * (qV - ROOT_HALF) / (25.0f - ROOT_HALF);
+        norm = 1.0f / (1.0f + k * g * g * g * g);
+        c4 = 1.0f - g;
+        c3 = g * c4;
+        c2 = g * c3;
+        c1 = g * c2;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let u = (in1 - k * (c1 * s1 + c2 * s2 + c3 * s3 + c4 * s4)) * norm;
+            let v1 = g * (u - s1);
+            let y1 = v1 + s1;
+            let v2 = g * (y1 - s2);
+            let y2 = v2 + s2;
+            let v3 = g * (y2 - s3);
+            let y3 = v3 + s3;
+            let v4 = g * (y3 - s4);
+            let y4 = v4 + s4;
+            s1 = v1 + y1;
+            s2 = v2 + y2;
+            s3 = v3 + y3;
+            s4 = v4 + y4;
+            out1 <- y4;
+            advance();
+        }
+    }
+}

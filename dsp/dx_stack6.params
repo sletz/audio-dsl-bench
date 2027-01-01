@@ -1,0 +1,6 @@
+# key	faust	onda	cxx	flow	update
+decay	/dx_stack6/decay	decay	p->decay = v	s.decay = v	1
+feedback	/dx_stack6/feedback	feedback	p->feedback = v	s.feedback = v	1
+freq	/dx_stack6/freq	freq	p->freq = v	s.freq = v	1
+index	/dx_stack6/index	index	p->index = v	s.index = v	1
+rate	/dx_stack6/rate	rate	p->rate = v	s.rate = v	1

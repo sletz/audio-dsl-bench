@@ -1,0 +1,110 @@
+// multiband3: a three-band compressor: a fourth-order Linkwitz-Riley crossover, one compressor a band with
+// slower times in the lower bands, and the sum. Source: fi.crossover3LR4 and co.compressor_mono of Faust's
+// libraries.
+processor Multiband3 {
+    input stream in1;
+    output stream out1;
+    input parameter float low = 250.0 [[ min: 80.0, max: 800.0 ]];
+    input parameter float high = 2500.0 [[ min: 1200.0, max: 10000.0 ]];
+    input parameter float threshold = -30.0 [[ min: -60.0, max: 0.0 ]];
+    input parameter float ratio = 3.0 [[ min: 1.0, max: 20.0 ]];
+    input parameter float makeup = 6.0 [[ min: 0.0, max: 24.0 ]];
+    state float s1[9];
+    state float s2[9];
+    state float pa[3];
+    state float pr[3];
+    state float pk[3];
+    state float env[3];
+    state float prev[3];
+    state float err[3];
+    state float bands[3];
+
+    init {
+        pa[0] = exp (-1.0 / (0.02 * sampleRate));
+        pr[0] = exp (-1.0 / (0.2 * sampleRate));
+        pk[0] = exp (-1.0 / (0.5 * 0.02 * sampleRate));
+        pa[1] = exp (-1.0 / (0.01 * sampleRate));
+        pr[1] = exp (-1.0 / (0.1 * sampleRate));
+        pk[1] = exp (-1.0 / (0.5 * 0.01 * sampleRate));
+        pa[2] = exp (-1.0 / (0.003 * sampleRate));
+        pr[2] = exp (-1.0 / (0.05 * sampleRate));
+        pk[2] = exp (-1.0 / (0.5 * 0.003 * sampleRate));
+    }
+
+    process {
+        let k = 1.4142135623730951;
+        let ga = tan (pi * low / sampleRate);
+        let ka = ga + k;
+        let da = 1.0 / (1.0 + ga * ka);
+        let gb = tan (pi * high / sampleRate);
+        let kb = gb + k;
+        let db = 1.0 / (1.0 + gb * kb);
+        let slope = 1.0 / ratio - 1.0;
+        let gain = pow (10.0, 0.05 * makeup);
+        let x = in1;
+        float lo = x;
+        for i in 0..2 {
+            let hp = (lo - ka * s1[i] - s2[i]) * da;
+            let v1 = ga * hp + s1[i];
+            let v2 = ga * v1 + s2[i];
+            s1[i] = v1 + ga * hp;
+            s2[i] = v2 + ga * v1;
+            lo = v2;
+        }
+        float up = x;
+        for i in 2..4 {
+            let hp = (up - ka * s1[i] - s2[i]) * da;
+            let v1 = ga * hp + s1[i];
+            let v2 = ga * v1 + s2[i];
+            s1[i] = v1 + ga * hp;
+            s2[i] = v2 + ga * v1;
+            up = up - k * v1 - v2;
+        }
+        let h0 = (lo - kb * s1[4] - s2[4]) * db;
+        let w1 = gb * h0 + s1[4];
+        let w2 = gb * w1 + s2[4];
+        s1[4] = w1 + gb * h0;
+        s2[4] = w2 + gb * w1;
+        float mid = up;
+        for i in 5..7 {
+            let hp = (mid - kb * s1[i] - s2[i]) * db;
+            let v1 = gb * hp + s1[i];
+            let v2 = gb * v1 + s2[i];
+            s1[i] = v1 + gb * hp;
+            s2[i] = v2 + gb * v1;
+            mid = v2;
+        }
+        for i in 7..9 {
+            let hp = (up - kb * s1[i] - s2[i]) * db;
+            let v1 = gb * hp + s1[i];
+            let v2 = gb * v1 + s2[i];
+            s1[i] = v1 + gb * hp;
+            s2[i] = v2 + gb * v1;
+            up = up - k * v1 - v2;
+        }
+        bands[0] = lo - 2.0 * k * w1;
+        bands[1] = mid;
+        bands[2] = up;
+        float acc = 0.0;
+        for b in 0..3 {
+            let y = bands[b];
+            let a = abs (y);
+            let c = select (a > env[b], pa[b], pr[b]);
+            let ev = env[b] + (1.0 - c) * (a - env[b]);
+            env[b] = ev;
+            let gdb = max (20.0 * log10 (max (1.175494351e-38, ev)) - threshold, 0.0) * slope;
+            let r = pk[b] * (err[b] + (prev[b] - gdb));
+            err[b] = r;
+            prev[b] = gdb;
+            acc += y * pow (10.0, 0.05 * (gdb + r));
+        }
+        out1 = acc * gain;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Multiband3;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

@@ -1,0 +1,35 @@
+// fir256: a direct convolution with 256 fixed taps, a decaying cosine that stands for a short loudspeaker
+// response, mixed with the dry signal.
+processor Fir256 {
+    input stream in1;
+    output stream out1;
+    input parameter float gain = 1.0 [[ min: 0.0, max: 4.0 ]];
+    input parameter float mix = 0.8 [[ min: 0.0, max: 1.0 ]];
+    state float c[256];
+    state float h[256];
+    state int w;
+
+    init {
+        for k in 0..256 {
+            c[k] = 0.2 * exp (-0.015 * float (k)) * cos (0.2 * float (k));
+        }
+    }
+
+    process {
+        let x = in1;
+        h[w] = x;
+        float acc = 0.0;
+        for k in 0..256 {
+            acc += c[k] * h[(w - k) & 255];
+        }
+        w = (w + 1) & 255;
+        out1 = x * (1.0 - mix) + mix * gain * acc;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Fir256;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

@@ -1,0 +1,98 @@
+// geq31: a graphic equaliser: 31 peaking filters in series at the third-octave centres of ISO 266. Each has
+// the transfer function of the RBJ cookbook's peaking filter and is built as a state-variable section, which
+// stays accurate in single precision at 20 Hz. The gains in dB lie on two straight lines through low (20 Hz),
+// mid (630 Hz) and high (20 kHz). Faust's fi.svf.bell.
+processor Geq31 {
+    input stream in1;
+    output stream out1;
+    input parameter float low = 4.0 [[ min: -12.0, max: 12.0 ]];
+    input parameter float mid = -3.0 [[ min: -12.0, max: 12.0 ]];
+    input parameter float high = 5.0 [[ min: -12.0, max: 12.0 ]];
+    input parameter float q = 4.3 [[ min: 3.0, max: 8.0 ]];
+    state float g[31];
+    state float c[31];
+    state float norm[31];
+    state float m[31];
+    state float s1[31];
+    state float s2[31];
+    state float F[31];
+    state float lowOld;
+    state float midOld;
+    state float highOld;
+    state float qOld;
+
+    init {
+        F[0] = 20.0;
+        F[1] = 25.0;
+        F[2] = 31.5;
+        F[3] = 40.0;
+        F[4] = 50.0;
+        F[5] = 63.0;
+        F[6] = 80.0;
+        F[7] = 100.0;
+        F[8] = 125.0;
+        F[9] = 160.0;
+        F[10] = 200.0;
+        F[11] = 250.0;
+        F[12] = 315.0;
+        F[13] = 400.0;
+        F[14] = 500.0;
+        F[15] = 630.0;
+        F[16] = 800.0;
+        F[17] = 1000.0;
+        F[18] = 1250.0;
+        F[19] = 1600.0;
+        F[20] = 2000.0;
+        F[21] = 2500.0;
+        F[22] = 3150.0;
+        F[23] = 4000.0;
+        F[24] = 5000.0;
+        F[25] = 6300.0;
+        F[26] = 8000.0;
+        F[27] = 10000.0;
+        F[28] = 12500.0;
+        F[29] = 16000.0;
+        F[30] = 20000.0;
+        lowOld = -1000.0;
+        midOld = -1000.0;
+        highOld = -1000.0;
+        qOld = -1000.0;
+    }
+
+    process {
+        if (low != lowOld || mid != midOld || high != highOld || q != qOld) {
+            for k in 0..31 {
+                let p = float (k) / 15.0;
+                let db = low * max (0.0, 1.0 - p) + mid * (1.0 - abs (p - 1.0)) + high * max (0.0, p - 1.0);
+                let A = pow (10.0, db / 40.0);
+                let t = tan (max (0.0, min (pi * F[k] / sampleRate, 0.499 * pi)));
+                let r = 1.0 / (q * A);
+                g[k] = t;
+                c[k] = t + r;
+                norm[k] = 1.0 / (1.0 + t * (t + r));
+                m[k] = r * (A * A - 1.0);
+            }
+            lowOld = low;
+            midOld = mid;
+            highOld = high;
+            qOld = q;
+        }
+        float x = in1;
+        for k in 0..31 {
+            let d1 = g[k] * ((x - c[k] * s1[k] - s2[k]) * norm[k]);
+            let v1 = d1 + s1[k];
+            let d2 = g[k] * v1;
+            s1[k] = v1 + d1;
+            s2[k] = s2[k] + 2.0 * d2;
+            x = x + m[k] * v1;
+        }
+        out1 = x;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Geq31;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

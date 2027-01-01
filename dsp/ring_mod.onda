@@ -1,0 +1,17 @@
+# ring_mod: a ring modulator: the input times a sine carrier, mixed with the input. Textbook form.
+
+params:
+  freq = 440.0 {1.0, 5000.0}
+  mix = 0.8 {0.0, 1.0}
+
+init:
+  ph = 0.0
+
+block:
+  inc = freq * (1.0 / SR)
+  sample:
+    x = in1
+    p = ph + inc
+    p -= floor(p)
+    ph = p
+    out1 = x * (1.0 - mix) + mix * (x * sin(TWO_PI * p))

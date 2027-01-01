@@ -1,0 +1,6 @@
+# key	faust	onda	cxx	flow	update
+depth	/pwm_blamp/depth	depth	p->depth = v	s.depth = v	1
+freq	/pwm_blamp/freq	freq	p->freq = v	s.freq = v	1
+mix	/pwm_blamp/mix	mix	p->mix = v	s.mix = v	1
+rate	/pwm_blamp/rate	rate	p->rate = v	s.rate = v	1
+width	/pwm_blamp/width	width	p->width = v	s.width = v	1

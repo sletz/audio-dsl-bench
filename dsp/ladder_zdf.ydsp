@@ -1,0 +1,45 @@
+// ladder_zdf: the linear four-pole ladder low-pass filter with its feedback solved without a delay. Faust's
+// ve.moogLadder.
+processor LadderZdf {
+    input stream in1;
+    output stream out1;
+    input parameter float cutoff = 0.5 [[ min: 0.1, max: 0.95 ]];
+    input parameter float q = 8.0 [[ min: 0.7, max: 20.0 ]];
+    state float s1;
+    state float s2;
+    state float s3;
+    state float s4;
+
+    process {
+        let ROOT_HALF = 0.7071067812;
+        let w = tan (pi * 2.0 * pow (10.0, 3.0 * cutoff + 1.0) / sampleRate);
+        let g = w / (1.0 + w);
+        let k = 4.0 * (q - ROOT_HALF) / (25.0 - ROOT_HALF);
+        let norm = 1.0 / (1.0 + k * g * g * g * g);
+        let c4 = 1.0 - g;
+        let c3 = g * c4;
+        let c2 = g * c3;
+        let c1 = g * c2;
+        let u = (in1 - k * (c1 * s1 + c2 * s2 + c3 * s3 + c4 * s4)) * norm;
+        let v1 = g * (u - s1);
+        let y1 = v1 + s1;
+        let v2 = g * (y1 - s2);
+        let y2 = v2 + s2;
+        let v3 = g * (y2 - s3);
+        let y3 = v3 + s3;
+        let v4 = g * (y3 - s4);
+        let y4 = v4 + s4;
+        s1 = v1 + y1;
+        s2 = v2 + y2;
+        s3 = v3 + y3;
+        s4 = v4 + y4;
+        out1 = y4;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = LadderZdf;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

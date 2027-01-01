@@ -1,0 +1,50 @@
+// saw_blep: a sawtooth whose step is rounded by a two-sample polynomial (PolyBLEP), then a one-pole lowpass.
+processor SawBlep
+{
+    output stream float out1;
+    input event float freq [[ min: 20.0f, max: 4000.0f, init: 220.0f ]];
+    input event float cutoff [[ min: 50.0f, max: 15000.0f, init: 4000.0f ]];
+
+    float freqV = 220.0f;
+    float cutoffV = 4000.0f;
+    float inc, a, ph, lp;
+
+    event freq (float v) { freqV = v; update(); }
+    event cutoff (float v) { cutoffV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        inc = freqV / sr;
+        a = 1.0f - exp (-float (twoPi) * cutoffV / sr);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            ph += inc;
+            ph -= floor (ph);
+            var b = 0.0f;
+            if (ph < inc)
+            {
+                let u = ph / inc;
+                b = 2.0f * u - u * u - 1.0f;
+            }
+            else if (ph > 1.0f - inc)
+            {
+                let u = (ph - 1.0f) / inc;
+                b = u * u + 2.0f * u + 1.0f;
+            }
+            lp = a * (2.0f * ph - 1.0f - b) + (1.0f - a) * lp;
+            out1 <- lp * 0.5f;
+            advance();
+        }
+    }
+}

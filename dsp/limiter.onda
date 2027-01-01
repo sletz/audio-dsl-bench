@@ -1,0 +1,31 @@
+# limiter: a stereo lookahead limiter: a peak follower on the louder channel, a smoothed gain, and both
+# channels delayed by 64 samples.
+
+params:
+  threshold = 0.2 {0.01, 1.0}
+  attack = 0.0005 {0.0001, 0.01}
+  release = 0.1 {0.01, 1.0}
+
+init:
+  env = 0.0
+  g = 0.0
+  dl: f32[64]
+  dr: f32[64]
+  w = 0
+
+block:
+  rel = exp(-1.0 / (release * SR))
+  att = 1.0 - exp(-1.0 / (attack * SR))
+  keep = 1.0 - att
+  sample:
+    l = in1
+    r = in2
+    env = max(max(abs(l), abs(r)), env * rel)
+    g = att * min(1.0, threshold / max(0.000000001, env)) + keep * g
+    xl = dl[w & 63]
+    xr = dr[w & 63]
+    dl[w & 63] = l
+    dr[w & 63] = r
+    w = (w + 1) & 63
+    out1 = xl * g
+    out2 = xr * g

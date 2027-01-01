@@ -1,0 +1,64 @@
+// chorus3: a stereo chorus: three taps of one delay line, each moved by a sine a third of a cycle from the
+// next, read with linear interpolation.
+processor Chorus3
+{
+    input stream float in1;
+    output stream float out1;
+    output stream float out2;
+    input event float rate [[ min: 0.01f, max: 10.0f, init: 0.7f ]];
+    input event float delay [[ min: 5.0f, max: 40.0f, init: 15.0f ]];
+    input event float depth [[ min: 0.0f, max: 5.0f, init: 3.0f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float rateV = 0.7f;
+    float delayV = 15.0f;
+    float depthV = 3.0f;
+    float mixV = 0.5f;
+    float inc, ms, ph;
+    float[4096] buf;
+    wrap<4096> w;
+
+    event rate (float v) { rateV = v; update(); }
+    event delay (float v) { delayV = v; update(); }
+    event depth (float v) { depthV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        inc = rateV / sr;
+        ms = 0.001f * sr;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    float tap (float k)
+    {
+        let d = (delayV + depthV * sin (float (twoPi) * (ph + k / 3.0f))) * ms;
+        let id = int (max (0.0f, min (4000.0f, d)));
+        let fr = d - float (id);
+        return buf[wrap<4096> (w - id)] * (1.0f - fr) + buf[wrap<4096> (w - id - 1)] * fr;
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            ph += inc;
+            ph -= floor (ph);
+            buf[w] = x;
+            let t0 = tap (0.0f);
+            let t1 = tap (1.0f);
+            let t2 = tap (2.0f);
+            w++;
+            out1 <- x * (1.0f - mixV) + mixV * (t0 + 0.5f * t1);
+            out2 <- x * (1.0f - mixV) + mixV * (t2 + 0.5f * t1);
+            advance();
+        }
+    }
+}

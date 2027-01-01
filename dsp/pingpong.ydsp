@@ -1,0 +1,39 @@
+// pingpong: a stereo ping-pong delay: each channel's line is fed by its own input and by the other channel's
+// echo, which passes a one-pole lowpass. Textbook form.
+processor Pingpong {
+    input stream in1;
+    input stream in2;
+    output stream out1;
+    output stream out2;
+    input parameter float time = 250.0 [[ min: 10.0, max: 1000.0 ]];
+    input parameter float feedback = 0.5 [[ min: 0.0, max: 0.95 ]];
+    input parameter float tone = 4000.0 [[ min: 200.0, max: 15000.0 ]];
+    input parameter float mix = 0.5 [[ min: 0.0, max: 1.0 ]];
+    state float yl, yr;
+    state float bl[65536];
+    state float br[65536];
+    state int w;
+
+    process {
+        let k = 1.0 - exp (-2.0 * pi * tone / sampleRate);
+        let d = int (max (1.0, min (65535.0, time * (0.001 * sampleRate) + 0.5)));
+        let l = in1;
+        let r = in2;
+        yl = k * bl[(w - d) & 65535] + (1.0 - k) * yl;
+        yr = k * br[(w - d) & 65535] + (1.0 - k) * yr;
+        bl[w & 65535] = l + feedback * yr;
+        br[w & 65535] = r + feedback * yl;
+        w = (w + 1) & 65535;
+        out1 = l * (1.0 - mix) + mix * yl;
+        out2 = r * (1.0 - mix) + mix * yr;
+    }
+}
+
+graph Main {
+    input stream in1;
+    input stream in2;
+    output stream out1;
+    output stream out2;
+    node p = Pingpong;
+    connection { in1 -> p.in1; in2 -> p.in2; p.out1 -> out1; p.out2 -> out2; }
+}

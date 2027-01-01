@@ -1,0 +1,67 @@
+// fdn16: a feedback delay network after Jot and Chaigne 1991: sixteen lines of prime length, a gain and a one-
+// pole lowpass on each that set the decay, and a Householder feedback matrix.
+processor Fdn16
+{
+    input stream float in1;
+    output stream float out1;
+    output stream float out2;
+    input event float decay [[ min: 0.1f, max: 10.0f, init: 2.0f ]];
+    input event float damp [[ min: 0.0f, max: 0.95f, init: 0.3f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 0.4f ]];
+
+    float decayV = 2.0f;
+    float dampV = 0.3f;
+    float mixV = 0.4f;
+    let L = int[16] (1013, 1103, 1193, 1291, 1399, 1499, 1601, 1709, 1823, 1931, 2053, 2179, 2309, 2447, 2591, 2741);
+    float[16] g, y, st;
+    float[16, 4096] buf;
+    wrap<4096> w;
+
+    event decay (float v) { decayV = v; update(); }
+    event damp (float v) { dampV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<16> i)
+            g[i] = pow (10.0f, -3.0f * float (L[i]) / (decayV * sr)) * (1.0f - dampV);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            var total = 0.0f;
+            for (wrap<16> i)
+            {
+                st[i] = g[i] * y[i] + dampV * st[i];
+                total += st[i];
+            }
+            let back = x - 0.125f * total;
+            for (wrap<16> i)
+            {
+                y[i] = buf[i, wrap<4096> (w - L[i] + 1)];
+                buf[i, w] = st[i] + back;
+            }
+            w++;
+            var l = 0.0f;
+            var r = 0.0f;
+            for (wrap<8> i)
+            {
+                l += y.at (2 * i);
+                r += y.at (2 * i + 1);
+            }
+            out1 <- x * (1.0f - mixV) + mixV * (0.25f * l);
+            out2 <- x * (1.0f - mixV) + mixV * (0.25f * r);
+            advance();
+        }
+    }
+}

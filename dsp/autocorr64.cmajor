@@ -1,0 +1,57 @@
+// autocorr64: a running autocorrelation at lags 1 to 64, each product averaged by a one-pole filter. The first
+// output is the strongest lag over 64, or zero when its strength is under the threshold; the second is that
+// strength, relative to the power.
+processor Autocorr64
+{
+    input stream float in1;
+    output stream float out1;
+    output stream float out2;
+    input event float time [[ min: 0.005f, max: 0.2f, init: 0.02f ]];
+    input event float threshold [[ min: 0.0f, max: 0.5f, init: 0.05f ]];
+
+    float timeV = 0.02f;
+    float thresholdV = 0.05f;
+    float a;
+    float[65] r;
+    float[128] buf;
+    wrap<128> w;
+
+    event time (float v) { timeV = v; update(); }
+    event threshold (float v) { thresholdV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        a = 1.0f - exp (-1.0f / (timeV * sr));
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            buf[w] = x;
+            for (wrap<65> k)
+                r[k] = a * (x * buf[wrap<128> (w - k)]) + (1.0f - a) * r[k];
+            w++;
+            var best = r[1];
+            var lag = 1;
+            for (int k = 2; k < 65; ++k)
+                if (r.at (k) > best)
+                {
+                    best = r.at (k);
+                    lag = k;
+                }
+            let strength = best / max (1.0e-9f, r[0]);
+            out1 <- strength > thresholdV ? float (lag) / 64.0f : 0.0f;
+            out2 <- strength;
+            advance();
+        }
+    }
+}

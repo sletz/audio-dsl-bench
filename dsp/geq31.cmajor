@@ -1,0 +1,72 @@
+// geq31: a graphic equaliser: 31 peaking filters in series at the third-octave centres of ISO 266. Each has
+// the transfer function of the RBJ cookbook's peaking filter and is built as a state-variable section, which
+// stays accurate in single precision at 20 Hz. The gains in dB lie on two straight lines through low (20 Hz),
+// mid (630 Hz) and high (20 kHz). Faust's fi.svf.bell.
+processor Geq31
+{
+    input stream float in1;
+    output stream float out1;
+    input event float low [[ min: -12.0f, max: 12.0f, init: 4.0f ]];
+    input event float mid [[ min: -12.0f, max: 12.0f, init: -3.0f ]];
+    input event float high [[ min: -12.0f, max: 12.0f, init: 5.0f ]];
+    input event float q [[ min: 3.0f, max: 8.0f, init: 4.3f ]];
+
+    float lowV = 4.0f;
+    float midV = -3.0f;
+    float highV = 5.0f;
+    float qV = 4.3f;
+    let F = float[31] (20.0f, 25.0f, 31.5f, 40.0f, 50.0f, 63.0f, 80.0f, 100.0f, 125.0f, 160.0f, 200.0f, 250.0f, 315.0f, 400.0f, 500.0f, 630.0f, 800.0f, 1000.0f, 1250.0f, 1600.0f, 2000.0f, 2500.0f, 3150.0f, 4000.0f, 5000.0f, 6300.0f, 8000.0f, 10000.0f, 12500.0f, 16000.0f, 20000.0f);
+    float[31] g;
+    float[31] c;
+    float[31] norm;
+    float[31] m;
+    float[31] s1;
+    float[31] s2;
+
+    event low (float v) { lowV = v; update(); }
+    event mid (float v) { midV = v; update(); }
+    event high (float v) { highV = v; update(); }
+    event q (float v) { qV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<31> k)
+        {
+            let p = float (k) / 15.0f;
+            let db = lowV * max (0.0f, 1.0f - p) + midV * (1.0f - abs (p - 1.0f)) + highV * max (0.0f, p - 1.0f);
+            let A = pow (10.0f, db / 40.0f);
+            let t = tan (max (0.0f, min (float (pi) * F[k] / sr, 0.499f * float (pi))));
+            let r = 1.0f / (qV * A);
+            g[k] = t;
+            c[k] = t + r;
+            norm[k] = 1.0f / (1.0f + t * (t + r));
+            m[k] = r * (A * A - 1.0f);
+        }
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            var x = in1;
+            for (wrap<31> k)
+            {
+                let d1 = g[k] * ((x - c[k] * s1[k] - s2[k]) * norm[k]);
+                let v1 = d1 + s1[k];
+                let d2 = g[k] * v1;
+                s1[k] = v1 + d1;
+                s2[k] = s2[k] + 2.0f * d2;
+                x = x + m[k] * v1;
+            }
+            out1 <- x;
+            advance();
+        }
+    }
+}

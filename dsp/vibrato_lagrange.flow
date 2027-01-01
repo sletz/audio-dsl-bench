@@ -1,0 +1,80 @@
+# vibrato_lagrange: a vibrato: a delay around 5 ms moved by a sine and read by third-order Lagrange
+# interpolation, de.fdelay3 of Faust's libraries.
+
+extern {
+    function sinf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const THREE: f32 = 3.0
+const ZERO: f32 = 0.0
+const HALF: f32 = 0.5
+const MINUS_HALF: f32 = -0.5
+const SIXTH: f32 = 0.16666666666666666
+const MINUS_SIXTH: f32 = -0.16666666666666666
+const TWO_PI: f32 = 6.2831853071795862
+const MS: f32 = 0.001
+const CENTRE: f32 = 5.0
+const OFFSET: f32 = 0.999995
+const LONGEST: f32 = 2044.0
+
+struct Dsp {
+    rate: f32
+    depth: f32
+    mix: f32
+    sample_rate: f32
+    inc: f32
+    ms: f32
+    ph: f32
+    buf: array<f32, 2048>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.inc = s.rate * (ONE / sr)
+    s.ms = MS * sr
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.rate = 5.0
+    s.depth = 1.0
+    s.mix = 1.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let di: f32 = s.inc
+    let dep: f32 = s.depth
+    let scale: f32 = s.ms
+    let m: f32 = s.mix
+    let mut p: f32 = s.ph
+    let mut c: i32 = s.w
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        p += di
+        p -= floorf(p)
+        s.buf[c] = x
+        let dm: f32 = (CENTRE + dep * sinf(TWO_PI * p)) * scale - OFFSET
+        let id: i32 = fmaxf(ZERO, fminf(LONGEST, dm)) as i32
+        let f0: f32 = OFFSET + (dm - floorf(dm))
+        let f1: f32 = f0 - ONE
+        let f2: f32 = f0 - TWO
+        let f3: f32 = f0 - THREE
+        let y: f32 = s.buf[(c - id) & 2047] * (f1 * f2 * f3 * MINUS_SIXTH) + s.buf[(c - id - 1) & 2047] * (f0 * f2 * f3 * HALF) + s.buf[(c - id - 2) & 2047] * (f0 * f1 * f3 * MINUS_HALF) + s.buf[(c - id - 3) & 2047] * (f0 * f1 * f2 * SIXTH)
+        c = (c + 1) & 2047
+        out1[i] = x * (ONE - m) + m * y
+    }
+    s.ph = p
+    s.w = c
+}

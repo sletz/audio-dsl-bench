@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+freq	/ring_mod/freq	freq	p->freq = v	s.freq = v	1
+mix	/ring_mod/mix	mix	p->mix = v	s.mix = v	1

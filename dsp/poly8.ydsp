@@ -1,0 +1,91 @@
+// poly8: eight subtractive voices on a fixed chord, started one after another by a counter: a PolyBLEP
+// sawtooth, a state-variable lowpass whose tangent coefficient is raised by the envelope, and en.adsr, summed.
+processor Poly8 {
+    output stream out1;
+    input parameter float freq = 110.0 [[ min: 40.0, max: 440.0 ]];
+    input parameter float cutoff = 800.0 [[ min: 60.0, max: 6000.0 ]];
+    input parameter float res = 0.6 [[ min: 0.0, max: 0.95 ]];
+    input parameter float sweep = 2.0 [[ min: 0.0, max: 4.0 ]];
+    input parameter float rate = 1.0 [[ min: 0.2, max: 4.0 ]];
+    state float step[8];
+    state float inc[8];
+    state float r[8];
+    state float ph[8];
+    state float s1[8];
+    state float s2[8];
+    state float on[8];
+    state int off[8];
+    state int held[8];
+    state float an, up, down, top, rel, f0;
+    state int count;
+
+    init {
+        step[0] = 1.0 / sampleRate;
+        step[1] = 1.5 / sampleRate;
+        step[2] = 2.0 / sampleRate;
+        step[3] = 2.3784142 / sampleRate;
+        step[4] = 2.9966142 / sampleRate;
+        step[5] = 3.5635949 / sampleRate;
+        step[6] = 4.0 / sampleRate;
+        step[7] = 4.4898482 / sampleRate;
+        an = max (1.0, 0.01 * sampleRate);
+        up = 1.0 / an;
+        down = (1.0 - 0.6) / max (1.0, 0.2 * sampleRate);
+        top = 1.0 + an * down;
+        rel = 1.0 / max (1.0, 0.15 * sampleRate);
+    }
+
+    process {
+        if (freq != f0) {
+            for v in 0..8 {
+                inc[v] = step[v] * freq;
+                r[v] = 1.0 / inc[v];
+            }
+            f0 = freq;
+        }
+        let g0 = tan (pi * cutoff / sampleRate);
+        let k = 2.0 * (1.0 - res);
+        let period = int (sampleRate / rate);
+        let open = period / 2;
+        let stride = period / 8;
+        count += 1;
+        if (count >= period) { count = 0; }
+        float acc = 0.0;
+        for v in 0..8 {
+            let raw = count + v * stride;
+            let place = raw >= period ? raw - period : raw;
+            let gate = place < open ? 1 : 0;
+            let t = (held[v] < gate ? 0.0 : on[v]) + float (gate);
+            held[v] = gate;
+            on[v] = t;
+            off[v] = gate == 0 ? off[v] + 1 : 0;
+            let env = max (0.0, min (t * up, max (top - t * down, 0.6)) * (1.0 - float (off[v]) * rel));
+            let d = inc[v];
+            float p = ph[v] + d;
+            p -= floor (p);
+            ph[v] = p;
+            float edge = 0.0;
+            if (p < d) {
+                let a = 1.0 - p * r[v];
+                edge = -(a * a);
+            } else if (p > 1.0 - d) {
+                let b = 1.0 + (p - 1.0) * r[v];
+                edge = b * b;
+            }
+            let x = 2.0 * p - 1.0 - edge;
+            let g = g0 * (1.0 + sweep * env);
+            let v1 = (s1[v] + g * (x - s2[v])) * (1.0 / (1.0 + g * (g + k)));
+            let v2 = s2[v] + g * v1;
+            s1[v] = 2.0 * v1 - s1[v];
+            s2[v] = 2.0 * v2 - s2[v];
+            acc += v2 * env;
+        }
+        out1 = acc * 0.2;
+    }
+}
+
+graph Main {
+    output stream out1;
+    node p = Poly8;
+    connection { p.out1 -> out1; }
+}

@@ -1,0 +1,105 @@
+// poly8: eight subtractive voices on a fixed chord, started one after another by a counter: a PolyBLEP
+// sawtooth, a state-variable lowpass whose tangent coefficient is raised by the envelope, and en.adsr, summed.
+processor Poly8
+{
+    output stream float out1;
+    input event float freq [[ min: 40.0f, max: 440.0f, init: 110.0f ]];
+    input event float cutoff [[ min: 60.0f, max: 6000.0f, init: 800.0f ]];
+    input event float res [[ min: 0.0f, max: 0.95f, init: 0.6f ]];
+    input event float sweep [[ min: 0.0f, max: 4.0f, init: 2.0f ]];
+    input event float rate [[ min: 0.2f, max: 4.0f, init: 1.0f ]];
+
+    float freqV = 110.0f;
+    float cutoffV = 800.0f;
+    float resV = 0.6f;
+    float sweepV = 2.0f;
+    float rateV = 1.0f;
+    let NOTE = float[8] (1.0f, 1.5f, 2.0f, 2.3784142f, 2.9966142f, 3.5635949f, 4.0f, 4.4898482f);
+    float[8] step, inc, r, ph, s1, s2, on;
+    int[8] off, held;
+    float an, up, down, top, rel, g0, k;
+    int period, count;
+
+    event freq (float v) { freqV = v; update(); }
+    event cutoff (float v) { cutoffV = v; update(); }
+    event res (float v) { resV = v; update(); }
+    event sweep (float v) { sweepV = v; update(); }
+    event rate (float v) { rateV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<8> v)
+        {
+            inc[v] = step[v] * freqV;
+            r[v] = 1.0f / inc[v];
+        }
+        g0 = tan (float (pi) * cutoffV / sr);
+        k = 2.0f * (1.0f - resV);
+        period = int (sr / rateV);
+    }
+
+    void init()
+    {
+        let fs = float (processor.frequency);
+        for (wrap<8> v)
+            step[v] = NOTE[v] / fs;
+        an = max (1.0f, 0.01f * fs);
+        up = 1.0f / an;
+        down = (1.0f - 0.6f) / max (1.0f, 0.2f * fs);
+        top = 1.0f + an * down;
+        rel = 1.0f / max (1.0f, 0.15f * fs);
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            ++count;
+            if (count >= period)
+                count = 0;
+            let open = period / 2;
+            let stride = period / 8;
+            var acc = 0.0f;
+            for (wrap<8> v)
+            {
+                var place = count + int (v) * stride;
+                if (place >= period)
+                    place -= period;
+                let gate = place < open ? 1 : 0;
+                if (held[v] < gate)
+                    on[v] = 0.0f;
+                held[v] = gate;
+                let t = on[v] + float (gate);
+                on[v] = t;
+                off[v] = gate == 0 ? off[v] + 1 : 0;
+                let env = max (0.0f, min (t * up, max (top - t * down, 0.6f)) * (1.0f - float (off[v]) * rel));
+                let d = inc[v];
+                var p = ph[v] + d;
+                p -= floor (p);
+                ph[v] = p;
+                var e = 0.0f;
+                if (p < d)
+                {
+                    let a = 1.0f - p * r[v];
+                    e = -(a * a);
+                }
+                else if (p > 1.0f - d)
+                {
+                    let b = 1.0f + (p - 1.0f) * r[v];
+                    e = b * b;
+                }
+                let x = 2.0f * p - 1.0f - e;
+                let g = g0 * (1.0f + sweepV * env);
+                let v1 = (s1[v] + g * (x - s2[v])) * (1.0f / (1.0f + g * (g + k)));
+                let v2 = s2[v] + g * v1;
+                s1[v] = 2.0f * v1 - s1[v];
+                s2[v] = 2.0f * v2 - s2[v];
+                acc += v2 * env;
+            }
+            out1 <- acc * 0.2f;
+            advance();
+        }
+    }
+}

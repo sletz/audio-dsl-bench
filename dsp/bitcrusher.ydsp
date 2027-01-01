@@ -1,0 +1,30 @@
+// bitcrusher: a bit crusher: a counter in whole hertz holds the input at a lower sample rate, and the held
+// value is clipped and rounded to a word length that may be fractional. Source: textbook.
+processor Bitcrusher {
+    input stream in1;
+    output stream out1;
+    input parameter float rate = 8000.0 [[ min: 200.0, max: 24000.0 ]];
+    input parameter float bits = 6.0 [[ min: 1.0, max: 16.0 ]];
+    input parameter float drive = 1.0 [[ min: 0.1, max: 10.0 ]];
+    input parameter float mix = 1.0 [[ min: 0.0, max: 1.0 ]];
+    state int ph;
+    state float held;
+
+    process {
+        let steps = pow (2.0, bits - 1.0);
+        let unit = 1.0 / steps;
+        let x = in1;
+        let full = int (sampleRate);
+        let p = ph + int (rate);
+        ph = select (p >= full, p - full, p);
+        held = select (p >= full, x, held);
+        out1 = x * (1.0 - mix) + mix * (floor (max (-1.0, min (1.0, drive * held)) * steps + 0.5) * unit);
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Bitcrusher;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

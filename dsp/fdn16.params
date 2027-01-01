@@ -1,0 +1,4 @@
+# key	faust	onda	cxx	flow	update
+damp	/fdn16/damp	damp	p->damp = v	s.damp = v	1
+decay	/fdn16/decay	decay	p->decay = v	s.decay = v	1
+mix	/fdn16/mix	mix	p->mix = v	s.mix = v	1

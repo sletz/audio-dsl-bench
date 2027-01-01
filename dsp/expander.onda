@@ -1,0 +1,56 @@
+# expander: a downward expander: the sliding maximum of the level over the hold time, an attack and release
+# one-pole, a gain computer with a 6 dB knee and a 40 dB range. Source: co.expander_N_chan of Faust's
+# compressors.lib, one channel.
+
+const MIN_LEVEL = pow(2.0, -126.0)
+
+params:
+  threshold = -4.0 {-60.0, 0.0}
+  strength = 2.0 {0.1, 10.0}
+  attack = 0.005 {0.0005, 0.1}
+  hold = 0.01 {0.001, 0.08}
+  release = 0.1 {0.005, 1.0}
+
+init:
+  buf: f32[4096]
+  w = 0
+  env = 0.0
+
+block:
+  pa = exp(-1.0 / (attack * SR))
+  pr = exp(-1.0 / (release * SR))
+  below = threshold - 3.0
+  above = threshold + 3.0
+  used: i32[12]
+  off: i32[12]
+  len = i32(hold * SR)
+  sum = 0
+  for i in 0..12:
+    used[i] = (len >> i) & 1
+    off[i] = sum
+    sum += used[i] << i
+  sample:
+    x = in1
+    m = abs(x)
+    top = 0.0
+    for i in 0..12:
+      size = 1 << i
+      p = size + (w & (size - 1))
+      old = buf[p]
+      buf[p] = m
+      if used[i] != 0:
+        top = max(top, buf[size + ((w - off[i]) & (size - 1))])
+      m = max(m, old)
+    w = (w + 1) & 4095
+    c = pr
+    if top > env:
+      c = pa
+    env = env + (1.0 - c) * (top - env)
+    lev = 20.0 * (log(max(MIN_LEVEL, env)) * 0.4342944819)
+    g = 0.0
+    if lev <= below:
+      g = lev - threshold
+    elif lev <= above:
+      d = lev - threshold - 3.0
+      g = d * d * -0.083333333
+    out1 = x * pow(10.0, 0.05 * max(-40.0, g * strength))

@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+drive	/gru8/drive	drive	p->drive = v	s.drive = v	1
+level	/gru8/level	level	p->level = v	s.level = v	1

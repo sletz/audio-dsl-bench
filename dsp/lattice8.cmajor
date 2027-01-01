@@ -1,0 +1,53 @@
+// lattice8: an eighth-order lattice-ladder filter: the forward wave runs down the eight reflection
+// coefficients, the backward wave comes back up one sample late, and the output is a weighted sum of the
+// backward waves.
+processor Lattice8
+{
+    input stream float in1;
+    output stream float out1;
+    input event float depth [[ min: 0.0f, max: 1.0f, init: 0.9f ]];
+    input event float gain [[ min: 0.0f, max: 2.0f, init: 0.5f ]];
+
+    float depthV = 0.9f;
+    float gainV = 0.5f;
+    let K = float[8] (0.92f, -0.85f, 0.7f, -0.62f, 0.48f, -0.35f, 0.22f, -0.12f);
+    let V = float[9] (0.05f, 0.1f, 0.18f, 0.25f, 0.3f, 0.25f, 0.18f, 0.1f, 0.05f);
+    float[8] k;
+    float[9] b;
+
+    event depth (float v) { depthV = v; update(); }
+    event gain (float v) { gainV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<8> i)
+            k[i] = depthV * K[i];
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            var f = in1;
+            var acc = 0.0f;
+            for (int j = 0; j < 8; ++j)
+            {
+                let i = 7 - j;
+                f = f - k.at (i) * b.at (i);
+                let t = k.at (i) * f + b.at (i);
+                b.at (i + 1) = t;
+                acc += V.at (i + 1) * t;
+            }
+            b[0] = f;
+            out1 <- (acc + V[0] * f) * gainV;
+            advance();
+        }
+    }
+}

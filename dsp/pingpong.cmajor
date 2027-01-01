@@ -1,0 +1,58 @@
+// pingpong: a stereo ping-pong delay: each channel's line is fed by its own input and by the other channel's
+// echo, which passes a one-pole lowpass. Textbook form.
+processor Pingpong
+{
+    input stream float in1;
+    input stream float in2;
+    output stream float out1;
+    output stream float out2;
+    input event float time [[ min: 10.0f, max: 1000.0f, init: 250.0f ]];
+    input event float feedback [[ min: 0.0f, max: 0.95f, init: 0.5f ]];
+    input event float tone [[ min: 200.0f, max: 15000.0f, init: 4000.0f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float timeV = 250.0f;
+    float feedbackV = 0.5f;
+    float toneV = 4000.0f;
+    float mixV = 0.5f;
+    float k, yl, yr;
+    int d;
+    float[65536] bl, br;
+    wrap<65536> w;
+
+    event time (float v) { timeV = v; update(); }
+    event feedback (float v) { feedbackV = v; update(); }
+    event tone (float v) { toneV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        k = 1.0f - exp (-float (twoPi) * toneV / sr);
+        d = int (max (1.0f, min (65535.0f, timeV * (0.001f * sr) + 0.5f)));
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let l = in1;
+            let r = in2;
+            let p = wrap<65536> (w - d);
+            yl = k * bl[p] + (1.0f - k) * yl;
+            yr = k * br[p] + (1.0f - k) * yr;
+            bl[w] = l + feedbackV * yr;
+            br[w] = r + feedbackV * yl;
+            w++;
+            out1 <- l * (1.0f - mixV) + mixV * yl;
+            out2 <- r * (1.0f - mixV) + mixV * yr;
+            advance();
+        }
+    }
+}

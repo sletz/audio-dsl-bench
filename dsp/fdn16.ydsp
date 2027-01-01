@@ -1,0 +1,73 @@
+// fdn16: a feedback delay network after Jot and Chaigne 1991: sixteen lines of prime length, a gain and a one-
+// pole lowpass on each that set the decay, and a Householder feedback matrix.
+processor Fdn16 {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    input parameter float decay = 2.0 [[ min: 0.1, max: 10.0 ]];
+    input parameter float damp = 0.3 [[ min: 0.0, max: 0.95 ]];
+    input parameter float mix = 0.4 [[ min: 0.0, max: 1.0 ]];
+    state int L[16];
+    state float g[16];
+    state float y[16];
+    state float st[16];
+    state float buf[65536];
+    state int w;
+    state float decay0, damp0;
+
+    init {
+        L[0] = 1013;
+        L[1] = 1103;
+        L[2] = 1193;
+        L[3] = 1291;
+        L[4] = 1399;
+        L[5] = 1499;
+        L[6] = 1601;
+        L[7] = 1709;
+        L[8] = 1823;
+        L[9] = 1931;
+        L[10] = 2053;
+        L[11] = 2179;
+        L[12] = 2309;
+        L[13] = 2447;
+        L[14] = 2591;
+        L[15] = 2741;
+    }
+
+    process {
+        if (decay != decay0 || damp != damp0) {
+            for i in 0..16 { g[i] = pow (10.0, -3.0 * float (L[i]) / (decay * sampleRate)) * (1.0 - damp); }
+            decay0 = decay;
+            damp0 = damp;
+        }
+        let x = in1;
+        float total = 0.0;
+        for i in 0..16 {
+            let v = g[i] * y[i] + damp * st[i];
+            st[i] = v;
+            total += v;
+        }
+        let back = x - 0.125 * total;
+        for i in 0..16 {
+            y[i] = buf[i * 4096 + ((w - L[i] + 1) & 4095)];
+            buf[i * 4096 + (w & 4095)] = st[i] + back;
+        }
+        w = (w + 1) & 4095;
+        float l = 0.0;
+        float r = 0.0;
+        for i in 0..8 {
+            l += y[2 * i];
+            r += y[2 * i + 1];
+        }
+        out1 = x * (1.0 - mix) + mix * (0.25 * l);
+        out2 = x * (1.0 - mix) + mix * (0.25 * r);
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    output stream out2;
+    node p = Fdn16;
+    connection { in1 -> p.in1; p.out1 -> out1; p.out2 -> out2; }
+}

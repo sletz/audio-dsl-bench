@@ -1,0 +1,53 @@
+// limiter: a stereo lookahead limiter: a peak follower on the louder channel, a smoothed gain, and both
+// channels delayed by 64 samples.
+processor Limiter
+{
+    input stream float in1;
+    input stream float in2;
+    output stream float out1;
+    output stream float out2;
+    input event float threshold [[ min: 0.01f, max: 1.0f, init: 0.2f ]];
+    input event float attack [[ min: 0.0001f, max: 0.01f, init: 0.0005f ]];
+    input event float release [[ min: 0.01f, max: 1.0f, init: 0.1f ]];
+
+    float thresholdV = 0.2f;
+    float attackV = 0.0005f;
+    float releaseV = 0.1f;
+    float rel, att, env, g;
+    float[64] dl, dr;
+    wrap<64> w;
+
+    event threshold (float v) { thresholdV = v; update(); }
+    event attack (float v) { attackV = v; update(); }
+    event release (float v) { releaseV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        rel = exp (-1.0f / (releaseV * sr));
+        att = 1.0f - exp (-1.0f / (attackV * sr));
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let l = in1;
+            let r = in2;
+            env = max (max (abs (l), abs (r)), env * rel);
+            g = att * min (1.0f, thresholdV / max (1.0e-9f, env)) + (1.0f - att) * g;
+            out1 <- dl[w] * g;
+            out2 <- dr[w] * g;
+            dl[w] = l;
+            dr[w] = r;
+            w++;
+            advance();
+        }
+    }
+}

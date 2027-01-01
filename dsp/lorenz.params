@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+beta	/lorenz/beta	beta	p->beta = v	s.beta = v	1
+rho	/lorenz/rho	rho	p->rho = v	s.rho = v	1
+sigma	/lorenz/sigma	sigma	p->sigma = v	s.sigma = v	1
+speed	/lorenz/speed	speed	p->speed = v	s.speed = v	1

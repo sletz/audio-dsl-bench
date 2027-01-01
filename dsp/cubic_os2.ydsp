@@ -1,0 +1,48 @@
+// cubic_os2: a cubic soft clipper at twice the sample rate: an eight-tap half-band interpolator, the clipper
+// on both phases, and the same half-band filter back down.
+processor CubicOs2 {
+    input stream in1;
+    output stream out1;
+    input parameter float drive = 3.0 [[ min: 0.1, max: 20.0 ]];
+    input parameter float level = 0.7 [[ min: 0.0, max: 1.0 ]];
+    state float H[8];
+    state float x[8];
+    state float ev[8];
+    state float o[5];
+
+    init {
+        H[0] = -0.01;
+        H[1] = 0.045;
+        H[2] = -0.15;
+        H[3] = 0.615;
+        H[4] = 0.615;
+        H[5] = -0.15;
+        H[6] = 0.045;
+        H[7] = -0.01;
+    }
+
+    process {
+        for j in 0..7 {
+            x[7 - j] = x[6 - j];
+            ev[7 - j] = ev[6 - j];
+        }
+        for j in 0..4 { o[4 - j] = o[3 - j]; }
+        x[0] = in1;
+        float up = 0.0;
+        for j in 0..8 { up += H[j] * x[j]; }
+        let u = max (-1.0, min (1.0, drive * x[3]));
+        ev[0] = u - u * u * u * (1.0 / 3.0);
+        let v = max (-1.0, min (1.0, drive * up));
+        o[0] = v - v * v * v * (1.0 / 3.0);
+        float down = 0.0;
+        for j in 0..8 { down += H[j] * ev[j]; }
+        out1 = (o[4] + down) * 0.5 * level;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = CubicOs2;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

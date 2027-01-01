@@ -1,0 +1,62 @@
+// expander: a downward expander: the sliding maximum of the level over the hold time, an attack and release
+// one-pole, a gain computer with a 6 dB knee and a 40 dB range. Source: co.expander_N_chan of Faust's
+// compressors.lib, one channel.
+processor Expander {
+    input stream in1;
+    output stream out1;
+    input parameter float threshold = -4.0 [[ min: -60.0, max: 0.0 ]];
+    input parameter float strength = 2.0 [[ min: 0.1, max: 10.0 ]];
+    input parameter float attack = 0.005 [[ min: 0.0005, max: 0.1 ]];
+    input parameter float hold = 0.01 [[ min: 0.001, max: 0.08 ]];
+    input parameter float release = 0.1 [[ min: 0.005, max: 1.0 ]];
+    state float buf[4096];
+    state int used[12];
+    state int off[12];
+    state int w;
+    state float env;
+    state float holdOld;
+
+    process {
+        if (hold != holdOld) {
+            let len = int (hold * sampleRate);
+            int sum = 0;
+            for i in 0..12 {
+                used[i] = (len >> i) & 1;
+                off[i] = sum;
+                sum += ((len >> i) & 1) << i;
+            }
+            holdOld = hold;
+        }
+        let pa = exp (-1.0 / (attack * sampleRate));
+        let pr = exp (-1.0 / (release * sampleRate));
+        let x = in1;
+        float m = abs (x);
+        float top = 0.0;
+        for i in 0..12 {
+            let size = 1 << i;
+            let p = size + (w & (size - 1));
+            let old = buf[p];
+            buf[p] = m;
+            if (used[i] != 0) {
+                top = max (top, buf[size + ((w - off[i]) & (size - 1))]);
+            }
+            m = max (m, old);
+        }
+        w = (w + 1) & 4095;
+        let c = select (top > env, pa, pr);
+        let ev = env + (1.0 - c) * (top - env);
+        env = ev;
+        let lev = 20.0 * log10 (max (1.175494351e-38, ev));
+        let d = lev - threshold - 3.0;
+        let knee = lev <= threshold + 3.0 ? d * d * -0.083333333 : 0.0;
+        let g = lev <= threshold - 3.0 ? lev - threshold : knee;
+        out1 = x * pow (10.0, 0.05 * max (-40.0, g * strength));
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Expander;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

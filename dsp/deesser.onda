@@ -1,0 +1,42 @@
+# deesser: a de-esser: a band-pass at the sibilance frequency drives a compressor whose gain is applied to the
+# whole signal. Source: textbook, from fi.svf.bp and co.compression_gain_mono of Faust's libraries.
+
+const MIN_LEVEL = pow(2.0, -126.0)
+
+params:
+  freq = 6500.0 {2000.0, 12000.0}
+  threshold = -30.0 {-60.0, 0.0}
+  ratio = 4.0 {1.0, 20.0}
+  release = 0.05 {0.005, 0.5}
+
+init:
+  s1 = 0.0
+  s2 = 0.0
+  env = 0.0
+  prev = 0.0
+  err = 0.0
+
+block:
+  g = tan(PI * freq / SR)
+  gk = g + 1.0
+  d = 1.0 / (1.0 + g * gk)
+  pa = exp(-1.0 / (0.001 * SR))
+  pr = exp(-1.0 / (release * SR))
+  pk = exp(-1.0 / (0.0005 * SR))
+  slope = 1.0 / ratio - 1.0
+  sample:
+    x = in1
+    hp = (x - gk * s1 - s2) * d
+    v1 = g * hp + s1
+    v2 = g * v1 + s2
+    s1 = v1 + g * hp
+    s2 = v2 + g * v1
+    a = abs(v1)
+    c = pr
+    if a > env:
+      c = pa
+    env = env + (1.0 - c) * (a - env)
+    gdb = max(20.0 * (log(max(MIN_LEVEL, env)) * 0.4342944819) - threshold, 0.0) * slope
+    err = pk * (err + (prev - gdb))
+    prev = gdb
+    out1 = x * pow(10.0, 0.05 * (gdb + err))

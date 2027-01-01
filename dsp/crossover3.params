@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+high	/crossover3/high	high	p->high = v	s.high = v	1
+low	/crossover3/low	low	p->low = v	s.low = v	1

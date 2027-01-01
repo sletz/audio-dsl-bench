@@ -1,0 +1,22 @@
+# allpass64: 64 equal first-order allpass filters in series, which delay low and high frequencies by different
+# times (Abel and Smith 2006), mixed with the dry signal. freq is where one section turns the phase by a
+# quarter cycle.
+
+params:
+  freq = 1000.0 {50.0, 15000.0}
+  mix = 0.5 {0.0, 1.0}
+
+init:
+  z: f32[64]
+
+block:
+  t = tan(PI * freq / SR)
+  a = (t - 1.0) / (t + 1.0)
+  sample:
+    x = in1
+    y = x
+    for k in 0..64:
+      v = a * y + z[k]
+      z[k] = y - a * v
+      y = v
+    out1 = x * (1.0 - mix) + mix * y

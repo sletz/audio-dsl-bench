@@ -1,0 +1,48 @@
+// allpass64: 64 equal first-order allpass filters in series, which delay low and high frequencies by different
+// times (Abel and Smith 2006), mixed with the dry signal. freq is where one section turns the phase by a
+// quarter cycle.
+processor Allpass64
+{
+    input stream float in1;
+    output stream float out1;
+    input event float freq [[ min: 50.0f, max: 15000.0f, init: 1000.0f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float freqV = 1000.0f;
+    float mixV = 0.5f;
+    float a;
+    float[64] z;
+
+    event freq (float v) { freqV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        let t = tan (float (pi) * freqV / sr);
+        a = (t - 1.0f) / (t + 1.0f);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            var y = x;
+            for (wrap<64> k)
+            {
+                let v = a * y + z[k];
+                z[k] = y - a * v;
+                y = v;
+            }
+            out1 <- x * (1.0f - mixV) + mixV * y;
+            advance();
+        }
+    }
+}

@@ -1,0 +1,71 @@
+// jcrev: Chowning's reverberator: three allpasses in series, then four feedback combs in parallel, mixed to
+// four outputs. re.jcrev of Faust's libraries with a gain and a dry and wet mix.
+processor Jcrev
+{
+    input stream float in1;
+    output stream float out1;
+    output stream float out2;
+    output stream float out3;
+    output stream float out4;
+    input event float gain [[ min: 0.0f, max: 4.0f, init: 1.0f ]];
+    input event float mix [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float gainV = 1.0f;
+    float mixV = 0.5f;
+    let N = int[4] (1601, 1867, 2053, 2251);
+    let G = float[4] (0.802f, 0.773f, 0.753f, 0.733f);
+    float[512] a0;
+    float[128] a1;
+    float[64] a2;
+    float[4, 4096] c;
+    float wet;
+    wrap<4096> w;
+
+    event gain (float v) { gainV = v; update(); }
+    event mix (float v) { mixV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        wet = mixV * gainV;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            let o0 = a0[wrap<512> (w - 347)];
+            let v0 = 0.06f * x + 0.7f * o0;
+            a0[wrap<512> (w)] = v0;
+            let o1 = a1[wrap<128> (w - 113)];
+            let v1 = o0 - 0.7f * v0 + 0.7f * o1;
+            a1[wrap<128> (w)] = v1;
+            let o2 = a2[wrap<64> (w - 37)];
+            let v2 = o1 - 0.7f * v1 + 0.7f * o2;
+            a2[wrap<64> (w)] = v2;
+            let s = o2 - 0.7f * v2;
+            float[4] y;
+            for (wrap<4> i)
+            {
+                y[i] = c[i, wrap<4096> (w - 1)];
+                c[i, w] = s + G[i] * c[i, wrap<4096> (w - N[i])];
+            }
+            w++;
+            let p = y[0] + y[1] + y[2] + y[3];
+            let a = y[1] - y[0] - y[2] + y[3];
+            let dry = x * (1.0f - mixV);
+            out1 <- dry + wet * p;
+            out2 <- dry - wet * p;
+            out3 <- dry + wet * a;
+            out4 <- dry - wet * a;
+            advance();
+        }
+    }
+}

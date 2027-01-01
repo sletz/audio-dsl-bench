@@ -1,0 +1,56 @@
+// vocoder16: a sixteen-band channel vocoder: matched band-pass filters on the modulator and the carrier, and a
+// one-pole envelope of each modulator band that sets the level of the carrier band.
+processor Vocoder16 {
+    input stream in1;
+    input stream in2;
+    output stream out1;
+    input parameter float q = 4.0 [[ min: 1.0, max: 20.0 ]];
+    input parameter float follow = 0.01 [[ min: 0.001, max: 0.2 ]];
+    input parameter float gain = 8.0 [[ min: 0.0, max: 20.0 ]];
+    state float b0[16];
+    state float a1[16];
+    state float a2[16];
+    state float m1[16];
+    state float m2[16];
+    state float c1[16];
+    state float c2[16];
+    state float en[16];
+    state float qOld;
+
+    process {
+        let fk = 1.0 - exp (-1.0 / (follow * sampleRate));
+        if (q != qOld) {
+            for k in 0..16 {
+                let w = 2.0 * pi * 100.0 * pow (2.0, 0.4 * float (k)) / sampleRate;
+                let al = sin (w) / (2.0 * q);
+                b0[k] = al / (1.0 + al);
+                a1[k] = -2.0 * cos (w) / (1.0 + al);
+                a2[k] = (1.0 - al) / (1.0 + al);
+            }
+            qOld = q;
+        }
+        let m = in1;
+        let c = in2;
+        float acc = 0.0;
+        for k in 0..16 {
+            let ym = b0[k] * m + m1[k];
+            m1[k] = m2[k] - a1[k] * ym;
+            m2[k] = 0.0 - b0[k] * m - a2[k] * ym;
+            let yc = b0[k] * c + c1[k];
+            c1[k] = c2[k] - a1[k] * yc;
+            c2[k] = 0.0 - b0[k] * c - a2[k] * yc;
+            let lev = fk * abs (ym) + (1.0 - fk) * en[k];
+            en[k] = lev;
+            acc += yc * lev;
+        }
+        out1 = acc * gain;
+    }
+}
+
+graph Main {
+    input stream in1;
+    input stream in2;
+    output stream out1;
+    node p = Vocoder16;
+    connection { in1 -> p.in1; in2 -> p.in2; p.out1 -> out1; }
+}

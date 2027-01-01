@@ -1,0 +1,62 @@
+# saw_blep: a sawtooth whose step is rounded by a two-sample polynomial (PolyBLEP), then a one-pole lowpass.
+
+extern {
+    function expf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const ZERO: f32 = 0.0
+const MINUS_TWO_PI: f32 = -6.2831853071795862
+
+struct Dsp {
+    freq: f32
+    cutoff: f32
+    sample_rate: f32
+    inc: f32
+    a: f32
+    ph: f32
+    lp: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.inc = s.freq / sr
+    s.a = ONE - expf(MINUS_TWO_PI * s.cutoff / sr)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 220.0
+    s.cutoff = 4000.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let d: f32 = s.inc
+    let k: f32 = s.a
+    let mut p: f32 = s.ph
+    let mut y: f32 = s.lp
+    for i in 0 to n step 1 {
+        p += d
+        p -= floorf(p)
+        let mut b: f32 = ZERO
+        if p < d {
+            let u: f32 = p / d
+            b = TWO * u - u * u - ONE
+        } elif p > ONE - d {
+            let u: f32 = (p - ONE) / d
+            b = u * u + TWO * u + ONE
+        }
+        y = k * (TWO * p - ONE - b) + (ONE - k) * y
+        out1[i] = y * HALF
+    }
+    s.ph = p
+    s.lp = y
+}

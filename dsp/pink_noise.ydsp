@@ -1,0 +1,26 @@
+// pink_noise: white noise from a linear congruential generator through the third-order 1/f filter of
+// no.pink_noise. color fades from the white noise to the pink.
+processor PinkNoise {
+    output stream out1;
+    input parameter float color = 1.0 [[ min: 0.0, max: 1.0 ]];
+    input parameter float gain = 1.0 [[ min: 0.0, max: 4.0 ]];
+    state int seed;
+    state float k1, k2, k3;
+
+    process {
+        seed = int32 (int64 (seed) * 1103515245 + 12345);
+        let x = float (seed) * (1.0 / 2147483647.0);
+        let k0 = x + 2.494956002 * k1 - 2.017265875 * k2 + 0.5221894 * k3;
+        let y = 0.049922035 * k0 - 0.095993537 * k1 + 0.050612699 * k2 - 0.004408786 * k3;
+        k3 = k2;
+        k2 = k1;
+        k1 = k0;
+        out1 = (y * color + x * (1.0 - color)) * gain;
+    }
+}
+
+graph Main {
+    output stream out1;
+    node p = PinkNoise;
+    connection { p.out1 -> out1; }
+}

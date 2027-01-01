@@ -1,0 +1,63 @@
+// lorenz: the Lorenz system integrated by Euler steps, x and y as a stereo pair. speed is the system's time
+// per second. The system is chaotic and two roundings drift apart, so the state is restarted every 4096
+// samples. Lorenz 1963.
+processor Lorenz
+{
+    output stream float out1;
+    output stream float out2;
+    input event float speed [[ min: 5.0f, max: 100.0f, init: 50.0f ]];
+    input event float sigma [[ min: 5.0f, max: 15.0f, init: 10.0f ]];
+    input event float rho [[ min: 20.0f, max: 40.0f, init: 28.0f ]];
+    input event float beta [[ min: 1.0f, max: 4.0f, init: 2.6666667f ]];
+
+    float speedV = 50.0f;
+    float sigmaV = 10.0f;
+    float rhoV = 28.0f;
+    float betaV = 2.6666667f;
+    float dt, ds, x, y, z;
+    int count;
+
+    event speed (float v) { speedV = v; update(); }
+    event sigma (float v) { sigmaV = v; update(); }
+    event rho (float v) { rhoV = v; update(); }
+    event beta (float v) { betaV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        dt = 1.0f / sr * speedV;
+        ds = 1.0f / sr * (speedV * sigmaV);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            count = (count + 1) & 4095;
+            if (count == 1)
+            {
+                x = 1.0f;
+                y = 1.0f;
+                z = rhoV - 1.0f;
+            }
+            else
+            {
+                let nx = x + ds * (y - x);
+                let ny = y + dt * (x * (rhoV - z) - y);
+                let nz = z + dt * (x * y - betaV * z);
+                x = nx;
+                y = ny;
+                z = nz;
+            }
+            out1 <- x * 0.04f;
+            out2 <- y * 0.04f;
+            advance();
+        }
+    }
+}

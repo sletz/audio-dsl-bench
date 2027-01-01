@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+bias	/tube_stage/bias	bias	p->bias = v	s.bias = v	1
+drive	/tube_stage/drive	drive	p->drive = v	s.drive = v	1
+level	/tube_stage/level	level	p->level = v	s.level = v	1
+sag	/tube_stage/sag	sag	p->sag = v	s.sag = v	1

@@ -1,0 +1,109 @@
+# velvet_noise: velvet noise, no.velvet_noise: one impulse of random sign in every period, at a place drawn
+# when the period starts. The period is the library's 54-bit integer phase. After Karjalainen and Jarvelainen
+# 2007.
+
+extern {
+    function floorf(x: f32) -> f32
+    function roundf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const LCG_MUL: u32 = 1103515245
+const LCG_ADD: u32 = 12345
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const HALF: f32 = 0.5
+const INT_MAX_F: f32 = 2147483647.0
+const TWO_P30: f32 = 1073741824.0
+const TWO_P24: f32 = 16777216.0
+
+struct Dsp {
+    density: f32
+    gain: f32
+    sample_rate: f32
+    ts: f32
+    xi: i32
+    xq: i32
+    seed: u32
+    pair: u32
+    p: i32
+    q: i32
+    pm: i32
+    qm: i32
+    last: f32
+    rise: f32
+    held: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    let inc: f32 = s.ts * s.density
+    let x: f32 = TWO_P30 * (inc - roundf(inc))
+    let whole: f32 = floorf(x)
+    s.xi = whole as i32
+    s.xq = (TWO_P24 * (x - whole)) as i32
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.density = 2000.0
+    s.gain = 0.5
+    s.sample_rate = sample_rate
+    s.ts = ONE / sample_rate
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let g: f32 = s.gain
+    let di: i32 = s.xi
+    let dq: i32 = s.xq
+    let scale: f32 = ONE / INT_MAX_F
+    let unit: f32 = ONE / TWO_P24
+    let mut sd: u32 = s.seed
+    let mut pr: u32 = s.pair
+    let mut ph: i32 = s.p
+    let mut fr: i32 = s.q
+    let mut m: i32 = s.pm
+    let mut mq: i32 = s.qm
+    let mut l: f32 = s.last
+    let mut rs: f32 = s.rise
+    let mut h: f32 = s.held
+    for i in 0 to n step 1 {
+        sd = sd * LCG_MUL + LCG_ADD
+        let r: u32 = (pr + LCG_ADD) * LCG_MUL
+        pr = (r + LCG_ADD) * LCG_MUL
+        let t: i32 = fr + dq
+        fr = t & mq
+        ph = (ph + di + (t >> 24)) & m
+        m = 1073741823
+        mq = 16777215
+        let saw: f32 = ((ph >> 6) as f32) * unit
+        let d: f32 = saw - l
+        if rs <= ZERO && d > ZERO {
+            h = ((sd as i32) as f32) * scale
+        }
+        let place: f32 = HALF + HALF * h
+        let mut y: f32 = ZERO
+        if saw >= place && l < place {
+            let sign: i32 = r as i32
+            if sign > 0 {
+                y = g
+            } elif sign < 0 {
+                y = -g
+            }
+        }
+        rs = d
+        l = saw
+        out1[i] = y
+    }
+    s.seed = sd
+    s.pair = pr
+    s.p = ph
+    s.q = fr
+    s.pm = m
+    s.qm = mq
+    s.last = l
+    s.rise = rs
+    s.held = h
+}

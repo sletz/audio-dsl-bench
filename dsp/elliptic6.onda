@@ -1,0 +1,34 @@
+# elliptic6: a sixth-order elliptic low-pass filter: three second-order sections with trapezoidal integrators
+# in series, then a gain. Faust's fi.lowpass6e.
+
+const W: f32[3] = [0.7824130468, 0.8304344432, 1.0340978714]
+const A1: f32[3] = [1.0, 0.6171211299, 0.1628519657]
+const A0: f32[3] = [0.4006917004, 1.0, 1.0]
+const B2: f32[3] = [0.0001, 1.0, 1.0]
+const B0: f32[3] = [0.0007076908, 11.0520521715, 50.0638070162]
+
+params:
+  freq = 2000.0 {50.0, 16000.0}
+  gain = 1.0 {0.0, 2.0}
+
+init:
+  s1: f32[3]
+  s0: f32[3]
+
+block:
+  g: f32[3]
+  norm: f32[3]
+  t = tan(max(0.0, min(PI * freq / SR, 0.499 * PI)))
+  for k in 0..3:
+    g[k] = W[k] * t
+    norm[k] = 1.0 / (1.0 + g[k] * (A1[k] + g[k] * A0[k]))
+  sample:
+    x = in1
+    for k in 0..3:
+      u = (x - A1[k] * s1[k] - A0[k] * (g[k] * s1[k] + s0[k])) * norm[k]
+      v1 = g[k] * u + s1[k]
+      v0 = g[k] * v1 + s0[k]
+      s1[k] = 2.0 * v1 - s1[k]
+      s0[k] = 2.0 * v0 - s0[k]
+      x = B2[k] * u + B0[k] * v0
+    out1 = x * gain

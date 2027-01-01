@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+decay	/hihat6/decay	decay	p->decay = v	s.decay = v	1
+rate	/hihat6/rate	rate	p->rate = v	s.rate = v	1
+tone	/hihat6/tone	tone	p->tone = v	s.tone = v	1
+tune	/hihat6/tune	tune	p->tune = v	s.tune = v	1

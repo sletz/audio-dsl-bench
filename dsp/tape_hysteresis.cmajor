@@ -1,0 +1,76 @@
+// tape_hysteresis: tape magnetisation by the Jiles-Atherton equation, integrated over each sample by one
+// fourth-order Runge-Kutta step along a straight change of the field, then a DC blocker. Source: Chowdhury
+// 2019, without the bias signal and the oversampling.
+processor TapeHysteresis
+{
+    input stream float in1;
+    output stream float out1;
+    input event float drive [[ min: 0.1f, max: 3.0f, init: 1.5f ]];
+    input event float coercivity [[ min: 20.0f, max: 80.0f, init: 27.0f ]];
+    input event float reversible [[ min: 0.02f, max: 0.5f, init: 0.17f ]];
+    input event float level [[ min: 0.0f, max: 8.0f, init: 2.0f ]];
+
+    float driveV = 1.5f;
+    float coercivityV = 27.0f;
+    float reversibleV = 0.17f;
+    float levelV = 2.0f;
+    float c1, kp, p, h1, m, x1, y;
+
+    event drive (float v) { driveV = v; update(); }
+    event coercivity (float v) { coercivityV = v; update(); }
+    event reversible (float v) { reversibleV = v; update(); }
+    event level (float v) { levelV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        c1 = (1.0f - reversibleV) * 39.285714f;
+        kp = (1.0f - reversibleV) * coercivityV * 1.7857143f;
+        p = pow (0.995f, 44100.0f / sr);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    float slope (float s, float h, float mm)
+    {
+        let q = h + 0.025454545f * mm;
+        let q2 = q * q;
+        let small = abs (q) < 0.3f;
+        let u = max (0.3f, abs (q));
+        let ct = 1.0f / tanh (u);
+        let big = ct - 1.0f / u;
+        let nearL = q * (1.0f / 3.0f - q2 * (1.0f / 45.0f - q2 * (2.0f / 945.0f)));
+        let nearP = 1.0f / 3.0f - q2 * (1.0f / 15.0f - q2 * (2.0f / 189.0f));
+        let farP = 1.0f / (u * u) - ct * ct + 1.0f;
+        let lang = small ? nearL : (q < 0.0f ? -big : big);
+        let lp = small ? nearP : farP;
+        let d = lang - mm;
+        let irr = s * d > 0.0f ? c1 * d / (kp * s - d) : 0.0f;
+        return (irr + reversibleV * lp) / (1.0f - reversibleV * 0.025454545f * lp);
+    }
+
+    void main()
+    {
+        loop
+        {
+            let h = in1 * driveV;
+            let dh = h - h1;
+            let s = dh < 0.0f ? -1.0f : 1.0f;
+            let hm = h1 + 0.5f * dh;
+            let k1 = dh * slope (s, h1, m);
+            let k2 = dh * slope (s, hm, m + 0.5f * k1);
+            let k3 = dh * slope (s, hm, m + 0.5f * k2);
+            let k4 = dh * slope (s, h, m + k3);
+            m = max (-1.0f, min (1.0f, m + (k1 + 2.0f * k2 + 2.0f * k3 + k4) * (1.0f / 6.0f)));
+            h1 = h;
+            y = m - x1 + p * y;
+            x1 = m;
+            out1 <- y * levelV;
+            advance();
+        }
+    }
+}

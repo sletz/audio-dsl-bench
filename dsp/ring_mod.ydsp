@@ -1,0 +1,23 @@
+// ring_mod: a ring modulator: the input times a sine carrier, mixed with the input. Textbook form.
+processor RingMod {
+    input stream in1;
+    output stream out1;
+    input parameter float freq = 440.0 [[ min: 1.0, max: 5000.0 ]];
+    input parameter float mix = 0.8 [[ min: 0.0, max: 1.0 ]];
+    state float ph;
+
+    process {
+        let x = in1;
+        float p = ph + freq * (1.0 / sampleRate);
+        p -= floor (p);
+        ph = p;
+        out1 = x * (1.0 - mix) + mix * (x * sin (2.0 * pi * p));
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = RingMod;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

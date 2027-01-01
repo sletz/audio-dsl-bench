@@ -1,0 +1,66 @@
+# hum_notch8: eight notch filters in series at the mains frequency and its harmonics. Each has the transfer
+# function of the RBJ cookbook's notch and is built as a state-variable section, which stays accurate in
+# single precision at 50 Hz. Faust's fi.svf.notch.
+
+extern {
+    function tanf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const PI: f32 = 3.1415926535897932
+const ZERO: f32 = 0.0
+const K0_499: f32 = 0.499
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+
+struct Dsp {
+    freq: f32
+    q: f32
+    sample_rate: f32
+    r: f32
+    g: array<f32, 8>
+    c: array<f32, 8>
+    norm: array<f32, 8>
+    s1: array<f32, 8>
+    s2: array<f32, 8>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.r = ONE / s.q
+    for k in 0 to 8 step 1 {
+        let t: f32 = tanf(fmaxf(ZERO, fminf(PI * s.freq * ((k as f32) + ONE) / sr, K0_499 * PI)))
+        s.g[k] = t
+        s.c[k] = t + s.r
+        s.norm[k] = ONE / (ONE + t * (t + s.r))
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 50.0
+    s.q = 20.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let r: f32 = s.r
+    for i in 0 to n step 1 {
+        let mut x: f32 = in1[i]
+        for k in 0 to 8 step 1 {
+            let d1: f32 = s.g[k] * ((x - s.c[k] * s.s1[k] - s.s2[k]) * s.norm[k])
+            let v1: f32 = d1 + s.s1[k]
+            let d2: f32 = s.g[k] * v1
+            s.s1[k] = v1 + d1
+            s.s2[k] = s.s2[k] + TWO * d2
+            x = x - r * v1
+        }
+        out1[i] = x
+    }
+}

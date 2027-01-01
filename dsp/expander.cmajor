@@ -1,0 +1,84 @@
+// expander: a downward expander: the sliding maximum of the level over the hold time, an attack and release
+// one-pole, a gain computer with a 6 dB knee and a 40 dB range. Source: co.expander_N_chan of Faust's
+// compressors.lib, one channel.
+processor Expander
+{
+    input stream float in1;
+    output stream float out1;
+    input event float threshold [[ min: -60.0f, max: 0.0f, init: -4.0f ]];
+    input event float strength [[ min: 0.1f, max: 10.0f, init: 2.0f ]];
+    input event float attack [[ min: 0.0005f, max: 0.1f, init: 0.005f ]];
+    input event float hold [[ min: 0.001f, max: 0.08f, init: 0.01f ]];
+    input event float release [[ min: 0.005f, max: 1.0f, init: 0.1f ]];
+
+    float thresholdV = -4.0f;
+    float strengthV = 2.0f;
+    float attackV = 0.005f;
+    float holdV = 0.01f;
+    float releaseV = 0.1f;
+    float pa, pr, env;
+    float[4096] buf;
+    int[12] used, off;
+    int w;
+
+    event threshold (float v) { thresholdV = v; update(); }
+    event strength (float v) { strengthV = v; update(); }
+    event attack (float v) { attackV = v; update(); }
+    event hold (float v) { holdV = v; update(); }
+    event release (float v) { releaseV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        pa = exp (-1.0f / (attackV * sr));
+        pr = exp (-1.0f / (releaseV * sr));
+        let len = int (holdV * sr);
+        int sum = 0;
+        for (wrap<12> i)
+        {
+            used[i] = (len >> int (i)) & 1;
+            off[i] = sum;
+            sum += used[i] << int (i);
+        }
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            var m = abs (x);
+            var top = 0.0f;
+            for (wrap<12> i)
+            {
+                let size = 1 << int (i);
+                let p = size + (w & (size - 1));
+                let old = buf.at (p);
+                buf.at (p) = m;
+                if (used[i] != 0)
+                    top = max (top, buf.at (size + ((w - off[i]) & (size - 1))));
+                m = max (m, old);
+            }
+            w = (w + 1) & 4095;
+            let c = top > env ? pa : pr;
+            env = env + (1.0f - c) * (top - env);
+            let lev = 20.0f * log10 (max (1.175494351e-38f, env));
+            var g = 0.0f;
+            if (lev <= thresholdV - 3.0f)
+                g = lev - thresholdV;
+            else if (lev <= thresholdV + 3.0f)
+            {
+                let d = lev - thresholdV - 3.0f;
+                g = d * d * -0.083333333f;
+            }
+            out1 <- x * pow (10.0f, 0.05f * max (-40.0f, g * strengthV));
+            advance();
+        }
+    }
+}

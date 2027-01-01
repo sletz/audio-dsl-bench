@@ -1,0 +1,60 @@
+// velvet_noise: velvet noise, no.velvet_noise: one impulse of random sign in every period, at a place drawn
+// when the period starts. The period is the library's 54-bit integer phase. After Karjalainen and Jarvelainen
+// 2007.
+processor VelvetNoise
+{
+    output stream float out1;
+    input event float density [[ min: 100.0f, max: 8000.0f, init: 2000.0f ]];
+    input event float gain [[ min: 0.0f, max: 1.0f, init: 0.5f ]];
+
+    float densityV = 2000.0f;
+    float gainV = 0.5f;
+    int seed, pair, p, q, pm, qm, xi, xq;
+    float ts, last, rise, held;
+
+    event density (float v) { densityV = v; update(); }
+    event gain (float v) { gainV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        let inc = ts * densityV;
+        let x = 1073741824.0f * (inc - float (roundToInt (inc)));
+        let whole = floor (x);
+        xi = int (whole);
+        xq = int (16777216.0f * (x - whole));
+    }
+
+    void init()
+    {
+        ts = 1.0f / float (processor.frequency);
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            seed = seed * 1103515245 + 12345;
+            let r = (pair + 12345) * 1103515245;
+            pair = (r + 12345) * 1103515245;
+            let t = q + xq;
+            q = t & qm;
+            p = (p + xi + (t >> 24)) & pm;
+            pm = 1073741823;
+            qm = 16777215;
+            let saw = float (p >> 6) * (1.0f / 16777216.0f);
+            let d = saw - last;
+            if (rise <= 0.0f && d > 0.0f)
+                held = float (seed) * (1.0f / 2147483647.0f);
+            let place = 0.5f + 0.5f * held;
+            var y = 0.0f;
+            if (saw >= place && last < place)
+                y = r > 0 ? gainV : (r < 0 ? -gainV : 0.0f);
+            rise = d;
+            last = saw;
+            out1 <- y;
+            advance();
+        }
+    }
+}

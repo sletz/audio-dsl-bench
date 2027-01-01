@@ -1,0 +1,70 @@
+// lufs: a stereo loudness meter: the K-weighting filter on each channel, the mean square over a sliding
+// window, and the level of their sum in units of 100 LUFS (an.loudness_meansquare and an.meansquare2lufs of
+// Faust's analyzers.lib, after ITU-R BS.1770).
+processor Lufs
+{
+    input stream float in1;
+    input stream float in2;
+    output stream float out1;
+    input event float trim [[ min: -20.0f, max: 20.0f, init: 0.0f ]];
+    input event float window [[ min: 0.05f, max: 0.4f, init: 0.4f ]];
+
+    float trimV = 0.0f;
+    float windowV = 0.4f;
+    float gain, scale, g1, d1, g2, d2;
+    int size, w;
+    float[2] a1, a0, b1, b0, total;
+    float[262144] ring;
+
+    event trim (float v) { trimV = v; update(); }
+    event window (float v) { windowV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        gain = pow (10.0f, trimV / 20.0f);
+        let len = floor (windowV * sr + 0.5f);
+        size = int (len);
+        scale = 0.86000987f / len;
+    }
+
+    void init()
+    {
+        let sr = float (processor.frequency);
+        g1 = 1.4142135f * tan (float (pi) * 1681.7632251f / sr);
+        d1 = 1.0f / (1.0f + g1 * (1.0f + 0.5f * g1));
+        g2 = 1.998692740f * tan (float (pi) * 38.135470876f / sr);
+        d2 = 1.0f / (1.0f + g2 * (1.0f + 0.2503271443f * g2));
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = float[2] (in1 * gain, in2 * gain);
+            var acc = 0.0f;
+            for (wrap<2> c)
+            {
+                let u = (x[c] - a1[c] - 0.5f * (g1 * a1[c] + a0[c])) * d1;
+                let v1 = g1 * u + a1[c];
+                let v0 = g1 * v1 + a0[c];
+                let y = 1.5848931925f * u + 1.2589254118f * v1 + 0.5f * v0;
+                a1[c] = 2.0f * v1 - a1[c];
+                a0[c] = 2.0f * v0 - a0[c];
+                let z = (y - b1[c] - 0.2503271443f * (g2 * b1[c] + b0[c])) * d2;
+                let q1 = g2 * z + b1[c];
+                let q0 = g2 * q1 + b0[c];
+                b1[c] = 2.0f * q1 - b1[c];
+                b0[c] = 2.0f * q0 - b0[c];
+                let t = total[c] + z * z;
+                total[c] = t;
+                ring.at (int (c) * 131072 + w) = t;
+                acc += t - ring.at (int (c) * 131072 + ((w - size) & 131071));
+            }
+            w = (w + 1) & 131071;
+            out1 <- 0.1f * log10 (max (1.0e-10f, acc * scale));
+            advance();
+        }
+    }
+}

@@ -15,6 +15,20 @@ CATS = [('Oscillators and sources', ['sine', 'fm_pad', 'additive64', 'noise', 'b
         ('Spatialization and mixing', ['hoa_decoder_x', 'mixer16_x', 'hoa_octo']),
         ('Delays and reverbs', ['freeverb', 'fdn8', 'diffuser32', 'zita_rev', 'dattorro', 'greyhole', 'tapiir']),
         ('Physical models', ['clarinet', 'violin', 'frenchbell', 'karplus', 'flute'])]
+# the sixty-two of January 2027; a program enters the chart once results/ holds its times
+ADDED = [('Oscillators and sources', ['saw_blep', 'supersaw', 'wavetable', 'dx_stack6', 'pink_noise', 'velvet_noise', 'sync_saw',
+             'pwm_blamp', 'kick808', 'hihat6', 'poly8', 'formant5', 'lorenz']),
+         ('Nonlinearities and dynamics', ['cubic_os2', 'limiter', 'expander', 'deesser', 'multiband3', 'transient_shaper', 'agc_rms',
+             'tube_stage', 'wavefolder', 'bitcrusher', 'diode_newton', 'tape_hysteresis']),
+         ('Filters', ['lattice8', 'oberheim', 'korg35', 'ladder_zdf', 'tonestack', 'elliptic6', 'crossover3', 'fir256',
+             'allpass64', 'hum_notch8', 'geq31']),
+         ('Modulation and pitch', ['chorus3', 'freq_shifter', 'vocoder16', 'leslie', 'vibrato_lagrange', 'granular8', 'ring_mod']),
+         ('Spatialization and mixing', ['foa_rotate']),
+         ('Delays and reverbs', ['tape_echo', 'pingpong', 'early24', 'jcrev', 'spring', 'fdn16', 'conv1k']),
+         ('Physical models', ['modal32', 'mesh8', 'stiff_string', 'vocal_tract', 'marimba']),
+         ('Measures and networks', ['lufs', 'sdft32', 'autocorr64', 'lms32', 'gru8', 'tcn8'])]
+CATS = [(c, ps + dict(ADDED).get(c, [])) for c, ps in CATS] + [a for a in ADDED if a[0] not in dict(CATS)]
+CATS = [(c, m) for c, ps in CATS if (m := [n for n in ps if n in R])]
 NAMES = {'hoa_decoder_x': 'hoa_decoder', 'mixer16_x': 'mixer16'}
 IEEE = ['cpp-scal-ieee', 'cpp-vec-ieee', 'ocpp-ieee', 'ocpp48-ieee']
 FAST = ['cpp-scal-fm', 'cpp-vec-fm', 'cpp-vec-acc', 'llvm-scal', 'llvm-vec', 'llvm48', 'ocpp-fm', 'best-fm', 'best48-fm']

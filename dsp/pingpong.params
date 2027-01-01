@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+feedback	/pingpong/feedback	feedback	p->feedback = v	s.feedback = v	1
+mix	/pingpong/mix	mix	p->mix = v	s.mix = v	1
+time	/pingpong/time	time	p->time = v	s.time = v	1
+tone	/pingpong/tone	tone	p->tone = v	s.tone = v	1

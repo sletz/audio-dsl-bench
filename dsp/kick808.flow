@@ -1,0 +1,139 @@
+# kick808: a bass drum retriggered by a counter: sy.kick, a table sine whose pitch and level follow two linear
+# ADSR envelopes, through tanh. The attack is fixed at 5 ms and the gate is open for half of each period.
+
+extern {
+    function sinf(x: f32) -> f32
+    function tanhf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function roundf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ZERO: f32 = 0.0
+const ONE: f32 = 1.0
+const FOUR: f32 = 4.0
+const TWO_PI: f32 = 6.2831853071795862
+const SIZE: f32 = 65536.0
+const ATTACK: f32 = 0.005
+const RELEASE: f32 = 0.1
+const TWO_P30: f32 = 1073741824.0
+const TWO_P24: f32 = 16777216.0
+
+struct Dsp {
+    pitch: f32
+    click: f32
+    decay: f32
+    drive: f32
+    rate: f32
+    sample_rate: f32
+    sine: array<f32, 65536>
+    an: f32
+    up: f32
+    rel: f32
+    fall_a: f32
+    top_a: f32
+    fall_p: f32
+    top_p: f32
+    step_p: f32
+    period: i32
+    on: f32
+    count: i32
+    held: i32
+    off: i32
+    p: i32
+    q: i32
+    pm: i32
+    qm: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.period = (sr / s.rate) as i32
+    s.fall_a = ONE / fmaxf(ONE, s.decay * sr)
+    s.top_a = ONE + s.an * s.fall_a
+    s.fall_p = ONE / fmaxf(ONE, s.click * sr)
+    s.top_p = ONE + s.an * s.fall_p
+    s.step_p = ONE / sr * s.pitch
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.pitch = 55.0
+    s.click = 0.1
+    s.decay = 0.4
+    s.drive = 2.0
+    s.rate = 2.0
+    s.sample_rate = sample_rate
+    for i in 0 to 65536 step 1 {
+        s.sine[i] = sinf((i as f32) * TWO_PI / SIZE)
+    }
+    s.an = fmaxf(ONE, ATTACK * sample_rate)
+    s.up = ONE / s.an
+    s.rel = ONE / fmaxf(ONE, RELEASE * sample_rate)
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    let per: i32 = s.period
+    let open: i32 = s.period / 2
+    let u: f32 = s.up
+    let rl: f32 = s.rel
+    let fa: f32 = s.fall_a
+    let ta: f32 = s.top_a
+    let fp: f32 = s.fall_p
+    let tp: f32 = s.top_p
+    let st: f32 = s.step_p
+    let dr: f32 = s.drive
+    let mut a: f32 = s.on
+    let mut c: i32 = s.count
+    let mut h: i32 = s.held
+    let mut o: i32 = s.off
+    let mut ph: i32 = s.p
+    let mut fr: i32 = s.q
+    let mut m: i32 = s.pm
+    let mut mq: i32 = s.qm
+    for i in 0 to n step 1 {
+        c += 1
+        if c >= per {
+            c = 0
+        }
+        let mut gate: i32 = 0
+        if c < open {
+            gate = 1
+        }
+        if h < gate {
+            a = ZERO
+        }
+        a += gate as f32
+        h = gate
+        if gate == 0 {
+            o += 1
+        } else {
+            o = 0
+        }
+        let rise: f32 = a * u
+        let fade: f32 = ONE - (o as f32) * rl
+        let env: f32 = fmaxf(ZERO, fminf(rise, fmaxf(ZERO, ta - a * fa)) * fade)
+        let bend: f32 = fmaxf(ZERO, fminf(rise, fmaxf(ZERO, tp - a * fp)) * fade)
+        let inc: f32 = (ONE + bend * FOUR) * st
+        let x: f32 = TWO_P30 * (inc - roundf(inc))
+        let whole: f32 = floorf(x)
+        let t: i32 = fr + ((TWO_P24 * (x - whole)) as i32)
+        fr = t & mq
+        ph = (ph + (whole as i32) + (t >> 24)) & m
+        m = 1073741823
+        mq = 16777215
+        out1[i] = tanhf(env * s.sine[ph >> 14] * dr)
+    }
+    s.on = a
+    s.count = c
+    s.held = h
+    s.off = o
+    s.p = ph
+    s.q = fr
+    s.pm = m
+    s.qm = mq
+}

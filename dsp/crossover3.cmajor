@@ -1,0 +1,101 @@
+// crossover3: a three-band crossover of fourth-order Linkwitz-Riley filters with an allpass that keeps the
+// bands in phase. It has seven state-variable sections. Faust's fi.crossover3LR4.
+processor Crossover3
+{
+    input stream float in1;
+    output stream float out1;
+    output stream float out2;
+    output stream float out3;
+    input event float low [[ min: 50.0f, max: 1000.0f, init: 300.0f ]];
+    input event float high [[ min: 1000.0f, max: 12000.0f, init: 3000.0f ]];
+
+    float lowV = 300.0f;
+    float highV = 3000.0f;
+    let ROOT2 = 1.4142135624f;
+    let TWO_ROOT2 = 2.8284271247f;
+    float gl, cl, nl, gh, ch, nh;
+    float p1;
+    float q1;
+    float p2;
+    float q2;
+    float p3;
+    float q3;
+    float p4;
+    float q4;
+    float p5;
+    float q5;
+    float p6;
+    float q6;
+    float p7;
+    float q7;
+
+    event low (float v) { lowV = v; update(); }
+    event high (float v) { highV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        gl = tan (max (0.0f, min (float (pi) * lowV / sr, 0.499f * float (pi))));
+        cl = gl + ROOT2;
+        nl = 1.0f / (1.0f + gl * cl);
+        gh = tan (max (0.0f, min (float (pi) * highV / sr, 0.499f * float (pi))));
+        ch = gh + ROOT2;
+        nh = 1.0f / (1.0f + gh * ch);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let x = in1;
+            let h1 = (x - cl * p1 - q1) * nl;
+            let u1 = gl * h1 + p1;
+            let v1 = gl * u1 + q1;
+            p1 = u1 + gl * h1;
+            q1 = v1 + gl * u1;
+            let r1 = x - ROOT2 * u1 - v1;
+            let h2 = (v1 - cl * p2 - q2) * nl;
+            let u2 = gl * h2 + p2;
+            let v2 = gl * u2 + q2;
+            p2 = u2 + gl * h2;
+            q2 = v2 + gl * u2;
+            let h3 = (r1 - cl * p3 - q3) * nl;
+            let u3 = gl * h3 + p3;
+            let v3 = gl * u3 + q3;
+            p3 = u3 + gl * h3;
+            q3 = v3 + gl * u3;
+            let r3 = r1 - ROOT2 * u3 - v3;
+            let h4 = (v2 - ch * p4 - q4) * nh;
+            let u4 = gh * h4 + p4;
+            let v4 = gh * u4 + q4;
+            p4 = u4 + gh * h4;
+            q4 = v4 + gh * u4;
+            out1 <- v2 - TWO_ROOT2 * u4;
+            let h5 = (r3 - ch * p5 - q5) * nh;
+            let u5 = gh * h5 + p5;
+            let v5 = gh * u5 + q5;
+            p5 = u5 + gh * h5;
+            q5 = v5 + gh * u5;
+            let r5 = r3 - ROOT2 * u5 - v5;
+            let h6 = (v5 - ch * p6 - q6) * nh;
+            let u6 = gh * h6 + p6;
+            let v6 = gh * u6 + q6;
+            p6 = u6 + gh * h6;
+            q6 = v6 + gh * u6;
+            out2 <- v6;
+            let h7 = (r5 - ch * p7 - q7) * nh;
+            let u7 = gh * h7 + p7;
+            let v7 = gh * u7 + q7;
+            p7 = u7 + gh * h7;
+            q7 = v7 + gh * u7;
+            out3 <- r5 - ROOT2 * u7 - v7;
+            advance();
+        }
+    }
+}

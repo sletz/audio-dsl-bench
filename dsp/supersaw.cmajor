@@ -1,0 +1,57 @@
+// supersaw: seven sawtooths a little apart in pitch, each with its step rounded by PolyBLEP, mixed to one
+// output.
+processor Supersaw
+{
+    output stream float out1;
+    input event float freq [[ min: 20.0f, max: 1000.0f, init: 110.0f ]];
+    input event float detune [[ min: 0.0f, max: 0.05f, init: 0.01f ]];
+
+    float freqV = 110.0f;
+    float detuneV = 0.01f;
+    float[7] inc, ph;
+
+    event freq (float v) { freqV = v; update(); }
+    event detune (float v) { detuneV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<7> k)
+            inc[k] = freqV * (1.0f + detuneV * ((float (k) - 3.0f) / 3.0f)) / sr;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            var acc = 0.0f;
+            for (wrap<7> k)
+            {
+                let d = inc[k];
+                var p = ph[k] + d;
+                p -= floor (p);
+                ph[k] = p;
+                var b = 0.0f;
+                if (p < d)
+                {
+                    let u = p / d;
+                    b = 2.0f * u - u * u - 1.0f;
+                }
+                else if (p > 1.0f - d)
+                {
+                    let u = (p - 1.0f) / d;
+                    b = u * u + 2.0f * u + 1.0f;
+                }
+                acc += 2.0f * p - 1.0f - b;
+            }
+            out1 <- acc * 0.125f;
+            advance();
+        }
+    }
+}

@@ -1,0 +1,5 @@
+# key	faust	onda	cxx	flow	update
+attack	/transient_shaper/attack	attack	p->attack = v	s.attack = v	1
+gain	/transient_shaper/gain	gain	p->gain = v	s.gain = v	1
+speed	/transient_shaper/speed	speed	p->speed = v	s.speed = v	1
+sustain	/transient_shaper/sustain	sustain	p->sustain = v	s.sustain = v	1

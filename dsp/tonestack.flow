@@ -1,0 +1,99 @@
+# tonestack: the treble, middle and bass network of the 1959 Fender Bassman as one third-order filter (Yeh and
+# Smith 2006). Faust's bassman of tonestacks.lib.
+
+extern {
+    function expf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const K0_5: f32 = 0.5
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const K3_4: f32 = 3.4
+const C1: f32 = 0.00000000025
+const C2: f32 = 0.00000002
+const C3: f32 = 0.00000002
+const R1: f32 = 250000.0
+const R2: f32 = 1000000.0
+const R3: f32 = 25000.0
+const R4: f32 = 56000.0
+
+struct Dsp {
+    treble: f32
+    middle: f32
+    bass: f32
+    sample_rate: f32
+    g: f32
+    al1: f32
+    gal0: f32
+    be1: f32
+    be2: f32
+    nx: f32
+    norm: f32
+    s1: f32
+    s2: f32
+    s3: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    let t: f32 = s.treble
+    let m: f32 = s.middle
+    let l: f32 = expf((s.bass - ONE) * K3_4)
+    let b1: f32 = t * C1 * R1 + m * C3 * R3 + l * (C1 * R2 + C2 * R2) + (C1 * R3 + C2 * R3)
+    let b2: f32 = t * (C1 * C2 * R1 * R4 + C1 * C3 * R1 * R4) - m * m * (C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3) + m * (C1 * C3 * R1 * R3 + C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3) + l * (C1 * C2 * R1 * R2 + C1 * C2 * R2 * R4 + C1 * C3 * R2 * R4) + l * m * (C1 * C3 * R2 * R3 + C2 * C3 * R2 * R3) + (C1 * C2 * R1 * R3 + C1 * C2 * R3 * R4 + C1 * C3 * R3 * R4)
+    let b3: f32 = l * m * (C1 * C2 * C3 * R1 * R2 * R3 + C1 * C2 * C3 * R2 * R3 * R4) - m * m * (C1 * C2 * C3 * R1 * R3 * R3 + C1 * C2 * C3 * R3 * R3 * R4) + m * (C1 * C2 * C3 * R1 * R3 * R3 + C1 * C2 * C3 * R3 * R3 * R4) + t * C1 * C2 * C3 * R1 * R3 * R4 - t * m * C1 * C2 * C3 * R1 * R3 * R4 + t * l * C1 * C2 * C3 * R1 * R2 * R4
+    let a1: f32 = (C1 * R1 + C1 * R3 + C2 * R3 + C2 * R4 + C3 * R4) + m * C3 * R3 + l * (C1 * R2 + C2 * R2)
+    let a2: f32 = m * (C1 * C3 * R1 * R3 - C2 * C3 * R3 * R4 + C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3) + l * m * (C1 * C3 * R2 * R3 + C2 * C3 * R2 * R3) - m * m * (C1 * C3 * R3 * R3 + C2 * C3 * R3 * R3) + l * (C1 * C2 * R2 * R4 + C1 * C2 * R1 * R2 + C1 * C3 * R2 * R4 + C2 * C3 * R2 * R4) + (C1 * C2 * R1 * R4 + C1 * C3 * R1 * R4 + C1 * C2 * R3 * R4 + C1 * C2 * R1 * R3 + C1 * C3 * R3 * R4 + C2 * C3 * R3 * R4)
+    let a3: f32 = l * m * (C1 * C2 * C3 * R1 * R2 * R3 + C1 * C2 * C3 * R2 * R3 * R4) - m * m * (C1 * C2 * C3 * R1 * R3 * R3 + C1 * C2 * C3 * R3 * R3 * R4) + m * (C1 * C2 * C3 * R3 * R3 * R4 + C1 * C2 * C3 * R1 * R3 * R3 - C1 * C2 * C3 * R1 * R3 * R4) + l * C1 * C2 * C3 * R1 * R2 * R4 + C1 * C2 * C3 * R1 * R3 * R4
+    let r2: f32 = ONE / a2
+    let r3: f32 = ONE / a3
+    let rw: f32 = a3 * r2
+    let al0: f32 = r2 * rw * rw
+    s.g = a2 * r3 * K0_5 / sr
+    s.al1 = a1 * r2 * rw
+    s.gal0 = s.g * al0
+    s.be2 = b2 * r2
+    s.be1 = b1 * r2 * rw
+    s.nx = b3 * r3 + s.g * (s.be2 + s.g * s.be1)
+    s.norm = ONE / (ONE + s.g * (ONE + s.g * (s.al1 + s.g * al0)))
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.treble = 0.5
+    s.middle = 0.5
+    s.bass = 0.5
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let g: f32 = s.g
+    let al1: f32 = s.al1
+    let gal0: f32 = s.gal0
+    let be1: f32 = s.be1
+    let be2: f32 = s.be2
+    let nx: f32 = s.nx
+    let norm: f32 = s.norm
+    let mut s1: f32 = s.s1
+    let mut s2: f32 = s.s2
+    let mut s3: f32 = s.s3
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        let y: f32 = (nx * x + s1 + g * (s2 + g * s3)) * norm
+        let z3: f32 = s3 - gal0 * y
+        let z2: f32 = g * (be1 * x - al1 * y + z3) + s2
+        let z1: f32 = g * (be2 * x - y + z2) + s1
+        s1 = TWO * z1 - s1
+        s2 = TWO * z2 - s2
+        s3 = TWO * z3 - s3
+        out1[i] = y
+    }
+    s.s1 = s1
+    s.s2 = s2
+    s.s3 = s3
+}

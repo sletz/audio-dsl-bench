@@ -1,0 +1,6 @@
+# key	faust	onda	cxx	flow	update
+cutoff	/poly8/cutoff	cutoff	p->cutoff = v	s.cutoff = v	1
+freq	/poly8/freq	freq	p->freq = v	s.freq = v	1
+rate	/poly8/rate	rate	p->rate = v	s.rate = v	1
+res	/poly8/res	res	p->res = v	s.res = v	1
+sweep	/poly8/sweep	sweep	p->sweep = v	s.sweep = v	1

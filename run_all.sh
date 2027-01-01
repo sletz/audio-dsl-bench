@@ -22,7 +22,7 @@
 # (harness.cpp), for a session on a few engines: its results lack the others and cannot feed the report.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"; cd "$HERE"
-KERNELS=${KERNELS:-"sine fm_pad additive64 noise tanh_drive biquad8 peq10 svf_mod fir32c fir32 hoa_decoder_x hoa_decoder mixer16_x mixer16 freeverb fdn8 diffuser32 zita_rev clarinet violin frenchbell frenchbell_x crybaby moog_vcf compressor distortion phaser flanger pitch_shifter dattorro karplus bubble virtual_analog diode_ladder filter_bank noise_gate exciter autopan greyhole tapiir hoa_octo flute"}
+KERNELS=${KERNELS:-"sine fm_pad additive64 noise tanh_drive biquad8 peq10 svf_mod fir32c fir32 hoa_decoder_x hoa_decoder mixer16_x mixer16 freeverb fdn8 diffuser32 zita_rev clarinet violin frenchbell frenchbell_x crybaby moog_vcf compressor distortion phaser flanger pitch_shifter dattorro karplus bubble virtual_analog diode_ladder filter_bank noise_gate exciter autopan greyhole tapiir hoa_octo flute saw_blep supersaw wavetable dx_stack6 pink_noise velvet_noise sync_saw pwm_blamp kick808 hihat6 poly8 formant5 lorenz cubic_os2 limiter expander deesser multiband3 transient_shaper agc_rms tube_stage wavefolder bitcrusher diode_newton tape_hysteresis lattice8 oberheim korg35 ladder_zdf tonestack elliptic6 crossover3 fir256 allpass64 hum_notch8 geq31 chorus3 freq_shifter vocoder16 leslie vibrato_lagrange granular8 ring_mod foa_rotate tape_echo pingpong early24 jcrev spring fdn16 conv1k modal32 mesh8 stiff_string vocal_tract marimba lufs sdft32 autocorr64 lms32 gru8 tcn8"}
 ROUNDS=${ROUNDS:-21}
 RUNS=${RUNS:-${TOOLCHAINS:-}}
 tc_of() { printf '%s' "${1%%@*}"; }

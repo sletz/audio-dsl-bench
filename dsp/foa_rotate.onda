@@ -1,0 +1,44 @@
+# foa_rotate: a first-order ambisonic encoder, a rotation of the sound field about its three axes, the
+# vertical one turning at a steady speed, and a decoder to four speakers at the corners of a tetrahedron
+# (Gerzon 1973).
+
+params:
+  azimuth = 30.0 {-180.0, 180.0}
+  elevation = 20.0 {-90.0, 90.0}
+  spin = 0.5 {-5.0, 5.0}
+  pitch = 15.0 {-90.0, 90.0}
+  roll = 10.0 {-90.0, 90.0}
+
+init:
+  ph = 0.0
+
+block:
+  rad = PI / 180.0
+  gx = cos(azimuth * rad) * cos(elevation * rad)
+  gy = sin(azimuth * rad) * cos(elevation * rad)
+  gz = sin(elevation * rad)
+  cr = cos(roll * rad)
+  sr = sin(roll * rad)
+  cp = cos(pitch * rad)
+  sp = sin(pitch * rad)
+  inc = spin / SR
+  sample:
+    x0 = in1 * gx
+    y0 = in1 * gy
+    z0 = in1 * gz
+    y1 = cr * y0 - sr * z0
+    z1 = sr * y0 + cr * z0
+    x2 = sp * z1 + cp * x0
+    z2 = cp * z1 - sp * x0
+    p = ph + inc
+    p -= floor(p)
+    ph = p
+    cy = cos(TWO_PI * p)
+    sy = sin(TWO_PI * p)
+    x3 = cy * x2 - sy * y1
+    y3 = sy * x2 + cy * y1
+    a = 0.35355339 * (in1 * 0.70710678)
+    out1 = a + 0.4330127 * (x3 + y3 + z2)
+    out2 = a + 0.4330127 * (x3 - y3 - z2)
+    out3 = a + 0.4330127 * (y3 - x3 - z2)
+    out4 = a + 0.4330127 * (z2 - x3 - y3)

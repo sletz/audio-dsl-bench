@@ -1,0 +1,30 @@
+# korg35: the low-pass filter of the Korg MS-10 and MS-20 in its linear form: three one-pole sections with
+# zero-delay feedback. Faust's ve.korg35LPF.
+
+const ROOT_HALF = 0.7071067812
+
+params:
+  cutoff = 0.5 {0.1, 0.95}
+  q = 4.0 {0.7, 9.0}
+
+init:
+  s1 = 0.0
+  s2 = 0.0
+  s3 = 0.0
+
+block:
+  g = tan(PI * 2.0 * pow(10.0, 3.0 * cutoff + 1.0) / SR)
+  k = 2.0 * (q - ROOT_HALF) / (10.0 - ROOT_HALF)
+  a = g / (1.0 + g)
+  a2 = 2.0 * a
+  b2 = -1.0 / (1.0 + g)
+  b3 = (k - k * a) / (1.0 + g)
+  norm = 1.0 / (1.0 - k * a + k * a * a)
+  sample:
+    d1 = in1 - s1
+    d3 = (d1 * a + s1 + s3 * b3 + s2 * b2) * norm - s3
+    y = d3 * a + s3
+    s1 = s1 + d1 * a2
+    s2 = s2 + (y * k - s2) * a2
+    s3 = s3 + d3 * a2
+    out1 = y

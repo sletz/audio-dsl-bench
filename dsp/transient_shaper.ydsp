@@ -1,0 +1,37 @@
+// transient_shaper: a transient shaper: the gain in dB follows the ratio of a fast to a slow envelope, one
+// pair that differs in attack and one that differs in release. Source: the differential envelopes of the SPL
+// Transient Designer.
+processor TransientShaper {
+    input stream in1;
+    output stream out1;
+    input parameter float attack = 0.5 [[ min: -1.0, max: 1.0 ]];
+    input parameter float sustain = -0.3 [[ min: -1.0, max: 1.0 ]];
+    input parameter float speed = 0.02 [[ min: 0.005, max: 0.1 ]];
+    input parameter float gain = 0.0 [[ min: -24.0, max: 12.0 ]];
+    state float fast, late, slow;
+
+    process {
+        let pa = exp (-1.0 / (0.001 * sampleRate));
+        let ps = exp (-1.0 / (speed * sampleRate));
+        let pr = exp (-1.0 / (0.05 * sampleRate));
+        let pl = exp (-1.0 / (0.5 * sampleRate));
+        let x = in1;
+        let a = abs (x);
+        let c1 = select (a > fast, pa, pr);
+        fast = fast + (1.0 - c1) * (a - fast);
+        let c2 = select (a > late, ps, pr);
+        late = late + (1.0 - c2) * (a - late);
+        let c3 = select (a > slow, pa, pl);
+        slow = slow + (1.0 - c3) * (a - slow);
+        let r1 = 20.0 * log10 (max (1.175494351e-38, (fast + 0.000001) / (late + 0.000001)));
+        let r2 = 20.0 * log10 (max (1.175494351e-38, (slow + 0.000001) / (fast + 0.000001)));
+        out1 = x * pow (10.0, 0.05 * (max (-24.0, min (24.0, r1 * attack + r2 * sustain)) + gain));
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = TransientShaper;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

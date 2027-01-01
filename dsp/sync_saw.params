@@ -1,0 +1,3 @@
+# key	faust	onda	cxx	flow	update
+freq	/sync_saw/freq	freq	p->freq = v	s.freq = v	1
+ratio	/sync_saw/ratio	ratio	p->ratio = v	s.ratio = v	1

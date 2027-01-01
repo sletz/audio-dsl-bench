@@ -1,0 +1,66 @@
+# hihat6: a hi-hat in the manner of the TR-808 metal voice: six square waves at its six frequencies,
+# fi.resonbp, fi.resonhp at 7 kHz and a decaying envelope restarted by a counter. An edge of a square is
+# averaged over the sample in which it falls. The phases count in Hz and wrap at the sample rate, so no
+# increment is rounded by a division.
+
+const HZ: f32[6] = [205.3, 304.4, 369.6, 522.7, 540.0, 800.0]
+
+params:
+  tune = 1.0 {0.5, 2.0}
+  tone = 9000.0 {3000.0, 14000.0}
+  decay = 0.1 {0.01, 1.0}
+  rate = 8.0 {1.0, 20.0}
+
+init:
+  half = 0.5 * SR
+  gh = 1.25 * tan(PI * 7000.0 / SR)
+  dh = 1.0 / (1.0 + gh * (1.0 + 0.64 * gh))
+  ph: f32[6]
+  b1 = 0.0
+  b0 = 0.0
+  h1 = 0.0
+  h0 = 0.0
+  env = 0.0
+  count = 0
+
+block:
+  inc: f32[6]
+  back: f32[6]
+  r: f32[6]
+  for k in 0..6:
+    inc[k] = tune * HZ[k]
+    back[k] = inc[k] - SR
+    r[k] = 2.0 / inc[k]
+  g = tan(PI * tone / SR)
+  d = 1.0 / (1.0 + g * (0.5 + g))
+  fall = exp(-6.9077554 / (decay * SR))
+  period = i32(SR / rate)
+  sample:
+    acc = 0.0
+    for k in 0..6:
+      p = ph[k] + inc[k]
+      if p >= SR:
+        p = ph[k] + back[k]
+      ph[k] = p
+      if p < half:
+        acc += min(1.0, p * r[k] - 1.0)
+      else:
+        acc -= min(1.0, (p - half) * r[k] - 1.0)
+    u = (acc * 0.2 - 0.5 * b1 - (g * b1 + b0)) * d
+    v1 = g * u + b1
+    v0 = g * v1 + b0
+    b1 = 2.0 * v1 - b1
+    b0 = 2.0 * v0 - b0
+    y = (v1 - h1 - 0.64 * (gh * h1 + h0)) * dh
+    w1 = gh * y + h1
+    w0 = gh * w1 + h0
+    h1 = 2.0 * w1 - h1
+    h0 = 2.0 * w0 - h0
+    count += 1
+    if count >= period:
+      count = 0
+    if count == 1:
+      env = 1.0
+    else:
+      env = env * fall
+    out1 = y * env

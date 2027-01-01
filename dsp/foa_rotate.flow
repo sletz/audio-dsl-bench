@@ -1,0 +1,97 @@
+# foa_rotate: a first-order ambisonic encoder, a rotation of the sound field about its three axes, the
+# vertical one turning at a steady speed, and a decoder to four speakers at the corners of a tetrahedron
+# (Gerzon 1973).
+
+extern {
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 4
+const TWO_PI: f32 = 6.2831853071795862
+const RAD: f32 = 0.017453292519943295
+const G_W: f32 = 0.70710678
+const D_W: f32 = 0.35355339
+const D_X: f32 = 0.4330127
+
+struct Dsp {
+    azimuth: f32
+    elevation: f32
+    spin: f32
+    pitch: f32
+    roll: f32
+    sample_rate: f32
+    gx: f32
+    gy: f32
+    gz: f32
+    cr: f32
+    sr1: f32
+    cp: f32
+    sp: f32
+    inc: f32
+    ph: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.gx = cosf(s.azimuth * RAD) * cosf(s.elevation * RAD)
+    s.gy = sinf(s.azimuth * RAD) * cosf(s.elevation * RAD)
+    s.gz = sinf(s.elevation * RAD)
+    s.cr = cosf(s.roll * RAD)
+    s.sr1 = sinf(s.roll * RAD)
+    s.cp = cosf(s.pitch * RAD)
+    s.sp = sinf(s.pitch * RAD)
+    s.inc = s.spin / sr
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.azimuth = 30.0
+    s.elevation = 20.0
+    s.spin = 0.5
+    s.pitch = 15.0
+    s.roll = 10.0
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let out3: ptr<f32> = outs[2]
+    let out4: ptr<f32> = outs[3]
+    let ax: f32 = s.gx
+    let ay: f32 = s.gy
+    let az: f32 = s.gz
+    let c1: f32 = s.cr
+    let s1: f32 = s.sr1
+    let c2: f32 = s.cp
+    let s2: f32 = s.sp
+    let d: f32 = s.inc
+    let mut p: f32 = s.ph
+    for i in 0 to n step 1 {
+        let x: f32 = in1[i]
+        let x0: f32 = x * ax
+        let y0: f32 = x * ay
+        let z0: f32 = x * az
+        let y1: f32 = c1 * y0 - s1 * z0
+        let z1: f32 = s1 * y0 + c1 * z0
+        let x2: f32 = s2 * z1 + c2 * x0
+        let z2: f32 = c2 * z1 - s2 * x0
+        p += d
+        p -= floorf(p)
+        let cy: f32 = cosf(TWO_PI * p)
+        let sy: f32 = sinf(TWO_PI * p)
+        let x3: f32 = cy * x2 - sy * y1
+        let y3: f32 = sy * x2 + cy * y1
+        let a: f32 = D_W * (x * G_W)
+        out1[i] = a + D_X * (x3 + y3 + z2)
+        out2[i] = a + D_X * (x3 - y3 - z2)
+        out3[i] = a + D_X * (y3 - x3 - z2)
+        out4[i] = a + D_X * (z2 - x3 - y3)
+    }
+    s.ph = p
+}

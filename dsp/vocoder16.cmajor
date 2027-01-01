@@ -1,0 +1,64 @@
+// vocoder16: a sixteen-band channel vocoder: matched band-pass filters on the modulator and the carrier, and a
+// one-pole envelope of each modulator band that sets the level of the carrier band.
+processor Vocoder16
+{
+    input stream float in1;
+    input stream float in2;
+    output stream float out1;
+    input event float q [[ min: 1.0f, max: 20.0f, init: 4.0f ]];
+    input event float follow [[ min: 0.001f, max: 0.2f, init: 0.01f ]];
+    input event float gain [[ min: 0.0f, max: 20.0f, init: 8.0f ]];
+
+    float qV = 4.0f;
+    float followV = 0.01f;
+    float gainV = 8.0f;
+    float fk;
+    float[16] b0, a1, a2, m1, m2, c1, c2, en;
+
+    event q (float v) { qV = v; update(); }
+    event follow (float v) { followV = v; update(); }
+    event gain (float v) { gainV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        fk = 1.0f - exp (-1.0f / (followV * sr));
+        for (wrap<16> k)
+        {
+            let w = float (twoPi) * 100.0f * pow (2.0f, 0.4f * float (k)) / sr;
+            let al = sin (w) / (2.0f * qV);
+            b0[k] = al / (1.0f + al);
+            a1[k] = -2.0f * cos (w) / (1.0f + al);
+            a2[k] = (1.0f - al) / (1.0f + al);
+        }
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let m = in1;
+            let c = in2;
+            var acc = 0.0f;
+            for (wrap<16> k)
+            {
+                let ym = b0[k] * m + m1[k];
+                m1[k] = m2[k] - a1[k] * ym;
+                m2[k] = 0.0f - b0[k] * m - a2[k] * ym;
+                let yc = b0[k] * c + c1[k];
+                c1[k] = c2[k] - a1[k] * yc;
+                c2[k] = 0.0f - b0[k] * c - a2[k] * yc;
+                en[k] = fk * abs (ym) + (1.0f - fk) * en[k];
+                acc += yc * en[k];
+            }
+            out1 <- acc * gainV;
+            advance();
+        }
+    }
+}

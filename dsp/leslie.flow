@@ -1,0 +1,125 @@
+# leslie: a rotary speaker after Smith, Serafin, Abel and Berners 2002: a second-order crossover, a horn and a
+# drum that reach their speed at a constant acceleration each, and for each of two microphones a moving delay
+# and a level per rotor.
+
+extern {
+    function sinf(x: f32) -> f32
+    function cosf(x: f32) -> f32
+    function tanf(x: f32) -> f32
+    function floorf(x: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 2
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const HALF: f32 = 0.5
+const ZERO: f32 = 0.0
+const PI: f32 = 3.1415926535897931
+const TWO_PI: f32 = 6.2831853071795862
+const MS: f32 = 0.001
+const DRUM_RATE: f32 = 0.85
+const DRUM_PULL: f32 = 2.0
+const HORN_PULL: f32 = 8.0
+const DRUM_SWING: f32 = 0.2
+const HORN_SWING: f32 = 0.5
+const PATH: f32 = 0.6
+const LONGEST: f32 = 1000.0
+
+struct Dsp {
+    speed: f32
+    crossover: f32
+    doppler: f32
+    tremolo: f32
+    sample_rate: f32
+    ms: f32
+    per: f32
+    g: f32
+    a1: f32
+    a2: f32
+    rate: array<f32, 2>
+    pull: array<f32, 2>
+    swing: array<f32, 2>
+    s1: f32
+    s2: f32
+    sp: array<f32, 2>
+    ph: array<f32, 2>
+    buf: array<array<f32, 1024>, 2>
+    w: i32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.ms = MS * sr
+    s.per = ONE / sr
+    s.g = tanf(PI * s.crossover / sr)
+    s.a1 = ONE / (ONE + s.g * (s.g + TWO))
+    s.a2 = s.g * s.a1
+    s.rate[0] = DRUM_RATE * s.speed
+    s.rate[1] = s.speed
+    s.pull[0] = DRUM_PULL / sr
+    s.pull[1] = HORN_PULL / sr
+    s.swing[0] = DRUM_SWING * s.doppler
+    s.swing[1] = HORN_SWING * s.doppler
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.speed = 6.0
+    s.crossover = 800.0
+    s.doppler = 0.8
+    s.tremolo = 0.5
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let out2: ptr<f32> = outs[1]
+    let gc: f32 = s.g
+    let c1: f32 = s.a1
+    let c2: f32 = s.a2
+    let scale: f32 = s.ms
+    let per: f32 = s.per
+    let tr: f32 = s.tremolo
+    let mut z1: f32 = s.s1
+    let mut z2: f32 = s.s2
+    let mut t: i32 = s.w
+    for q in 0 to n step 1 {
+        let x: f32 = in1[q]
+        let b: f32 = c1 * z1 + c2 * (x - z2)
+        let low: f32 = z2 + gc * b
+        z1 = TWO * b - z1
+        z2 = TWO * low - z2
+        s.buf[0][t] = low
+        s.buf[1][t] = x - TWO * b - low
+        let mut l: f32 = ZERO
+        let mut r: f32 = ZERO
+        for k in 0 to 2 step 1 {
+            let v: f32 = s.sp[k] + fmaxf(ZERO - s.pull[k], fminf(s.pull[k], s.rate[k] - s.sp[k]))
+            s.sp[k] = v
+            let mut p: f32 = s.ph[k] + v * per
+            p -= floorf(p)
+            s.ph[k] = p
+            let c: f32 = cosf(TWO_PI * p)
+            let e: f32 = sinf(TWO_PI * p)
+            let dl: f32 = (PATH + s.swing[k] * c) * scale
+            let il: i32 = fmaxf(ZERO, fminf(LONGEST, dl)) as i32
+            let fl: f32 = dl - (il as f32)
+            let dr: f32 = (PATH + s.swing[k] * e) * scale
+            let ir: i32 = fmaxf(ZERO, fminf(LONGEST, dr)) as i32
+            let fr: f32 = dr - (ir as f32)
+            l += (s.buf[k][(t - il) & 1023] * (ONE - fl) + s.buf[k][(t - il - 1) & 1023] * fl) * (ONE - tr * (HALF + HALF * c))
+            r += (s.buf[k][(t - ir) & 1023] * (ONE - fr) + s.buf[k][(t - ir - 1) & 1023] * fr) * (ONE - tr * (HALF + HALF * e))
+        }
+        t = (t + 1) & 1023
+        out1[q] = l
+        out2[q] = r
+    }
+    s.s1 = z1
+    s.s2 = z2
+    s.w = t
+}

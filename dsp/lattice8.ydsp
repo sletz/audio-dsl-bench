@@ -1,0 +1,54 @@
+// lattice8: an eighth-order lattice-ladder filter: the forward wave runs down the eight reflection
+// coefficients, the backward wave comes back up one sample late, and the output is a weighted sum of the
+// backward waves.
+processor Lattice8 {
+    input stream in1;
+    output stream out1;
+    input parameter float depth = 0.9 [[ min: 0.0, max: 1.0 ]];
+    input parameter float gain = 0.5 [[ min: 0.0, max: 2.0 ]];
+    state float K[8];
+    state float V[9];
+    state float b[9];
+
+    init {
+        K[0] = 0.92;
+        K[1] = -0.85;
+        K[2] = 0.7;
+        K[3] = -0.62;
+        K[4] = 0.48;
+        K[5] = -0.35;
+        K[6] = 0.22;
+        K[7] = -0.12;
+        V[0] = 0.05;
+        V[1] = 0.1;
+        V[2] = 0.18;
+        V[3] = 0.25;
+        V[4] = 0.3;
+        V[5] = 0.25;
+        V[6] = 0.18;
+        V[7] = 0.1;
+        V[8] = 0.05;
+    }
+
+    process {
+        float f = in1;
+        float acc = 0.0;
+        for j in 0..8 {
+            let i = 7 - j;
+            let k = depth * K[i];
+            f = f - k * b[i];
+            let t = k * f + b[i];
+            b[i + 1] = t;
+            acc += V[i + 1] * t;
+        }
+        b[0] = f;
+        out1 = (acc + V[0] * f) * gain;
+    }
+}
+
+graph Main {
+    input stream in1;
+    output stream out1;
+    node p = Lattice8;
+    connection { in1 -> p.in1; p.out1 -> out1; }
+}

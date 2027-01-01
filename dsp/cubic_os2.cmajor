@@ -1,0 +1,61 @@
+// cubic_os2: a cubic soft clipper at twice the sample rate: an eight-tap half-band interpolator, the clipper
+// on both phases, and the same half-band filter back down.
+processor CubicOs2
+{
+    input stream float in1;
+    output stream float out1;
+    input event float drive [[ min: 0.1f, max: 20.0f, init: 3.0f ]];
+    input event float level [[ min: 0.0f, max: 1.0f, init: 0.7f ]];
+
+    float driveV = 3.0f;
+    float levelV = 0.7f;
+    let H = float[8] (-0.01f, 0.045f, -0.15f, 0.615f, 0.615f, -0.15f, 0.045f, -0.01f);
+    float[8] x, e;
+    float[5] o;
+
+    event drive (float v) { driveV = v; update(); }
+    event level (float v) { levelV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    float shape (float v)
+    {
+        let u = max (-1.0f, min (1.0f, driveV * v));
+        return u - u * u * u * (1.0f / 3.0f);
+    }
+
+    void main()
+    {
+        loop
+        {
+            for (int j = 7; j > 0; --j)
+            {
+                x.at (j) = x.at (j - 1);
+                e.at (j) = e.at (j - 1);
+            }
+            for (int j = 4; j > 0; --j)
+                o.at (j) = o.at (j - 1);
+            x[0] = in1;
+            var up = 0.0f;
+            for (wrap<8> j)
+                up += H[j] * x[j];
+            e[0] = shape (x[3]);
+            o[0] = shape (up);
+            var down = 0.0f;
+            for (wrap<8> j)
+                down += H[j] * e[j];
+            out1 <- (o[4] + down) * 0.5f * levelV;
+            advance();
+        }
+    }
+}

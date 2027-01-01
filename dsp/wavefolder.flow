@@ -1,0 +1,79 @@
+# wavefolder: the Buchla 259 timbre circuit up to 5.4 V, the range in which four of its folding cells conduct:
+# four dead-zone stages in parallel with the input, then the circuit's one-pole lowpass. Source: Esqueda et
+# al. 2017, without the antialiasing.
+
+extern {
+    function expf(x: f32) -> f32
+    function fabsf(x: f32) -> f32
+    function fmaxf(x: f32, y: f32) -> f32
+    function fminf(x: f32, y: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 1
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const ZERO: f32 = 0.0
+const MINUS_TWO_PI: f32 = -6.2831853071795862
+const MOST: f32 = 5.4
+const LEAST: f32 = -5.4
+const DIRECT: f32 = 5.0
+const G1: f32 = 0.8333
+const T1: f32 = 0.6
+const M1: f32 = 12.0
+const G2: f32 = 0.5743
+const T2: f32 = 1.8
+const M2: f32 = 17.647
+const G3: f32 = 0.3768
+const T3: f32 = 2.994
+const M3: f32 = 27.777
+const G4: f32 = 0.2673
+const T4: f32 = 4.08
+const M4: f32 = 36.363
+
+struct Dsp {
+    timbre: f32
+    symmetry: f32
+    tone: f32
+    level: f32
+    sample_rate: f32
+    k: f32
+    lp: f32
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    s.k = ONE - expf(MINUS_TWO_PI * s.tone / sr)
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.timbre = 8.0
+    s.symmetry = 0.3
+    s.tone = 1330.0
+    s.level = 0.5
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let in1: ptr<f32> = ins[0]
+    let out1: ptr<f32> = outs[0]
+    let ti: f32 = s.timbre
+    let sy: f32 = s.symmetry
+    let kl: f32 = s.k
+    let gn: f32 = s.level
+    let mut z: f32 = s.lp
+    for i in 0 to n step 1 {
+        let v: f32 = fminf(MOST, fmaxf(LEAST, ti * in1[i] + sy))
+        let a: f32 = fabsf(v)
+        let c1: f32 = G1 * fmaxf(ZERO, a - T1)
+        let c2: f32 = G2 * fmaxf(ZERO, a - T2)
+        let c3: f32 = G3 * fmaxf(ZERO, a - T3)
+        let c4: f32 = G4 * fmaxf(ZERO, a - T4)
+        let y: f32 = DIRECT * a - M1 * c1 + M2 * c2 - M3 * c3 + M4 * c4
+        let o: f32 = if v < ZERO { -y } else { y }
+        z = kl * o + (ONE - kl) * z
+        out1[i] = z * gn
+    }
+    s.lp = z
+}

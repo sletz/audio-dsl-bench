@@ -1,0 +1,53 @@
+// korg35: the low-pass filter of the Korg MS-10 and MS-20 in its linear form: three one-pole sections with
+// zero-delay feedback. Faust's ve.korg35LPF.
+processor Korg35
+{
+    input stream float in1;
+    output stream float out1;
+    input event float cutoff [[ min: 0.1f, max: 0.95f, init: 0.5f ]];
+    input event float q [[ min: 0.7f, max: 9.0f, init: 4.0f ]];
+
+    float cutoffV = 0.5f;
+    float qV = 4.0f;
+    let ROOT_HALF = 0.7071067812f;
+    float k, a, a2, b2, b3, norm;
+    float s1;
+    float s2;
+    float s3;
+
+    event cutoff (float v) { cutoffV = v; update(); }
+    event q (float v) { qV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        let g = tan (float (pi) * 2.0f * pow (10.0f, 3.0f * cutoffV + 1.0f) / sr);
+        k = 2.0f * (qV - ROOT_HALF) / (10.0f - ROOT_HALF);
+        a = g / (1.0f + g);
+        a2 = 2.0f * a;
+        b2 = -1.0f / (1.0f + g);
+        b3 = (k - k * a) / (1.0f + g);
+        norm = 1.0f / (1.0f - k * a + k * a * a);
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            let d1 = in1 - s1;
+            let d3 = (d1 * a + s1 + s3 * b3 + s2 * b2) * norm - s3;
+            let y = d3 * a + s3;
+            s1 = s1 + d1 * a2;
+            s2 = s2 + (y * k - s2) * a2;
+            s3 = s3 + d3 * a2;
+            out1 <- y;
+            advance();
+        }
+    }
+}

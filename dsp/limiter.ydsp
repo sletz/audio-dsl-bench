@@ -1,0 +1,38 @@
+// limiter: a stereo lookahead limiter: a peak follower on the louder channel, a smoothed gain, and both
+// channels delayed by 64 samples.
+processor Limiter {
+    input stream in1;
+    input stream in2;
+    output stream out1;
+    output stream out2;
+    input parameter float threshold = 0.2 [[ min: 0.01, max: 1.0 ]];
+    input parameter float attack = 0.0005 [[ min: 0.0001, max: 0.01 ]];
+    input parameter float release = 0.1 [[ min: 0.01, max: 1.0 ]];
+    state float env, g;
+    state float dl[64];
+    state float dr[64];
+    state int w;
+
+    process {
+        let rel = exp (-1.0 / (release * sampleRate));
+        let att = 1.0 - exp (-1.0 / (attack * sampleRate));
+        let l = in1;
+        let r = in2;
+        env = max (max (abs (l), abs (r)), env * rel);
+        g = att * min (1.0, threshold / max (0.000000001, env)) + (1.0 - att) * g;
+        out1 = dl[w & 63] * g;
+        out2 = dr[w & 63] * g;
+        dl[w & 63] = l;
+        dr[w & 63] = r;
+        w = (w + 1) & 63;
+    }
+}
+
+graph Main {
+    input stream in1;
+    input stream in2;
+    output stream out1;
+    output stream out2;
+    node p = Limiter;
+    connection { in1 -> p.in1; in2 -> p.in2; p.out1 -> out1; p.out2 -> out2; }
+}

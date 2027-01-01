@@ -1,0 +1,60 @@
+# supersaw: seven sawtooths a little apart in pitch, each with its step rounded by PolyBLEP, mixed to one
+# output.
+
+extern {
+    function floorf(x: f32) -> f32
+}
+
+const NUM_INPUTS: i32 = 0
+const NUM_OUTPUTS: i32 = 1
+const ONE: f32 = 1.0
+const TWO: f32 = 2.0
+const THREE: f32 = 3.0
+const ZERO: f32 = 0.0
+const GAIN: f32 = 0.125
+
+struct Dsp {
+    freq: f32
+    detune: f32
+    sample_rate: f32
+    inc: array<f32, 7>
+    ph: array<f32, 7>
+}
+
+function update(s: ptr<Dsp>) -> void {
+    let sr: f32 = s.sample_rate
+    for k in 0 to 7 step 1 {
+        s.inc[k] = s.freq * (ONE + s.detune * (((k as f32) - THREE) / THREE)) / sr
+    }
+}
+
+function dsp_prepare(s: ptr<Dsp>, sample_rate: f32) -> void {
+    s.freq = 110.0
+    s.detune = 0.01
+    s.sample_rate = sample_rate
+
+    update(s)
+}
+
+function dsp_process(s: ptr<Dsp>, ins: ptr<ptr<f32>>, outs: ptr<ptr<f32>>, n: i32) -> void {
+    let out1: ptr<f32> = outs[0]
+    for i in 0 to n step 1 {
+        let mut acc: f32 = ZERO
+        for k in 0 to 7 step 1 {
+            let d: f32 = s.inc[k]
+            let mut p: f32 = s.ph[k] + d
+            p -= floorf(p)
+            s.ph[k] = p
+            let mut b: f32 = ZERO
+            if p < d {
+                let u: f32 = p / d
+                b = TWO * u - u * u - ONE
+            } elif p > ONE - d {
+                let u: f32 = (p - ONE) / d
+                b = u * u + TWO * u + ONE
+            }
+            acc += TWO * p - ONE - b
+        }
+        out1[i] = acc * GAIN
+    }
+}

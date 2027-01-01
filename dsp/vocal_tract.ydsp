@@ -1,0 +1,67 @@
+// vocal_tract: a Kelly-Lochbaum vocal tract: 44 cylindrical sections, one sample long each, with a scattering
+// junction between neighbours, driven by Rosenberg's polynomial glottal pulse. The tongue and the lips set the
+// areas (Kelly and Lochbaum 1962).
+processor VocalTract {
+    output stream out1;
+    input parameter float freq = 120.0 [[ min: 60.0, max: 400.0 ]];
+    input parameter float tongue = 0.4 [[ min: 0.0, max: 1.0 ]];
+    input parameter float constriction = 0.7 [[ min: 0.0, max: 1.0 ]];
+    input parameter float lips = 0.8 [[ min: 0.2, max: 1.0 ]];
+    state float ph;
+    state float area[44];
+    state float kr[44];
+    state float r[44];
+    state float l[44];
+    state float jr[44];
+    state float jl[44];
+    state float t0, c0, l0;
+    state int ready;
+
+    process {
+        if (ready == 0 || tongue != t0 || constriction != c0 || lips != l0) {
+            let centre = 12.0 + 20.0 * tongue;
+            for i in 0..44 {
+                let rest = i < 7 ? 0.6 : (i < 12 ? 1.1 : (i < 39 ? 1.5 : 1.5 * lips));
+                let v = max (-1.0, min (1.0, (float (i) - centre) * 0.1));
+                let d = rest * (1.0 - 0.85 * constriction * (0.5 + 0.5 * cos (pi * v)));
+                area[i] = d * d;
+            }
+            for i in 1..44 {
+                kr[i] = (area[i - 1] - area[i]) / (area[i - 1] + area[i]);
+            }
+            t0 = tongue;
+            c0 = constriction;
+            l0 = lips;
+            ready = 1;
+        }
+        float p = ph + freq / sampleRate;
+        p -= floor (p);
+        ph = p;
+        float g = 0.0;
+        if (p < 0.4) {
+            let u = p * 2.5;
+            g = u * u * (3.0 - 2.0 * u);
+        } else if (p < 0.56) {
+            let u = (p - 0.4) * 6.25;
+            g = 1.0 - u * u;
+        }
+        jr[0] = 0.75 * l[0] + g;
+        for i in 1..44 {
+            let w = kr[i] * (r[i - 1] + l[i]);
+            jr[i] = r[i - 1] - w;
+            jl[i - 1] = l[i] + w;
+        }
+        jl[43] = -0.85 * r[43];
+        for i in 0..44 {
+            r[i] = jr[i] * 0.999;
+            l[i] = jl[i] * 0.999;
+        }
+        out1 = r[43] * 0.25;
+    }
+}
+
+graph Main {
+    output stream out1;
+    node p = VocalTract;
+    connection { p.out1 -> out1; }
+}

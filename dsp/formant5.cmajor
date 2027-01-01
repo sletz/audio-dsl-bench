@@ -1,0 +1,74 @@
+// formant5: a voice in the manner of Klatt's parallel synthesizer (1980): an impulse train, each impulse
+// shared between its two nearest samples, through five two-pole formant resonators in parallel, moved between
+// two vowels.
+processor Formant5
+{
+    output stream float out1;
+    input event float freq [[ min: 50.0f, max: 500.0f, init: 120.0f ]];
+    input event float vowel [[ min: 0.0f, max: 1.0f, init: 0.3f ]];
+    input event float size [[ min: 0.8f, max: 1.3f, init: 1.0f ]];
+    input event float width [[ min: 0.5f, max: 2.0f, init: 1.0f ]];
+
+    float freqV = 120.0f;
+    float vowelV = 0.3f;
+    float sizeV = 1.0f;
+    float widthV = 1.0f;
+    let HZA = float[5] (730.0f, 1090.0f, 2440.0f, 3400.0f, 4500.0f);
+    let HZB = float[5] (270.0f, 2290.0f, 3010.0f, 3700.0f, 4600.0f);
+    let BW = float[5] (60.0f, 90.0f, 130.0f, 150.0f, 200.0f);
+    let AMP = float[5] (1.0f, -0.6f, 0.35f, -0.2f, 0.1f);
+    float[5] a, b, c, y1, y2;
+    float inc, r, ph, late;
+
+    event freq (float v) { freqV = v; update(); }
+    event vowel (float v) { vowelV = v; update(); }
+    event size (float v) { sizeV = v; update(); }
+    event width (float v) { widthV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        for (wrap<5> i)
+        {
+            let f = (HZA[i] + vowelV * (HZB[i] - HZA[i])) * sizeV;
+            c[i] = exp (-float (twoPi) * BW[i] * widthV / sr);
+            b[i] = 2.0f * exp (-float (pi) * BW[i] * widthV / sr) * cos (float (twoPi) * f / sr);
+            a[i] = (1.0f - b[i] + c[i]) * AMP[i];
+        }
+        inc = freqV / sr;
+        r = 1.0f / inc;
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            var x = late;
+            late = 0.0f;
+            ph += inc;
+            if (ph >= 1.0f)
+            {
+                ph -= 1.0f;
+                let t = ph * r;
+                x += t;
+                late = 1.0f - t;
+            }
+            var acc = 0.0f;
+            for (wrap<5> i)
+            {
+                let y = a[i] * x - c[i] * y2[i] + b[i] * y1[i];
+                y2[i] = y1[i];
+                y1[i] = y;
+                acc += y;
+            }
+            out1 <- acc * 4.0f;
+            advance();
+        }
+    }
+}

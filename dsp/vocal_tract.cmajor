@@ -1,0 +1,82 @@
+// vocal_tract: a Kelly-Lochbaum vocal tract: 44 cylindrical sections, one sample long each, with a scattering
+// junction between neighbours, driven by Rosenberg's polynomial glottal pulse. The tongue and the lips set the
+// areas (Kelly and Lochbaum 1962).
+processor VocalTract
+{
+    output stream float out1;
+    input event float freq [[ min: 60.0f, max: 400.0f, init: 120.0f ]];
+    input event float tongue [[ min: 0.0f, max: 1.0f, init: 0.4f ]];
+    input event float constriction [[ min: 0.0f, max: 1.0f, init: 0.7f ]];
+    input event float lips [[ min: 0.2f, max: 1.0f, init: 0.8f ]];
+
+    float freqV = 120.0f;
+    float tongueV = 0.4f;
+    float constrictionV = 0.7f;
+    float lipsV = 0.8f;
+    float inc, ph;
+    float[44] kr, r, l;
+
+    event freq (float v) { freqV = v; update(); }
+    event tongue (float v) { tongueV = v; update(); }
+    event constriction (float v) { constrictionV = v; update(); }
+    event lips (float v) { lipsV = v; update(); }
+
+    void update()
+    {
+        let sr = float (processor.frequency);
+        inc = freqV / sr;
+        let centre = 12.0f + 20.0f * tongueV;
+        float[44] area;
+        for (int i = 0; i < 44; ++i)
+        {
+            let rest = i < 7 ? 0.6f : (i < 12 ? 1.1f : (i < 39 ? 1.5f : 1.5f * lipsV));
+            let v = max (-1.0f, min (1.0f, (float (i) - centre) * 0.1f));
+            let d = rest * (1.0f - 0.85f * constrictionV * (0.5f + 0.5f * cos (float (pi) * v)));
+            area.at (i) = d * d;
+        }
+        for (int i = 1; i < 44; ++i)
+            kr.at (i) = (area.at (i - 1) - area.at (i)) / (area.at (i - 1) + area.at (i));
+    }
+
+    void init()
+    {
+
+        update();
+    }
+
+    void main()
+    {
+        loop
+        {
+            ph += inc;
+            ph -= floor (ph);
+            var g = 0.0f;
+            if (ph < 0.4f)
+            {
+                let u = ph * 2.5f;
+                g = u * u * (3.0f - 2.0f * u);
+            }
+            else if (ph < 0.56f)
+            {
+                let u = (ph - 0.4f) * 6.25f;
+                g = 1.0f - u * u;
+            }
+            float[44] jr, jl;
+            jr[0] = 0.75f * l[0] + g;
+            for (int i = 1; i < 44; ++i)
+            {
+                let w = kr.at (i) * (r.at (i - 1) + l.at (i));
+                jr.at (i) = r.at (i - 1) - w;
+                jl.at (i - 1) = l.at (i) + w;
+            }
+            jl[43] = -0.85f * r[43];
+            for (wrap<44> i)
+            {
+                r[i] = jr[i] * 0.999f;
+                l[i] = jl[i] * 0.999f;
+            }
+            out1 <- r[43] * 0.25f;
+            advance();
+        }
+    }
+}
